@@ -1,0 +1,307 @@
+{
+  "schema_version": "1.0.0",
+  "chapter_id": "ds_02_linear_list",
+  "title": "顺序表与各类链表操作（408真题 + 严蔚敏原教材精选单选）",
+  "questions": [
+    {
+      "q_id": "408_2023_01",
+      "source": "real_408",
+      "year": 2023,
+      "sub_point_id": "ds_02_seq_list",
+      "q_type": "single_choice",
+      "stem": "【2023·408 第1题】对顺序存储的有序表（长度为 $n$），下列操作中时间复杂度为 $O(1)$ 的是（ ）。",
+      "options": [
+        "A. 查找特定元素",
+        "B. 插入特定元素",
+        "C. 删除指定位置元素",
+        "D. 读出指定位置元素"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "顺序表将逻辑相邻元素存放在物理连续的内存单元中，通过地址公式 $\\text{LOC}(a_i) = \\text{LOC}(a_1) + (i - 1) \\times l$ 即可实现 $O(1)$ **随机存取**，故读出指定位置元素仅需 $O(1)$。",
+        "A 在有序顺序表中用折半查找需要 $O(\\log_2 n)$；B 插入和 C 删除（除表尾外）需要移动大量后续元素，平均时间复杂度均为 $O(n)$。"
+      ],
+      "textbook_ref": "ds_yan_ch02_4",
+      "concept_section": "ds-02-linear-list"
+    },
+    {
+      "q_id": "ds_02_linear_list_tb01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_02_seq_list",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 习题2.1(3) 改编】在一个长度为 $n = 127$ 的顺序表中，等概率在任意合法位置**插入**一个新元素，以及等概率**删除**一个已有元素，平均需要移动的元素个数分别是（ ）。",
+      "options": [
+        "A. $63.5$，$63$",
+        "B. $63$，$63.5$",
+        "C. $64$，$63.5$",
+        "D. $63.5$，$63.5$"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "顺序表插入共有 $n+1 = 128$ 个合法位置（$1 \\le i \\le n+1$），在第 $i$ 位前插移动 $n-i+1$ 个元素，等概率期望 $E_{\\text{ins}} = \\frac{1}{n+1}\\sum_{i=1}^{n+1}(n-i+1) = \\frac{n}{2} = \\frac{127}{2} = 63.5$。",
+        "顺序表删除共有 $n = 127$ 个合法位置（$1 \\le i \\le n$），删除第 $i$ 位移动 $n-i$ 个元素，等概率期望 $E_{\\text{del}} = \\frac{1}{n}\\sum_{i=1}^{n}(n-i) = \\frac{n-1}{2} = \\frac{126}{2} = 63$。",
+        "高频易错点：混淆插入期望 $n/2$ 与删除期望 $(n-1)/2$（相差 $0.5$）。"
+      ],
+      "textbook_ref": "ds_yan_ch02_4",
+      "concept_section": "ds-02-linear-list"
+    },
+    {
+      "q_id": "ds_02_linear_list_tb02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_02_seq_list",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 习题2.1(1)(9) 精选】已知顺序表第 1 个元素的存储地址为 $100$，每个元素占 $2$ 个存储单元，表长为 $n$。则第 $5$ 个元素的存储地址，以及在第 $i$ 个元素（$1 \\le i \\le n + 1$）之前插入新元素时需要向后移动的元素个数分别是（ ）。",
+      "options": [
+        "A. $110$，$n - i$",
+        "B. $108$，$n - i + 1$",
+        "C. $108$，$n - i$",
+        "D. $110$，$n - i + 1$"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "按 1-based 位序，第 $5$ 个元素的地址为 $\\text{LOC}(a_5) = 100 + (5 - 1) \\times 2 = 108$（选 $110$ 是忘记减 $1$）。",
+        "在第 $i$ 个元素前插入新元素，原下标位置 $i, i+1, \\dots, n$ 共 $n - i + 1$ 个元素都必须向后移动一位（边界校验：当 $i = n + 1$ 表尾插时移动 $0$ 个，当 $i = 1$ 表头插时移动 $n$ 个）。"
+      ],
+      "textbook_ref": "ds_yan_ch02_4",
+      "concept_section": "ds-02-linear-list"
+    },
+    {
+      "q_id": "ds_02_linear_list_tb03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_02_seq_list",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 2.6 & 8.6.2 精选】下列关于顺序表、单链表与**静态链表**的叙述中，**错误**的是（ ）。",
+      "options": [
+        "A. 顺序表的存储密度等于 $1$，单链表的存储密度小于 $1$",
+        "B. 线性表采用链式存储时，内存中各结点的物理地址可以连续，也可以不连续",
+        "C. 静态链表借用连续的一维数组存放结点，因此有序静态链表支持 $O(1)$ 随机存取与折半查找",
+        "D. 若线性表长度相对稳定且频繁按位序读取元素，采用顺序表比链表更合适"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "C 错误（408 高频陷阱）：静态链表虽借用连续数组分配结点池，但元素间的逻辑次序完全由游标域 `next`（数组下标）串联，本质属于**链式存储结构**，按位序访问第 $i$ 个元素仍须顺游标遍历 $O(n)$，**不支持随机存取，也不能做折半查找**！",
+        "A 正确：存储密度 $= \\frac{\\text{数据域空间}}{\\text{结点总空间}}$，顺序表无指针开销为 $1$，链表含指针域故 $< 1$。",
+        "B 正确：链式存储不要求地址连续，但也不禁止物理上恰好相邻。"
+      ],
+      "textbook_ref": "ds_yan_ch02_6",
+      "concept_section": "ds-02-linear-list"
+    },
+    {
+      "q_id": "408_2023_02",
+      "source": "real_408",
+      "year": 2023,
+      "sub_point_id": "ds_02_linked_ops",
+      "q_type": "single_choice",
+      "stem": "【2023·408 第2题】在双向链表中，指针 `p` 指向某非尾结点（结点结构包含 `prev`、`data`、`next` 三个域），现要在 `p` 所指结点之后插入新结点 `s`。若已依次执行了语句 `s->next = p->next; p->next = s;`，则接下来还需要执行的语句序列是（ ）。",
+      "options": [
+        "A. `s->next->prev = p; s->prev = p;`",
+        "B. `p->next->prev = s; s->prev = p;`",
+        "C. `s->next->prev = p->next; s->prev = p;`",
+        "D. `p->next->prev = s->prev; s->next->prev = p;`"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "设原链表片段为 `p <-> q`。执行完 `s->next = p->next;` 后 `s->next` 指向原后继 `q`；执行完 `p->next = s;` 后 `p->next` 已经更新为 **`s`**！",
+        "此时还差两条前驱链未接：`q->prev` 应指向 `s`，以及 `s->prev` 应指向 `p`。因为 `s->next` 就是 `q` 且 `p->next` 就是 `s`，所以 `s->next->prev = p->next;` 等价于 `q->prev = s;`，再执行 `s->prev = p;` 即可完成双向闭合！",
+        "最大陷阱（选 B）：没注意到 `p->next` 已被改成 `s`，导致 `p->next->prev = s` 错把 `s->prev` 指向了自己，且 `q->prev` 仍然错指 `p`！"
+      ],
+      "textbook_ref": "ds_yan_ch02_5",
+      "concept_section": "ds-02-linear-list"
+    },
+    {
+      "q_id": "408_2016_02",
+      "source": "real_408",
+      "year": 2016,
+      "sub_point_id": "ds_02_linked_ops",
+      "q_type": "single_choice",
+      "stem": "【2016·408 第2题】已知一个带有表头结点的双向循环链表 `L`，结点结构为 `(prev, data, next)`，其中 `prev` 和 `next` 分别是指向其直接前驱和直接后继结点的指针。现要删除指针 `p` 所指的结点，正确的语句序列是（ ）。",
+      "options": [
+        "A. `p->next->prev = p->prev; p->prev->next = p->prev; free(p);`",
+        "B. `p->next->prev = p->next; p->prev->next = p->next; free(p);`",
+        "C. `p->next->prev = p->next; p->prev->next = p->prev; free(p);`",
+        "D. `p->next->prev = p->prev; p->prev->next = p->next; free(p);`"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "设链表片段为 `a <-> p <-> b`（其中 `a = p->prev`，`b = p->next`）。删除 `p` 需让后继 `b` 的前驱改为 `a`（`p->next->prev = p->prev`），让前驱 `a` 的后继改为 `b`（`p->prev->next = p->next`），最后 `free(p)`。",
+        "由于这两条赋值语句均未修改 `p` 自身的 `prev` 与 `next` 域，因此前两句的先后顺序可以互换，但必须都在 `free(p)` 之前执行。"
+      ],
+      "textbook_ref": "ds_yan_ch02_5",
+      "concept_section": "ds-02-linear-list"
+    },
+    {
+      "q_id": "ds_02_linear_list_tb04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_02_linked_ops",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 表2.3 精选】若某线性表最常用的操作是在**表尾插入元素**以及**删除表尾元素**，采用下列哪种带头结点的链表结构最节省时间？（ ）",
+      "options": [
+        "A. 仅设头指针的单链表",
+        "B. 仅设尾指针的单向循环链表",
+        "C. 仅设头指针的双向链表",
+        "D. 仅设头指针的双向循环链表"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "在带头结点的**双向循环链表** `L` 中，头结点的前驱 `L->prior` 直接指向表尾结点，且表尾结点的前驱 `L->prior->prior` 亦可在 $O(1)$ 内获得，因此表尾插入与表尾删除均为 **$O(1)$**！",
+        "最大陷阱（选 B）：仅设尾指针 `R` 的单向循环链表虽然表尾插、表头插、删首元结点均为 $O(1)$，但**删除表尾元素**必须修改尾结点的直接前驱的 `next` 域，单向环无法回退，只能绕环遍历一圈 $O(n)$ 找尾前驱！",
+        "A 与 C 仅设头指针且不循环，找表尾均需从头遍历 $O(n)$。"
+      ],
+      "textbook_ref": "ds_yan_ch02_5",
+      "concept_section": "ds-02-linear-list"
+    },
+    {
+      "q_id": "ds_02_linear_list_tb05",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_02_linked_ops",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 2.5.1 精选】下列关于单链表中**头指针**、**头结点**与**首元结点**的叙述中，**错误**的是（ ）。",
+      "options": [
+        "A. 头指针是标识单链表的必需指针，无论链表是否为空，头指针变量均存在",
+        "B. 引入头结点可以统一空表与非空表的处理，并使在首元结点前插入/删除无需单独修改头指针",
+        "C. 带头结点的单链表 `L` 为空的判定条件是 `L->next == NULL`",
+        "D. 在带头结点的单链表中，头结点的数据域必须存放链表长度，否则无法完成遍历"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "D 错误：头结点的数据域**可以不存储任何信息**（也可附加存放表长等元数据），遍历单链表以指针域是否为 `NULL` 作终止标志，绝非必须存表长。",
+        "A、B、C 均符合严蔚敏第 3 版 2.5.1 原书口径：头指针必存在，头结点可有可无；不带头结点时判空为 `L == NULL`，带头结点时判空为 `L->next == NULL`。"
+      ],
+      "textbook_ref": "ds_yan_ch02_5",
+      "concept_section": "ds-02-linear-list"
+    },
+    {
+      "q_id": "ds_02_linear_list_tb06",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_02_linked_ops",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 习题2.1(13) 改编】已知一个单链表（不给出头指针），仅给出指向链表中某非尾结点 `p` 的指针。若希望以 **$O(1)$ 时间复杂度**完成“在逻辑上删除结点 `p`”的效果（不要求释放原 `p` 地址本身），下列操作中**正确**的是（ ）。",
+      "options": [
+        "A. `q = p->next; p->next = q->next; free(q);`",
+        "B. `q = p->next; p->data = q->data; p->next = q->next; free(q);`",
+        "C. `p = p->next; free(p);`",
+        "D. 无法在 $O(1)$ 时间内完成，必须从头遍历找到 `p` 的前驱"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "单链表无法向后回退找到 `p` 的前驱，因此不能直接摘除 `p` 结点本身；但因为 `p` 不是尾结点，可将其后继结点 `q = p->next` 的数据域复制到 `p->data`，再在 $O(1)$ 时间内删除后继结点 `q`（俗称“偷天换日”法）！",
+        "A 删掉的是 `p` 的后继元素而非 `p` 原来的数据；C 不仅丢失前驱连接还把后继释放导致断链。",
+        "边界补充：若 `p` 恰好是尾结点，则无后继可借，该方法失效，此时必须从头找到前驱 $O(n)$。"
+      ],
+      "textbook_ref": "ds_yan_ch02_5",
+      "concept_section": "ds-02-linear-list"
+    },
+    {
+      "q_id": "ds_02_linear_list_tb07",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_02_linked_algo",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 习题2.1(8) & 算法2.17】将两个各含 $n$ 个元素的递增有序单链表原地归并为一个长度为 $2n$ 的递增有序单链表（复用原结点），其**最少的比较次数**、**最多的比较次数**以及算法的**辅助空间复杂度**分别是（ ）。",
+      "options": [
+        "A. $n$，$2n - 1$，$O(1)$",
+        "B. $n$，$2n$，$O(n)$",
+        "C. $n - 1$，$2n - 1$，$O(1)$",
+        "D. $1$，$n^2$，$O(1)$"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "**最少比较次数**：当一个表的全部 $n$ 个元素都小于另一个表的最小元素时，只需比较 $n$ 次即耗尽较小的表，剩余整条链直接挂接，共比较 **$n$** 次。",
+        "**最多比较次数**：当两表元素完全交替排列时，每比较 $1$ 次只能确定 $1$ 个元素的位置，直到最后仅剩 $1$ 个元素无需比较直接挂接，共比较 **$2n - 1$** 次。",
+        "严书算法 2.17 仅重连原结点指针，不新建数据结点，辅助空间复杂度为 **$O(1)$**（而顺序表归并算法 2.16 需要新开空间 $O(m+n)$）。"
+      ],
+      "textbook_ref": "ds_yan_ch02_7",
+      "concept_section": "ds-02-linear-list"
+    },
+    {
+      "q_id": "ds_02_linear_list_tb08",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_02_linked_algo",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 习题2.2(7) 精选】对带头结点的单链表 `L` 采用**头插法**实现原地逆置（要求时间复杂度 $O(n)$、空间复杂度 $O(1)$），初始化 `p = L->next; L->next = NULL;` 后，在 `while (p != NULL)` 循环体内，正确的指针更新顺序是（ ）。",
+      "options": [
+        "A. `p->next = L->next; L->next = p; p = p->next;`",
+        "B. `q = p->next; p->next = L->next; L->next = p; p = q;`",
+        "C. `q = p->next; L->next = p; p->next = L->next; p = q;`",
+        "D. `L->next = p; q = p->next; p->next = L->next; p = q;`"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "单链表头插法原地逆置的核心不变量是**先保后路再断链**：第 1 步 `q = p->next` 暂存原链表剩余子链；第 2 步 `p->next = L->next` 把当前结点指向已逆置部分表头；第 3 步 `L->next = p` 更新新表头；第 4 步 `p = q` 继续推进。",
+        "A 未暂存后继，修改 `p->next` 后整条后续链表彻底丢失；C 与 D 先改写了 `L->next = p`，再执行 `p->next = L->next` 会令 `p->next` 指向自己形成死环！"
+      ],
+      "textbook_ref": "ds_yan_ch02_5",
+      "concept_section": "ds-02-linear-list"
+    },
+    {
+      "q_id": "ds_02_linear_list_tb09",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_02_linked_algo",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 2.5 & 408 双指针模板】已知一个带头结点的单链表 `L`（长度 $n$ 未知且不得修改链表结构），若要求**仅扫描一遍链表**即定位到倒数第 $k$ 个结点（$1 \\le k \\le n$），且辅助空间为 $O(1)$，最合理的算法思想是（ ）。",
+      "options": [
+        "A. 先原地逆置整个链表，再从表头向后数第 $k$ 个结点",
+        "B. 顺序遍历并将所有结点指针压入辅助栈，遍历完后弹出第 $k$ 个指针",
+        "C. 设双指针 `fast` 和 `slow` 均从首元结点出发，`fast` 先向前走 $k$ 步后，两指针同步每次后移 1 步，当 `fast == NULL` 时 `slow` 即为所求",
+        "D. 设双指针 `fast` 和 `slow` 均从首元结点出发，`fast` 每次走 2 步、`slow` 每次走 1 步，当 `fast == NULL` 时 `slow` 即为倒数第 $k$ 个结点"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "C 正确（对应 2009 年第 42 题核心思想）：保持 `fast` 始终领先 `slow` 恰好 $k$ 步，当 `fast` 越过尾结点变为 `NULL` 时，`slow` 距表尾恰好还有 $k$ 个结点（即倒数第 $k$ 个），仅遍历一趟且 $S(n) = O(1)$。",
+        "A 违背“不得修改链表结构”的要求且需两遍处理；B 使用栈导致空间复杂度升至 $O(n)$；D 的 2:1 步速快慢指针用于找**中间结点**（或判环），不能找任意倒数第 $k$ 个结点。"
+      ],
+      "textbook_ref": "ds_yan_ch02_5",
+      "concept_section": "ds-02-linear-list"
+    },
+    {
+      "q_id": "ds_02_linear_list_tb10",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_02_linked_algo",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 习题2.2(2) 精选】现有两个长度分别为 $m$ 和 $n$ 的**非递减**有序单链表 $L_1$ 和 $L_2$，要求利用原结点将它们合并为一个**非递增**有序单链表（不额外申请结点空间）。最高效策略的时间复杂度与空间复杂度分别是（ ）。",
+      "options": [
+        "A. 每次取两表表头较小者**头插**入结果链表；时间 $O(m + n)$，空间 $O(1)$",
+        "B. 每次取两表表头较小者**尾插**入结果链表；时间 $O(m + n)$，空间 $O(1)$",
+        "C. 先把两表拼接后做直接插入排序；时间 $O(m + n)$，空间 $O(1)$",
+        "D. 每次遍历到两表表尾取最大者尾插；时间 $O(m + n)$，空间 $O(1)$"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "升序（非递减）表从头扫描时，依次摘下的元素是非递减的；采用**头插法**逐个插入结果链表，先插入的小元素被不断推向表尾，最终自然形成**非递增**（降序）有序单链表，总耗时 $O(m+n)$、原地空间 $O(1)$！",
+        "B 尾插得到的是非递减表而非非递增表；C 直接插入排序最坏需 $O((m+n)^2)$；D 单链表每次找表尾需 $O(m+n)$，总时间退化为 $O((m+n)^2)$。"
+      ],
+      "textbook_ref": "ds_yan_ch02_7",
+      "concept_section": "ds-02-linear-list"
+    },
+    {
+      "q_id": "ds_02_linear_list_tb11",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_02_linked_algo",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 2.5.2 & 习题2.1(11)】在带头结点的单链表 `L` 中，按位序删除第 $i$ 个结点（$1 \\le i \\le n$）时，寻找第 $i - 1$ 个结点的循环条件应写为 `while (p->next && j < i - 1)`，而按位序插入第 $i$ 个结点（$1 \\le i \\le n + 1$）时写为 `while (p && j < i - 1)`。此外，将 $n$ 个无序元素逐个按值插入构建一个有序单链表的最坏时间复杂度是（ ）。",
+      "options": [
+        "A. 删除循环条件写 `p->next` 是为了保证待删结点存在、避免解引用空指针；构建有序单链表最坏为 $O(n^2)$",
+        "B. 删除循环条件写 `p->next` 是为了允许删除表尾之后的位置；构建有序单链表最坏为 $O(n\\log_2 n)$",
+        "C. 两者循环条件可以完全互换不影响边界安全；构建有序单链表最坏为 $O(n)$",
+        "D. 删除循环条件写 `p->next` 是为了跳过头结点；构建有序单链表最坏为 $O(n\\log_2 n)$"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "插入允许落在表尾之后（$i = n + 1$，此时前驱 `p` 是尾结点且 `p->next == NULL`），故只需保证 `p != NULL`；而删除第 $i$ 个结点必须满足 `p->next != NULL`（待删结点真实存在），否则后续执行 `q = p->next; p->next = q->next;` 会对空指针 `q` 解引用导致崩溃！",
+        "单链表不支持折半查找，插入第 $k$ 个元素最坏需从头顺序比较 $k-1$ 次，总比较次数为 $\\sum_{k=1}^{n}(k-1) = \\frac{n(n-1)}{2} = O(n^2)$。"
+      ],
+      "textbook_ref": "ds_yan_ch02_5",
+      "concept_section": "ds-02-linear-list"
+    }
+  ]
+}

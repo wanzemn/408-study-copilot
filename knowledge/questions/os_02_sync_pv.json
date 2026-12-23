@@ -1,0 +1,307 @@
+{
+  "schema_version": "1.0.0",
+  "chapter_id": "os_02_sync_pv",
+  "title": "互斥机制、PV 信号量、管程与条件变量（408真题 + 汤小丹原教材精选单选）",
+  "questions": [
+    {
+      "q_id": "408_2010_27",
+      "source": "real_408",
+      "year": 2010,
+      "sub_point_id": "os_02_mutex_hw_sw",
+      "q_type": "single_choice",
+      "stem": "【2010·408 第27题】进程 $P_0$ 和 $P_1$ 的共享变量定义及其初值为：\n```c\nboolean flag[2] = {FALSE, FALSE};\nint turn = 0;\n```\n若进程 $P_0$ 和 $P_1$ 访问临界资源的类 C 伪代码实现如下：\n```c\nvoid P0() {                       void P1() {\n    while (TRUE) {                    while (TRUE) {\n        flag[0] = TRUE; turn = 1;         flag[1] = TRUE; turn = 0;\n        while (flag[1] && turn == 1);     while (flag[0] && turn == 0);\n        临界区;                            临界区;\n        flag[0] = FALSE;                  flag[1] = FALSE;\n    }                                 }\n}\n```\n则并发执行进程 $P_0$ 和 $P_1$ 时产生的情形是（ ）。",
+      "options": [
+        "A. 不能保证进程互斥进入临界区，会出现“饥饿”现象",
+        "B. 不能保证进程互斥进入临界区，不会出现“饥饿”现象",
+        "C. 能保证进程互斥进入临界区，会出现“饥饿”现象",
+        "D. 能保证进程互斥进入临界区，不会出现“饥饿”现象"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "题干代码正是经典的软件互斥 **Peterson 算法**：每个进程先举旗表示意愿（`flag[i]=TRUE`），再主动把进入权谦让给对方（`turn=j`）。",
+        "由于共享变量 `turn` 在任意时刻只能取 0 或 1 中的唯一终值，当两者同时竞争时，后写 `turn` 者必陷入忙等、先写 `turn` 者必打破循环进入临界区，因此严格满足**空闲让进、忙则等待（互斥）和有限等待（无饥饿）**三条准则（D 正确）。",
+        "注意：Peterson 算法在 `while` 中空转检测，因此**不满足“让权等待”**准则。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_1",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "408_2016_27",
+      "source": "real_408",
+      "year": 2016,
+      "sub_point_id": "os_02_mutex_hw_sw",
+      "q_type": "single_choice",
+      "stem": "【2016·408 第27题】使用 `TSL`（Test and Set Lock）指令实现进程互斥的伪代码如下所示：\n```c\ndo {\n    while (TSL(&lock));\n    critical section;\n    lock = FALSE;\n} while (TRUE);\n```\n下列与该实现机制相关的叙述中，**正确**的是（ ）。",
+      "options": [
+        "A. 退出临界区的进程负责唤醒阻塞态进程",
+        "B. 等待进入临界区的进程不会主动放弃 CPU",
+        "C. 上述伪代码满足“让权等待”的同步准则",
+        "D. `while (TSL(&lock))` 语句应在关中断状态下执行"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "当 `lock == TRUE` 时，等待进入临界区的进程会在 `while (TSL(&lock));` 处循环自旋测试，处于**忙等**状态，**不会主动阻塞并放弃 CPU**（B 正确），因此不满足“让权等待”准则（C 错）。",
+        "A 错：等待进程并未进入阻塞态（仍在就绪/执行态自旋），退出临界区仅需置 `lock = FALSE` 即可，无需唤醒操作。",
+        "D 错：`TSL` 指令本身由硬件保证读锁与置锁的原子性，不需要且绝不能在外层 `while` 循环关中断（若关中断死等将彻底卡死单核 CPU）。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_2",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "408_2018_25",
+      "source": "real_408",
+      "year": 2018,
+      "sub_point_id": "os_02_mutex_hw_sw",
+      "q_type": "single_choice",
+      "stem": "【2018·408 第25题】属于同一进程的两个线程 `thread1` 和 `thread2` 并发执行，共享初值为 0 的全局变量 `x`。`thread1` 和 `thread2` 实现对全局变量 `x` 加 1 的机器级代码描述如下：\n```text\nthread1:                  thread2:\n1) mov R1, x              4) mov R2, x\n2) inc R1                 5) inc R2\n3) mov x, R1              6) mov x, R2\n```\n在所有可能的指令执行序列中，使 `x` 的最终值为 **2** 的序列个数是（ ）。",
+      "options": [
+        "A. 1",
+        "B. 2",
+        "C. 3",
+        "D. 4"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "两线程各有 3 条指令，保持线程内先后次序的所有交错执行序列共有 $\\binom{6}{3} = 20$ 种。",
+        "只要第二个线程的读操作（`mov R, x`）发生在第一个线程的写回操作（`mov x, R`）之前，两线程读到的 `x` 均为 0，各自加 1 后写回，`x` 最终只能为 1（占 18 种交错）。",
+        "仅当一个线程完整写回后另一个线程才开始读取，即完全串行序列 `1→2→3→4→5→6` 与 `4→5→6→1→2→3`，`x` 的最终值才为 2，共 **2** 种（B 正确）。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_1",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "408_2018_32",
+      "source": "real_408",
+      "year": 2018,
+      "sub_point_id": "os_02_mutex_hw_sw",
+      "q_type": "single_choice",
+      "stem": "【2018·408 第32题】下列同步机制中，可以实现**让权等待**的是（ ）。",
+      "options": [
+        "A. Peterson 方法",
+        "B. swap 指令",
+        "C. 信号量方法",
+        "D. TestAndSet 指令"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "“让权等待”是指当进程无法进入临界区时，应立即主动阻塞并释放处理机，避免空转忙等。",
+        "记录型**信号量方法**（C）在 `P(S)` 发现资源不足（`S.value < 0`）时调用 `block()` 原语阻塞自身并让出 CPU，满足让权等待。",
+        "Peterson 算法（A）、`Swap`/`XCHG` 指令（B）和 `TestAndSet`/`TSL` 指令（D）均在循环中不断自旋检测标志位，属于忙等机制，不满足让权等待。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_3",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "os_02_sync_pv_tb01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_mutex_hw_sw",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·2.4.2 硬件互斥机制辨析】关于使用“关中断”与“Swap（XCHG）对换指令”实现进程互斥的对比，下列说法中**正确**的是（ ）。",
+      "options": [
+        "A. 关中断方法简单高效，因此同样适用于多核 CPU 系统中保护临界区",
+        "B. 用户程序可以在用户态直接执行关中断指令来保护自己的临界区",
+        "C. Swap 指令通过原子交换全局锁与局部标志实现互斥，既适用于多核 CPU 又满足让权等待",
+        "D. 关中断方法不适用于多 CPU 系统，而 Swap 指令可用于多 CPU 系统但仍存在忙等现象"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "依据汤小丹第 4 版 2.4.2 节（书 p.51–52）：在多处理器系统中，关闭当前 CPU 的中断并不能阻止其他 CPU 核心上的进程同时进入临界区，且关中断属于特权指令严禁用户程序滥用（A、B 错）。",
+        "Swap（`XCHG`）由硬件总线锁/缓存一致性保证原子交换，适用于单核与多核 CPU 互斥，但等待进程在 `while (key != FALSE)` 循环中持续空转，不满足让权等待（C 错，D 正确）。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_2",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "408_2010_25",
+      "source": "real_408",
+      "year": 2010,
+      "sub_point_id": "os_02_sem_pv",
+      "q_type": "single_choice",
+      "stem": "【2010·408 第25题】设与某资源关联的信号量初值为 3，当前值为 1。若 $M$ 表示该资源的可用个数，$N$ 表示等待该资源的进程数，则 $M$、$N$ 分别是（ ）。",
+      "options": [
+        "A. 0、1",
+        "B. 1、0",
+        "C. 1、2",
+        "D. 2、0"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "记录型信号量 `S.value` 的物理含义：当 `S.value > 0` 时，表示当前剩余可用资源数为 `S.value`，且阻塞队列为空（等待进程数为 0）。",
+        "本题 `S.value = 1 > 0`，故可用资源数 $M = 1$，等待该资源的进程数 $N = 0$（初值 3 仅说明已有 2 个资源被占用，切勿把已占用数误当等待进程数）。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_3",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "os_02_sync_pv_tb02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_sem_pv",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·2.4.3 记录型信号量界值精算】系统中有 8 个并发进程共享某类包含 3 个实例的临界资源，用记录型信号量 `S`（初值 `S = 3`）实施互斥访问（每个进程最多申请 1 个实例）。则运行期间信号量 `S` 的取值范围，以及当 `S = -2` 时系统所处的状态分别是（ ）。",
+      "options": [
+        "A. 取值范围 $[-8, 3]$；`S = -2` 表示有 2 个资源可用",
+        "B. 取值范围 $[-5, 3]$；`S = -2` 表示有 2 个进程正在使用该资源",
+        "C. 取值范围 $[-5, 3]$；`S = -2` 表示无可用资源，且有 2 个进程阻塞在该信号量的等待队列中",
+        "D. 取值范围 $[0, 3]$；`S = -2` 属于非法状态"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "初值 $M = 3$，最多有 $N = 8$ 个进程同时对该信号量执行 `P(S)`：前 3 个进程拿到资源（`S` 降至 0），后 $8 - 3 = 5$ 个进程全部阻塞（`S` 降至 $3 - 8 = -5$），故取值范围为 $[-5, 3]$。",
+        "当 `S < 0` 时，表示当前可用资源为 0（3 个实例均被占用），且有 $|S|$ 个进程正在等待队列中阻塞；因此 `S = -2` 意味着 3 个进程持有资源、**2 个进程阻塞等待**（C 正确）。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_3",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "os_02_sync_pv_tb03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_sem_pv",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·2.5.1 生产者-消费者 PV 顺序铁律】在标准有限缓冲区生产者-消费者问题的信号量解法中，生产者代码为 `P(empty); P(mutex); 放入产品; V(mutex); V(full);`。若对代码顺序做如下改动，分析结果**正确**的是（ ）。",
+      "options": [
+        "A. 若将 `P(empty)` 与 `P(mutex)` 颠倒，系统可能发生死锁；若仅将 `V(mutex)` 与 `V(full)` 颠倒，则不会导致死锁",
+        "B. 将 `P(empty)` 与 `P(mutex)` 颠倒不会死锁，仅降低并发度；将 `V(mutex)` 与 `V(full)` 颠倒必然死锁",
+        "C. 无论颠倒两个 `P` 操作还是颠倒两个 `V` 操作，都必然导致系统死锁",
+        "D. 无论颠倒两个 `P` 操作还是颠倒两个 `V` 操作，都不会影响正确性且绝不死锁"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "**PV 排序铁律**：必须先 `P(同步信号量)`，再 `P(互斥信号量)`。若改为先 `P(mutex)` 再 `P(empty)`，当缓冲区满（`empty = 0`）时，生产者持有 `mutex` 锁阻塞在 `P(empty)` 上，而消费者试图执行 `P(mutex)` 取走产品时被挡在锁外，双方互等形成**死锁**。",
+        "而 `V` 操作不会引起阻塞：颠倒 `V(mutex)` 与 `V(full)` 只是让消费者早一步被唤醒但略微推迟拿到 `mutex`，略微延长临界区持锁时间，**绝不会引发死锁**（A 正确）。"
+      ],
+      "textbook_ref": "os_tang_ch02_5_1",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "os_02_sync_pv_tb04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_sem_pv",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·2.4.3 记录型信号量与信号量集】关于记录型信号量的 `wait(S)` / `signal(S)` 原语定义与信号量集 `Swait(S, t, d)` 机制，下列说法中**错误**的是（ ）。",
+      "options": [
+        "A. 记录型信号量 `wait(S)` 先执行 `S->value--`，当 `S->value < 0` 时调用 `block(S->list)` 阻塞自身",
+        "B. 记录型信号量 `signal(S)` 先执行 `S->value++`，只有当 `S->value < 0` 时才调用 `wakeup(S->list)` 唤醒等待进程",
+        "C. 整型信号量通过 `while (S <= 0); S--;` 实现，存在忙等现象，不遵循“让权等待”准则",
+        "D. 在信号量集中，特殊形式 `Swait(S, 1, 0)` 表示当 `S >= 1` 时允许进程通过且不减少 `S` 的值，起到可控开关作用"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "高频边界错误排查：在 `signal(S)` 中，先执行 `S->value++`，若阻塞队列中原本恰有 1 个等待进程（`S->value == -1`），加 1 后 `S->value == 0`！此时仍必须唤醒该唯一等待进程，故唤醒条件是 **`S->value <= 0`** 而非 `< 0`（B 错）。",
+        "A、C、D 均严格符合汤小丹第 4 版 2.4.3 节（书 p.53–55）原书伪代码与信号量集定义。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_3",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "os_02_sync_pv_tb05",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_sem_pv",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·2.5.3 读者-写者问题】在经典的“读者优先”读者-写者信号量算法中，设有共享计数 `readcount = 0`、互斥信号量 `rmutex = 1`（保护 `readcount`）和 `wmutex = 1`（保护共享文件写互斥）。下列关于该算法行为的叙述中，**正确**的是（ ）。",
+      "options": [
+        "A. 每个读者进入读操作前都必须执行 `P(wmutex)`，退出时都执行 `V(wmutex)`",
+        "B. 只要有写者提出写请求，后续新到达的读者会立即被阻塞以保证写者优先执行",
+        "C. 仅当 `readcount == 0` 的首个读者进入时执行 `P(wmutex)`、末位读者退出使 `readcount == 0` 时执行 `V(wmutex)`，该策略可能导致写者“饥饿”",
+        "D. 若去掉保护 `readcount` 的 `rmutex`，仅靠 `wmutex` 也能保证多个并发读者正确维护 `readcount`"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "读者优先机制允许多个读者并发读文件：只有第一个进入的读者（`readcount == 0` 时）执行 `P(wmutex)` 挡住写者，直到最后一个读者退出（`readcount` 减为 0 时）才 `V(wmutex)` 放行写者；若读者源源不断到来，写者可能永远拿不到 `wmutex` 而**饥饿**（C 正确，A、B 错）。",
+        "D 错：多个读者可以并发修改共享变量 `readcount`，若无 `rmutex` 互斥保护，两个读者同时读到 `readcount == 0` 并双双执行 `P(wmutex)` 会导致第二个读者永久卡死或计数失真。"
+      ],
+      "textbook_ref": "os_tang_ch02_5_3",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "408_2016_32",
+      "source": "real_408",
+      "year": 2016,
+      "sub_point_id": "os_02_monitor_cv",
+      "q_type": "single_choice",
+      "stem": "【2016·408 第32题】下列关于管程的叙述中，**错误**的是（ ）。",
+      "options": [
+        "A. 管程只能用于实现进程的互斥",
+        "B. 管程是由编程语言支持的进程同步机制",
+        "C. 任何时候只能有一个进程在管程中执行",
+        "D. 管程中定义的变量只能被管程内的过程访问"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "管程不仅通过编译器自动保障“任意时刻至多一个进程在管程内执行”来实现**互斥**（B、C 正确），还通过在内部设置**条件变量（Condition Variable）**及其 `wait`/`signal` 操作实现进程间的**同步**，因此“只能用于实现互斥”的说法错误（A 为答案）。",
+        "D 正确：管程体现了封装思想，局部共享数据结构只能经由管程对外暴露的过程访问。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_5",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "408_2018_28",
+      "source": "real_408",
+      "year": 2018,
+      "sub_point_id": "os_02_monitor_cv",
+      "q_type": "single_choice",
+      "stem": "【2018·408 第28题】若 `x` 是管程内的条件变量，则当进程执行 `x.wait()` 时所做的工作是（ ）。",
+      "options": [
+        "A. 实现对变量 `x` 的互斥访问",
+        "B. 唤醒一个在 `x` 上阻塞的进程",
+        "C. 根据 `x` 的值判断该进程是否进入阻塞状态",
+        "D. 阻塞该进程，并将之插入 `x` 的阻塞队列中"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "与信号量的 `P(S)` 不同，管程中的条件变量 `x` **没有整型资源计数器**（不是根据 `x` 的数值决定是否阻塞，C 错）。",
+        "调用者是在自身先判定逻辑条件不满足后，才主动执行 `x.wait()`：该操作会**无条件阻塞当前进程**、释放管程进入权并将该进程挂入条件变量 `x` 对应的阻塞队列中（D 正确）。",
+        "B 描述的是 `x.signal()` 的行为；A 由管程自身的互斥进入机制保证，而非 `x.wait()` 完成。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_5",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "os_02_sync_pv_tb06",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_monitor_cv",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·2.4.5 & 现代条件变量机制】在采用“互斥锁（`mutex`）+ 条件变量（`cond`）”实现线程同步时，关于 `wait(cond, mutex)` 和 `signal(cond)` 的规范用法，下列说法中**正确**的是（ ）。",
+      "options": [
+        "A. 若当前没有线程阻塞在 `cond` 上，调用 `signal(cond)` 会使 `cond` 内部计数器加 1，从而保留此次唤醒信号",
+        "B. 调用 `wait(cond, mutex)` 前必须已持有 `mutex`，且外层条件判断应使用 `while (!condition)` 而非 `if (!condition)`",
+        "C. 调用 `wait(cond, mutex)` 阻塞期间，当前线程必须一直持有 `mutex` 不释放，防止其他线程修改共享条件",
+        "D. 当 `wait(cond, mutex)` 被唤醒返回时，当前线程不持有 `mutex`，必须由程序员手工再次加锁"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "条件变量三大铁律：① 调用 `wait(cond, mutex)` 前必先加锁，`wait` 内部原子地**释放 `mutex` 并阻塞**，被唤醒返回前**自动重新获取 `mutex`**（C、D 错）；② 外层必用 `while (!condition)` 循环重检，以防**虚假唤醒**或在唤醒后重新抢锁间隙条件被其他线程改写（B 正确）。",
+        "A 错：条件变量本身**无计数器**，无等待者时执行 `signal(cond)` 相当于空操作，信号不会累加保存。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_5",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "os_02_sync_pv_tb07",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_monitor_cv",
+      "q_type": "single_choice",
+      "stem": "【2022+大纲解析·互斥锁 vs 信号量】下列关于现代操作系统中**互斥锁（Mutex）**与**二值信号量（初值为 1）**核心差异的叙述中，**正确**的是（ ）。",
+      "options": [
+        "A. 互斥锁和二值信号量在语义上完全等价，互斥锁同样可以由线程 A 加锁、线程 B 解锁来实现前驱同步",
+        "B. 信号量具有严格的线程所有权，只有执行过 `P(S)` 的线程才允许执行 `V(S)`",
+        "C. 互斥锁在任何操作系统实现中都必须采用忙等自旋，不能让线程阻塞",
+        "D. 互斥锁通常具有“所有权”语义（谁加锁应由谁解锁），而信号量没有所有权，因此信号量可跨线程/进程用于前驱同步"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "互斥锁（Mutex）强调**所有权（Ownership）**：只能由获取该锁的线程负责释放，专门用于保护临界区互斥，不能直接用来表达“线程 A 完成后通知线程 B 开始”的跨线程同步（A、B 错）。",
+        "信号量（Semaphore）**没有所有权**，允许一个进程执行 `P(S)` 等待事件、另一个协作进程执行 `V(S)` 发送信号，因而既能做互斥也能做同步（D 正确）。",
+        "C 错：互斥锁分为阻塞型睡眠锁（让权等待）与自旋锁（忙等），并非都采用忙等。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_3",
+      "concept_section": "os-03-sync-pv-monitor"
+    }
+  ]
+}

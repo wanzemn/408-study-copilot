@@ -1,0 +1,221 @@
+{
+  "schema_version": "1.0.0",
+  "chapter_id": "cn_05_udp_tcp_hdr",
+  "title": "复用分用、UDP 校验和与 TCP 首部（408真题 + 谢希仁原教材精选单选）",
+  "questions": [
+    {
+      "q_id": "408_2014_39",
+      "source": "real_408",
+      "year": 2014,
+      "sub_point_id": "cn_05_udp_mux",
+      "q_type": "single_choice",
+      "stem": "【2014·408 第39题】下列关于 UDP 协议的叙述中，**正确**的是（ ）。\nⅠ. 提供无连接服务\nⅡ. 提供复用/分用服务\nⅢ. 通过差错校验，保障可靠数据传输",
+      "options": [
+        "A. 仅Ⅰ",
+        "B. 仅Ⅰ、Ⅱ",
+        "C. 仅Ⅱ、Ⅲ",
+        "D. Ⅰ、Ⅱ、Ⅲ"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "Ⅰ、Ⅱ 正确：UDP 是无连接的运输层协议，通过源/目的端口号在应用进程与网络层之间提供基本的复用和分用服务。",
+        "Ⅲ 错误（高频概念混淆）：UDP 首部虽包含 16 位检验和用于差错检测，但检测出差错后仅**直接丢弃**（或带差错警告上交），既无确认也无重传机制，**不能**保障可靠数据传输。"
+      ],
+      "textbook_ref": "cn_xie_ch05_2_1",
+      "concept_section": "cn-07-udp-tcp-header"
+    },
+    {
+      "q_id": "408_2018_39",
+      "source": "real_408",
+      "year": 2018,
+      "sub_point_id": "cn_05_udp_mux",
+      "q_type": "single_choice",
+      "stem": "【2018·408 第39题】UDP 协议实现分用（demultiplexing）时所依据的首部字段是（ ）。",
+      "options": [
+        "A. 源端口号",
+        "B. 目的端口号",
+        "C. 长度",
+        "D. 校验和"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "分用是指接收端运输层从 IP 数据报中提取出 UDP 用户数据报后，将其交付给本机对应的上层应用进程。",
+        "UDP 套接字由二元组 `(目的 IP, 目的端口号)` 标识，因此单看 UDP 8 字节首部本身，实现分用所依据的字段是**目的端口号**；源端口号仅用于对方需要回信时（不需要时甚至可填全 0）。"
+      ],
+      "textbook_ref": "cn_xie_ch05_2_2",
+      "concept_section": "cn-07-udp-tcp-header"
+    },
+    {
+      "q_id": "408_2025_37",
+      "source": "real_408",
+      "year": 2025,
+      "sub_point_id": "cn_05_udp_mux",
+      "q_type": "single_choice",
+      "stem": "【2025·408 第37题】NAT（NAPT）路由器从内网转发一个 IP 分组到外网，该 IP 分组内携带一个 UDP 数据报（且发送端已启用 UDP 校验和）。则经该 NAT 路由器转发后，UDP 首部中被修改的字段是（ ）。\nⅠ. 源端口号\nⅡ. 目的端口号\nⅢ. 总长度\nⅣ. 校验和",
+      "options": [
+        "A. 仅Ⅰ、Ⅱ",
+        "B. 仅Ⅰ、Ⅳ",
+        "C. 仅Ⅱ、Ⅲ",
+        "D. 仅Ⅱ、Ⅳ"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "NAPT（网络地址与端口转换）将内网主机发出分组的私有源 IP 与本地源端口号映射为路由器的公网 IP 与映射源端口号，故 UDP 首部的**源端口号（Ⅰ）**被修改，目的端口号（Ⅱ）与 UDP 长度（Ⅲ）保持不变。",
+        "高频跨层联动陷阱：UDP 校验和的计算覆盖 `12 字节伪首部（含源 IP、目的 IP）+ UDP 首部（含源端口号）+ UDP 数据`；由于源 IP 和源端口号均发生了改变，NAT 路由器必须同步重新计算并修改 UDP 首部的**校验和（Ⅳ）**。"
+      ],
+      "textbook_ref": "cn_xie_ch05_2_2",
+      "concept_section": "cn-07-udp-tcp-header"
+    },
+    {
+      "q_id": "cn_05_udp_tcp_hdr_tb01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_05_udp_mux",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·5.2.2 图5-6 UDP 校验和计算】UDP 校验和采用 16 位二进制反码求和再按位取反的算法（最高位溢出产生进位时须回卷加到最低位）。假设某简化计算中需校验的两个 16 位字分别为 `0xE666`（`1110 0110 0110 0110`）和 `0xD555`（`1101 0101 0101 0101`），则最终写入 UDP 首部“检验和”字段的十六进制值应为（ ）。",
+      "options": [
+        "A. 0x4443",
+        "B. 0x4444",
+        "C. 0xBBBC",
+        "D. 0xBBBB"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "步骤① 16 位相加：`0xE666 + 0xD555 = 0x1BBBB`，最高位产生溢出进位 `1`。",
+        "步骤② 循环进位（End-Around Carry）：将最高位进位 `1` 加回最低位，得 `0xBBBB + 0x0001 = 0xBBBC`（漏掉回卷加 1 会错算出 B 项 `0x4444`）。",
+        "步骤③ 按位取反：`~0xBBBC & 0xFFFF = 0x4443`（忘取反会误选 C 项 `0xBBBC`）。接收方验证时将 `0xE666 + 0xD555 + 0x4443` 按反码求和，结果恰为 `0xFFFF`（全 1）表明无差错。"
+      ],
+      "textbook_ref": "cn_xie_ch05_2_2",
+      "concept_section": "cn-07-udp-tcp-header"
+    },
+    {
+      "q_id": "cn_05_udp_tcp_hdr_tb02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_05_udp_mux",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·5.1.3 & 5.2.2 伪首部与端口规则】关于 UDP 伪首部、奇数字节填充、检验和特例及分用异常处理，下列叙述中**错误**的是（ ）。",
+      "options": [
+        "A. 计算 UDP 校验和时临时拼接的 12 字节伪首部（含源 IP、目的 IP、协议号 17、UDP 长度）既不向下传送也不向上递交",
+        "B. 若 UDP 数据部分为奇数个字节，计算校验和时需在末尾临时补 1 个全 0 字节，该填充字节随数据报一起发送给接收方",
+        "C. 若按反码求和并取反后算出的 UDP 校验和恰好为全 0（0x0000），则应写入全 1（0xFFFF）发送，因为 0x0000 保留用于表示“未计算校验和”",
+        "D. 若接收方收到一个 UDP 数据报，但本机不存在对应目的端口号的应用进程，则丢弃该数据报并由 ICMP 向源主机返回“端口不可达”差错报文"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "B 错误（谢希仁第 8 版 5.2.2 书p.218 原话）：若 UDP 数据部分不是偶数个字节，仅在计算校验和时在末尾临时填入 1 个全 0 字节凑成 16 位字整数倍，**该填充字节绝不发送**（接收方在算校验和时同样按长度奇偶性本地临时补 0）。",
+        "A、C、D 均完全符合谢希仁第 8 版原书口径：伪首部仅临时参与校验计算（不封装发送）；`0x0000` 表示发送方关闭 UDP 校验和，故实际算出全 0 时改填反码等价的 `0xFFFF`；无对应监听端口时返回 ICMP 端口不可达（亦是 Traceroute 的核心原理）。"
+      ],
+      "textbook_ref": "cn_xie_ch05_2_2",
+      "concept_section": "cn-07-udp-tcp-header"
+    },
+    {
+      "q_id": "408_2009_38",
+      "source": "real_408",
+      "year": 2009,
+      "sub_point_id": "cn_05_tcp_header",
+      "q_type": "single_choice",
+      "stem": "【2009·408 第38题】主机甲与主机乙之间已建立一个 TCP 连接，主机甲向主机乙发送了两个连续的 TCP 段，分别包含 $300\\text{ B}$ 和 $500\\text{ B}$ 的有效载荷，第一个段的序列号为 $200$，主机乙正确接收到两个段后，发送给主机甲的确认序列号是（ ）。",
+      "options": [
+        "A. 500",
+        "B. 700",
+        "C. 800",
+        "D. 1000"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "TCP 面向字节流，首部序号字段 `seq` 是本报文段所携带数据的**第一个字节的序号**：第 1 段包含字节 `200 ~ 499`（共 $300\\text{ B}$），第 2 段序号为 $200 + 300 = 500$，包含字节 `500 ~ 999`（共 $500\\text{ B}$）。",
+        "确认号 `ack` 表示**期望收到对方下一个报文段的第一个数据字节的序号**：乙正确收齐 `200 ~ 999` 后，期望下一个字节序号为 $200 + 300 + 500 = 1000$。",
+        "易错陷阱：选 C（800）是直接把 $300 + 500$ 当成了确认号，忘记加上起始序号 $200$。"
+      ],
+      "textbook_ref": "cn_xie_ch05_5",
+      "concept_section": "cn-07-udp-tcp-header"
+    },
+    {
+      "q_id": "408_2011_40",
+      "source": "real_408",
+      "year": 2011,
+      "sub_point_id": "cn_05_tcp_header",
+      "q_type": "single_choice",
+      "stem": "【2011·408 第40题】主机甲与主机乙之间已建立一个 TCP 连接，主机甲向主机乙发送了 3 个连续的 TCP 段，分别包含 $300\\text{ B}$、$400\\text{ B}$ 和 $500\\text{ B}$ 的有效载荷，第 3 个段的序号为 $900$。若主机乙仅正确接收到第 1 和第 3 个段，则主机乙发送给主机甲的确认序号是（ ）。",
+      "options": [
+        "A. 300",
+        "B. 500",
+        "C. 1200",
+        "D. 1400"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "先由第 3 段序号逆推各段字节区间：第 3 段始于 $900$（字节 `900 ~ 1399`）；第 2 段长 $400\\text{ B}$，故始于 $900 - 400 = 500$（字节 `500 ~ 899`）；第 1 段长 $300\\text{ B}$，故始于 $500 - 300 = 200$（字节 `200 ~ 499`）。",
+        "TCP 采用**累积确认**：由于第 2 段（`500 ~ 899`）未收到，即使第 3 段已正确到达并暂存缓存，乙仍只能确认按序收到的最后一个字节 `499`，故发送确认号 `ack = 500`（期望重传序号 500 开始的字节）。"
+      ],
+      "textbook_ref": "cn_xie_ch05_5",
+      "concept_section": "cn-07-udp-tcp-header"
+    },
+    {
+      "q_id": "408_2021_39",
+      "source": "real_408",
+      "year": 2021,
+      "sub_point_id": "cn_05_tcp_header",
+      "q_type": "single_choice",
+      "stem": "【2021·408 第39题】假定大小为 $12\\text{ B}$ 的应用层数据分别通过 1 个 UDP 数据报和 1 个 TCP 段传输，则该 UDP 数据报和 TCP 段实现的有效载荷（应用层数据）最大传输效率分别是（ ）。",
+      "options": [
+        "A. 37.5%，16.7%",
+        "B. 37.5%，37.5%",
+        "C. 60.0%，16.7%",
+        "D. 60.0%，37.5%"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "求“最大传输效率”即取运输层首部开销最小时的情形：UDP 首部固定为 $8\\text{ B}$；TCP 首部无选项时最小为 $20\\text{ B}$。",
+        "UDP 有效载荷传输效率 $= \\frac{12}{12 + 8} \\times 100\\% = 60.0\\%$；TCP 有效载荷传输效率 $= \\frac{12}{12 + 20} \\times 100\\% = 37.5\\%$。",
+        "干扰项陷阱：16.7% 对应 TCP 取最大首部 $60\\text{ B}$（$12/(12+60)=16.7\\%$），对应的是最小而非最大传输效率。"
+      ],
+      "textbook_ref": "cn_xie_ch05_5",
+      "concept_section": "cn-07-udp-tcp-header"
+    },
+    {
+      "q_id": "cn_05_udp_tcp_hdr_tb03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_05_tcp_header",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·5.5 图5-13 TCP 数据偏移与 MSS】关于 TCP 报文段首部的“数据偏移”字段与最大报文段长度 MSS，假设在标准以太网（$\\text{MTU} = 1500\\text{ B}$）中传输一个 IPv4 分组，其 IP 首部含 $8\\text{ B}$ 选项（总长 $28\\text{ B}$），内部封装的 TCP 报文段首部中“数据偏移”字段的十进制值为 $8$。则该 TCP 首部长度、TCP 选项长度及当前链路上不触发 IP 分片时该 TCP 报文段最多可携带的应用层数据字节数分别是（ ）。",
+      "options": [
+        "A. 32 B，12 B，1440 B",
+        "B. 32 B，12 B，1472 B",
+        "C. 64 B，44 B，1408 B",
+        "D. 32 B，32 B，1460 B"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "TCP 首部的 4 位“数据偏移”字段即 TCP 首部长度，**单位为 4 字节（32 位字）**（与 IPv4 首部长度单位相同，不同于 IPv4 片偏移的 8 字节！）。故数据偏移 $= 8 \\Rightarrow$ TCP 首部总长 $= 8 \\times 4 = 32\\text{ B}$。",
+        "TCP 固定首部为 $20\\text{ B}$，因此选项（含填充）长度 $= 32 - 20 = 12\\text{ B}$（上限为 $15 \\times 4 - 20 = 40\\text{ B}$）。",
+        "MSS 仅指 TCP **应用层数据载荷**的最大字节数（不含 TCP 首部与 IP 首部）：$\\text{最大数据} = 1500 - 28\\text{ (IP首部)} - 32\\text{ (TCP首部)} = 1440\\text{ B}$。常规无选项时为 $1500 - 20 - 20 = 1460\\text{ B}$；选 B 是漏扣了 32B TCP 首部。"
+      ],
+      "textbook_ref": "cn_xie_ch05_5",
+      "concept_section": "cn-07-udp-tcp-header"
+    },
+    {
+      "q_id": "cn_05_udp_tcp_hdr_tb04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_05_tcp_header",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·5.5 TCP 首部控制位与校验和】下列关于 TCP 报文段首部 6 大控制位及传输语义的叙述中，**错误**的是（ ）。",
+      "options": [
+        "A. 仅当确认位 ACK = 1 时，首部中的 32 位确认号字段 ack 才有效；TCP 规定连接建立后传送的所有报文段都必须把 ACK 置 1",
+        "B. 当推送位 PSH = 1 时，接收方 TCP 应尽快将收到的数据交付上层应用进程，而不必等到整个接收缓存填满",
+        "C. TCP 校验和与 IPv4 校验和一样，仅对 TCP 报文段的首部进行差错检验而不包含应用层数据部分",
+        "D. TCP 是面向字节流的点对点全双工可靠传输协议，接收方通过四元组（源 IP、源端口、目的 IP、目的端口）唯一标识一条 TCP 连接"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "C 错误（高频跨层校验和对比坑）：只有 IPv4 首部检验和仅检验首部；**TCP 校验和强制覆盖「12 字节伪首部（协议字段值为 6）+ TCP 首部 + TCP 数据部分」**全部内容。",
+        "A、B、D 均严格符合谢希仁第 8 版 5.5 节原书定义：大写 `ACK` 控制位是小写 `ack` 确认号有效的前提；`PSH=1` 用于交互式应用尽快交付；`RST=1` 用于异常复位释放连接；TCP 套接字严格由四元组唯一确定（区别于 UDP 的二元组）。"
+      ],
+      "textbook_ref": "cn_xie_ch05_5",
+      "concept_section": "cn-07-udp-tcp-header"
+    }
+  ]
+}

@@ -1,0 +1,225 @@
+{
+  "schema_version": "1.0.0",
+  "chapter_id": "cn_02_physical",
+  "title": "奈氏与香农定理、编码调制与信道复用（408真题 + 谢希仁原教材精选单选）",
+  "questions": [
+    {
+      "q_id": "408_2011_34",
+      "source": "real_408",
+      "year": 2011,
+      "sub_point_id": "cn_02_nyquist_shannon",
+      "q_type": "single_choice",
+      "stem": "【2011·408 第34题】若某通信链路的数据传输速率为 $2400\\text{ bit/s}$，采用 **4 相位调制**，则该链路的波特率是（ ）。",
+      "options": [
+        "A. $600\\text{ 波特}$",
+        "B. $1200\\text{ 波特}$",
+        "C. $4800\\text{ 波特}$",
+        "D. $9600\\text{ 波特}$"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "4 相位调制意味着离散信号状态数 $V = 4$，每个码元携带的信息量为 $\\log_2 4 = 2\\text{ bit}$。",
+        "由公式 $\\text{比特率} = \\text{波特率} \\times \\log_2 V$ 得：$\\text{波特率} = 2400 / 2 = 1200\\text{ Baud}$。",
+        "常见陷阱：选 A 是误将比特率直接除以状态数 4 而非 $\\log_2 4$；选 C 是把乘除方向搞反。"
+      ],
+      "textbook_ref": "cn_xie_ch02_2_2",
+      "concept_section": "cn-02-physical-layer"
+    },
+    {
+      "q_id": "408_2014_35",
+      "source": "real_408",
+      "year": 2014,
+      "sub_point_id": "cn_02_nyquist_shannon",
+      "q_type": "single_choice",
+      "stem": "【2014·408 第35题】下列因素中，**不会**影响信道数据传输速率的是（ ）。",
+      "options": [
+        "A. 信噪比",
+        "B. 频率带宽",
+        "C. 调制速率",
+        "D. 信号传播速度"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "由香农公式 $C = W\\log_2(1 + S/N)$ 与奈氏准则 $C = 2W\\log_2 V = B\\log_2 V$ 可知，信噪比（$S/N$）、频率带宽（$W$）和调制速率（波特率 $B$）均直接决定信道的最大数据传输速率。",
+        "**信号传播速度**（如光纤约 $2.0\\times 10^8\\text{ m/s}$、铜线约 $2.3\\times 10^8\\text{ m/s}$）仅决定电磁波在物理介质中行进的**传播时延**，与信道的数据传输速率（发送速率）毫无关系。"
+      ],
+      "textbook_ref": "cn_xie_ch02_2_3",
+      "concept_section": "cn-02-physical-layer"
+    },
+    {
+      "q_id": "408_2016_34",
+      "source": "real_408",
+      "year": 2016,
+      "sub_point_id": "cn_02_nyquist_shannon",
+      "q_type": "single_choice",
+      "stem": "【2016·408 第34题】若某通信链路的频率带宽为 $8\\text{ kHz}$，信噪比为 $30\\text{ dB}$，该链路实际数据传输速率约为理论最大数据传输速率的 $50\\%$，则该链路的实际数据传输速率约是（ ）。",
+      "options": [
+        "A. $8\\text{ kbps}$",
+        "B. $20\\text{ kbps}$",
+        "C. $40\\text{ kbps}$",
+        "D. $80\\text{ kbps}$"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "先将分贝信噪比还原为无量纲功率比：$30\\text{ dB} = 10\\log_{10}(S/N) \\implies S/N = 10^{30/10} = 1000$（切勿直接把 30 代入公式！）。",
+        "由香农公式计算理论极限：$C = W\\log_2(1 + S/N) = 8000 \\times \\log_2(1001) \\approx 8000 \\times 9.967 \\approx 79.74\\text{ kbps} \\approx 80\\text{ kbps}$。",
+        "实际数据传输速率约为理论极限的 $50\\%$，即 $79.74 \\times 50\\% \\approx 39.87\\text{ kbps} \\approx 40\\text{ kbps}$。选 D 是忘记乘以 $50\\%$。"
+      ],
+      "textbook_ref": "cn_xie_ch02_2_3",
+      "concept_section": "cn-02-physical-layer"
+    },
+    {
+      "q_id": "408_2023_34",
+      "source": "real_408",
+      "year": 2023,
+      "sub_point_id": "cn_02_nyquist_shannon",
+      "q_type": "single_choice",
+      "stem": "【2023·408 第34题】某无噪声理想信道带宽为 $4\\text{ MHz}$，采用 QAM 调制，若该信道的最大数据传输速率是 $48\\text{ Mbps}$，则该信道采用的 QAM 调制方案是（ ）。",
+      "options": [
+        "A. QAM-16",
+        "B. QAM-32",
+        "C. QAM-64",
+        "D. QAM-128"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "无噪声理想低通信道适用奈氏准则：$C_{\\text{Nyq}} = 2W\\log_2 M$（其中 $M$ 为 QAM 星座点数/离散状态数）。",
+        "代入 $W = 4\\text{ MHz}$、$C = 48\\text{ Mbps}$ 得：$2 \\times 4 \\times \\log_2 M = 48 \\implies \\log_2 M = 6 \\implies M = 2^6 = 64$，即采用 **QAM-64**。",
+        "常见陷阱：漏乘奈氏准则中的系数 2 会算出 $\\log_2 M = 12$，或把波特率与比特率混淆。"
+      ],
+      "textbook_ref": "cn_xie_ch02_2_3",
+      "concept_section": "cn-02-physical-layer"
+    },
+    {
+      "q_id": "cn_02_physical_tb01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_02_nyquist_shannon",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·2.2.3 奈氏与香农联立取小】某有高斯白噪声通信信道的带宽为 $4\\text{ kHz}$，信噪比为 $20\\text{ dB}$，采用 **64-QAM** 调制方式传输数据，则该信道能够达到的极限数据传输速率约为（ ）。",
+      "options": [
+        "A. $17.57\\text{ kbps}$",
+        "B. $26.63\\text{ kbps}$",
+        "C. $40.00\\text{ kbps}$",
+        "D. $48.00\\text{ kbps}$"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "同时给出带宽 $W$、调制状态数 $V$ 与信噪比 $\\text{SNR}$ 时，**必须分别计算奈氏上限与香农上限并取较小值**！",
+        "奈氏准则上限：$C_{\\text{Nyq}} = 2 \\times 4000 \\times \\log_2 64 = 8000 \\times 6 = 48\\text{ kbps}$。",
+        "香农定理上限：$20\\text{ dB} \\Rightarrow S/N = 10^{20/10} = 100$，$C_{\\text{Sha}} = 4000 \\times \\log_2(1 + 100) = 4000 \\times \\log_2(101) \\approx 26.63\\text{ kbps}$。",
+        "在真实有噪信道上增加调制阶数绝不能突破香农极限，故最终极限为 $\\min(48,\\; 26.63) = 26.63\\text{ kbps}$。选 D 是忽略了香农约束；选 A 是误把 `20 dB` 直接代入 $\\log_2(1+20)$。"
+      ],
+      "textbook_ref": "cn_xie_ch02_2_3",
+      "concept_section": "cn-02-physical-layer"
+    },
+    {
+      "q_id": "408_2018_34",
+      "source": "real_408",
+      "year": 2018,
+      "sub_point_id": "cn_02_coding_cdma",
+      "q_type": "single_choice",
+      "stem": "【2018·408 第34题】下列选项中，**不属于**物理层接口规范定义范畴的是（ ）。",
+      "options": [
+        "A. 接口形状",
+        "B. 引脚功能",
+        "C. 物理地址",
+        "D. 信号电平"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "物理层与传输媒体的接口规范包含四大特性：机械特性（接口形状、尺寸、引脚数与排列，对应 A）、电气特性（电压/信号电平范围，对应 D）、功能特性（某条线上特定电平的意义即引脚功能，对应 B）和过程特性（不同功能事件的出现顺序）。",
+        "头号文字陷阱：**物理地址（即 MAC 地址 / 硬件地址）属于数据链路层（MAC 子层）**，绝不属于物理层接口特性范畴！"
+      ],
+      "textbook_ref": "cn_xie_ch02_1",
+      "concept_section": "cn-02-physical-layer"
+    },
+    {
+      "q_id": "408_2024_34",
+      "source": "real_408",
+      "year": 2024,
+      "sub_point_id": "cn_02_coding_cdma",
+      "q_type": "single_choice",
+      "stem": "【2024·408 第34题】在下列二进制数字调制方法中，需要 **2 个不同频率载波**的是（ ）。",
+      "options": [
+        "A. ASK",
+        "B. PSK",
+        "C. FSK",
+        "D. DPSK"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "三种基本带通数字调制分别改变正弦载波的振幅、频率、相位：调幅（ASK）改变振幅、调相（PSK/差分调相 DPSK）改变相位，均只需 1 个固定频率载波。",
+        "唯有**调频（FSK，Frequency Shift Keying）**用两个不同频率的载波分别表示二进制比特 `0` 和 `1`，故需要 2 个不同频率的载波。"
+      ],
+      "textbook_ref": "cn_xie_ch02_2_2",
+      "concept_section": "cn-02-physical-layer"
+    },
+    {
+      "q_id": "408_2014_37",
+      "source": "real_408",
+      "year": 2014,
+      "sub_point_id": "cn_02_coding_cdma",
+      "q_type": "single_choice",
+      "stem": "【2014·408 第37题】站点 A、B、C 通过 CDMA 共享链路，A、B、C 的码片序列（chipping sequence）分别是 $(1,1,1,1)$、$(1,-1,1,-1)$ 和 $(1,1,-1,-1)$。若 C 从链路上收到的序列是 $(2,0,2,0,0,-2,0,-2,0,2,0,2)$，则 C 收到 **A 发送的数据**是（ ）。",
+      "options": [
+        "A. 000",
+        "B. 101",
+        "C. 110",
+        "D. 111"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "每个码片序列长度 $m = 4$，将接收到的 12 维叠加序列切分为 3 段：$R_1=(2,0,2,0)$、$R_2=(0,-2,0,-2)$、$R_3=(0,2,0,2)$。",
+        "分别与 A 的码片 $\\mathbf{A}=(1,1,1,1)$ 做规格化内积 $\\frac{1}{4}\\sum R_i A_i$：第 1 段 $(2+0+2+0)/4 = +1 \\Rightarrow \\text{比特 }1$；第 2 段 $(0-2+0-2)/4 = -1 \\Rightarrow \\text{比特 }0$；第 3 段 $(0+2+0+2)/4 = +1 \\Rightarrow \\text{比特 }1$，故 A 发送的数据为 `101`。",
+        "同步检验干扰项：与 $\\mathbf{B}=(1,-1,1,-1)$ 内积得 $(+1,+1,-1) \\Rightarrow \\text{110}$（即 C 选项，是 B 发的数据）；与 $\\mathbf{C}$ 内积得 $(0,0,0)$，说明 C 全程未发数据。"
+      ],
+      "textbook_ref": "cn_xie_ch02_4_4",
+      "concept_section": "cn-02-physical-layer"
+    },
+    {
+      "q_id": "cn_02_physical_tb02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_02_coding_cdma",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·2.2.2 差分曼彻斯特编码与波特率】某数字基带信号采用**差分曼彻斯特编码**（规则：每位周期正中必跳变；位起始边界**有跳变表示 `0`，无跳变表示 `1`**）。已知前一比特结束时的电平为**高电平**，随后连续 6 个比特周期的（前半段电平 $\\to$ 后半段电平）依次为：`低→高`、`高→低`、`低→高`、`低→高`、`高→低`、`高→低`。则解码出的 6 位比特流，以及 $10\\text{ Mbps}$ 传统以太网采用曼彻斯特编码时的波特率分别是（ ）。",
+      "options": [
+        "A. `010011`，$20\\text{ MBaud}$",
+        "B. `011010`，$20\\text{ MBaud}$",
+        "C. `011010`，$10\\text{ MBaud}$",
+        "D. `100101`，$20\\text{ MBaud}$"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "逐位核对起始边界是否跳变（前一位末尾电平 $\\to$ 当前位前半段电平）：① 高$\\to$低（跳变 $\\Rightarrow 0$，本位末=高）；② 高$\\to$高（不跳 $\\Rightarrow 1$，本位末=低）；③ 低$\\to$低（不跳 $\\Rightarrow 1$，本位末=高）；④ 高$\\to$低（跳变 $\\Rightarrow 0$，本位末=高）；⑤ 高$\\to$高（不跳 $\\Rightarrow 1$，本位末=低）；⑥ 低$\\to$高（跳变 $\\Rightarrow 0$）。故解码为 `011010`。",
+        "A 选项 `010011` 是误按普通曼彻斯特编码（`低→高=0, 高→低=1`）直接读出的典型错项；D 选项则是把差分曼彻斯特 `0`/`1` 规则记反。",
+        "曼彻斯特与差分曼彻斯特编码均在每位中心强制跳变以实现**自同步**，每个比特消耗 2 个码元，故波特率 $= 2 \\times$ 比特率，$10\\text{ Mbps}$ 对应 $20\\text{ MBaud}$（对比：100Base-TX 采用 4B/5B 编码效率为 $80\\%$，波特率为 $125\\text{ MBaud}$）。"
+      ],
+      "textbook_ref": "cn_xie_ch02_2_2",
+      "concept_section": "cn-02-physical-layer"
+    },
+    {
+      "q_id": "cn_02_physical_tb03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_02_coding_cdma",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·2.4 信道复用与 CDMA 正交性】关于 FDM、TDM、STDM、WDM 与 CDMA 信道复用技术的叙述，下列选项中**错误**的是（ ）。",
+      "options": [
+        "A. 波分复用（WDM）本质上是光信号上的频分复用，可将多路不同波长的光载波合路到一根光纤中传输",
+        "B. 统计时分复用（STDM）按需动态分配时隙，因此复用器输出线路的数据率不必等于各输入用户数据率之和",
+        "C. 在 CDMA 中，各站码片序列须两两正交；若 3 个正交 8 码片站点 $S=(-1,-1,-1,1,1,-1,1,1)$、$T=(-1,-1,1,-1,1,1,1,-1)$、$U=(-1,1,-1,1,1,1,-1,-1)$ 同时发送 `1`、`0`、`1`，则叠加信号为 $(-1,1,-3,3,1,-1,-1,1)$",
+        "D. 采用 CDMA 技术共享信道时，各用户占用不同的频带且在不同时间轮流发送，因此不会增大信号所占用的频带宽度"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "D 错：CDMA（码分多址）允许所有用户在**相同时间**使用**相同频带**并发通信，利用两两正交的 $m$ 位码片序列区分用户；每个比特用 $m$ 个码片发送，会将信号占用的频带宽度**扩展为原来的 $m$ 倍**（属于扩频通信）。",
+        "C 正确验算：$S\\cdot T = S\\cdot U = T\\cdot U = 0$（两两正交）；发 `1` 送 $+S$、发 `0` 送 $-T$、发 `1` 送 $+U$，逐分量相加 $S - T + U = (-1, 1, -3, 3, 1, -1, -1, 1)$，与 $S, T, U$ 做规格化内积分别精确还原 $+1, -1, +1$。",
+        "A、B 正确：WDM 即光的 FDM；STDM 利用数据突发性提高利用率，无需像同步 TDM 那样按各输入速率总和配置输出线速。"
+      ],
+      "textbook_ref": "cn_xie_ch02_4_4",
+      "concept_section": "cn-02-physical-layer"
+    }
+  ]
+}

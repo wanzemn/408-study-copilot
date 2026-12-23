@@ -8,7 +8,8 @@ interface MathMarkdownProps {
 
 function renderInline(line: string): React.ReactNode[] {
   const tokens: React.ReactNode[] = [];
-  const pattern = /(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$|`[^`\n]+?`|\*\*[^*\n]+?\*\*)/g;
+  // Match inline code BEFORE $...$ so MIPS/x86 registers like `$t0~$t9` stay literal code
+  const pattern = /(`[^`\n]+?`|\$\$[\s\S]+?\$\$|\$[^$\n]+?\$|\*\*[^*\n]+?\*\*)/g;
   let last = 0;
   let match: RegExpExecArray | null;
   let key = 0;
@@ -92,16 +93,73 @@ export const MathMarkdown: React.FC<MathMarkdownProps> = ({ text, className = ''
             </pre>
           );
         }
-        const lines = blk.content
-          .split('\n')
-          .filter((l, idx, arr) => !(l.trim() === '' && (idx === 0 || idx === arr.length - 1)));
+        const rawLines = blk.content.split('\n');
+        const nodes: React.ReactNode[] = [];
+        let idx = 0;
+        while (idx < rawLines.length) {
+          const cur = rawLines[idx].trim();
+          if (!cur) {
+            idx += 1;
+            continue;
+          }
+          // Detect Markdown pipe table (header + separator row)
+          if (
+            cur.startsWith('|') &&
+            idx + 1 < rawLines.length &&
+            /^\|[\s:|-]+\|?$/.test(rawLines[idx + 1].trim())
+          ) {
+            const parseCells = (row: string) =>
+              row
+                .trim()
+                .replace(/^\|/, '')
+                .replace(/\|$/, '')
+                .split('|')
+                .map((c) => c.trim());
+            const headers = parseCells(rawLines[idx]);
+            idx += 2;
+            const rows: string[][] = [];
+            while (idx < rawLines.length && rawLines[idx].trim().startsWith('|')) {
+              rows.push(parseCells(rawLines[idx]));
+              idx += 1;
+            }
+            nodes.push(
+              <div key={`tbl-${idx}`} className="my-2 overflow-x-auto rounded-lg border border-[#dcd4c9]">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="bg-[#ece6dc] text-[#2b2523]">
+                      {headers.map((h, hi) => (
+                        <th key={hi} className="border-b border-[#dcd4c9] px-2.5 py-1.5 font-semibold">
+                          {renderInline(h)}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((r, ri) => (
+                      <tr key={ri} className={ri % 2 === 1 ? 'bg-[#f6f2eb]' : 'bg-[#faf8f4]'}>
+                        {headers.map((_, ci) => (
+                          <td key={ci} className="border-t border-[#e8e1d7] px-2.5 py-1.5 text-[#3a322e]">
+                            {renderInline(r[ci] ?? '')}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            );
+            continue;
+          }
+          nodes.push(
+            <p key={`p-${idx}`} className="m-0">
+              {renderInline(rawLines[idx])}
+            </p>
+          );
+          idx += 1;
+        }
         return (
           <div key={i} className="space-y-1">
-            {lines.map((ln, j) => (
-              <p key={j} className="m-0">
-                {renderInline(ln)}
-              </p>
-            ))}
+            {nodes}
           </div>
         );
       })}

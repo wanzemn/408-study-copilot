@@ -1,0 +1,225 @@
+{
+  "schema_version": "1.0.0",
+  "chapter_id": "cn_04_routing",
+  "title": "RIP/OSPF/BGP 路由协议、IPv6、多播与 SDN（408真题 + 谢希仁原教材精选单选）",
+  "questions": [
+    {
+      "q_id": "408_2010_35",
+      "source": "real_408",
+      "year": 2010,
+      "sub_point_id": "cn_04_rip_ospf_bgp",
+      "q_type": "single_choice",
+      "stem": "【2010·408 第35题】某自治系统内采用 RIP 协议，若该自治系统内的路由器 $R_1$ 收到其邻居路由器 $R_2$ 的距离矢量，距离矢量中包含信息 `<net1, 16>`，则能得出的结论是（ ）。",
+      "options": [
+        "A. R2 可以经过 R1 到达 net1，跳数为 17",
+        "B. R2 可以到达 net1，跳数为 16",
+        "C. R1 可以经过 R2 到达 net1，跳数为 17",
+        "D. R1 不能经过 R2 到达 net1"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "RIP 协议规定路径最大跳数为 15，距离等于 16 表示目的网络不可达（无穷大）。",
+        "$R_2$ 向 $R_1$ 通告 `<net1, 16>` 说明 $R_2$ 自身已无法到达 `net1`，因此 $R_1$ 必然不能经过 $R_2$ 到达 `net1`（更新距离上限为 $\\min(16+1, 16)=16$）。",
+        "B、C 错误：16 和 17 均超出 RIP 最大有效跳数 15；A 错误：题干仅给出 $R_2$ 发给 $R_1$ 的通告，无法推断 $R_1$ 能否到达 `net1`。"
+      ],
+      "textbook_ref": "cn_xie_ch04_6_2",
+      "concept_section": "cn-06-routing-ipv6-sdn"
+    },
+    {
+      "q_id": "cn_04_routing_tb01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_04_rip_ospf_bgp",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·4.6.2 例4-4 改编】自治系统内运行 RIP 协议，路由器 $R_6$ 当前路由表包含表项（目的网络，距离，下一跳）：`Net1(3, R2)`、`Net2(4, R4)`、`Net3(8, R4)`、`Net4(2, R4)`、`Net6(4, R5)`。现 $R_6$ 收到相邻路由器 $R_4$ 发来的距离矢量更新报文：`{Net1: 5, Net2: 4, Net3: 6, Net4: 16, Net5: 2}`。按 RIP 距离向量算法更新后，$R_6$ 路由表中到达 `Net1`、`Net2`、`Net4`、`Net5` 的 `(距离, 下一跳)` 依次是（ ）。",
+      "options": [
+        "A. (3, R2)、(4, R4)、(16, R4)、(3, R4)",
+        "B. (3, R2)、(5, R4)、(16, R4)、(3, R4)",
+        "C. (3, R2)、(5, R4)、(17, R4)、(2, R4)",
+        "D. (6, R4)、(5, R4)、(2, R4)、(3, R4)"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "先把 $R_4$ 通告中所有表项改造为 `<Net, min(d+1, 16), R4>`：`Net1(6, R4)`、`Net2(5, R4)`、`Net3(7, R4)`、`Net4(16, R4)`、`Net5(3, R4)`。",
+        "高频核心陷阱（同下一跳无条件替换）：`Net2` 与 `Net4` 原下一跳均为 `R4`，必须无条件采用来自 `R4` 的最新消息，即使距离变大甚至不可达，故 `Net2` 更新为 `(5, R4)`（选 A 误保留旧距离 4），`Net4` 更新为 $\\min(16+1, 16) = 16$ 即 `(16, R4)`（选 C 误写 17）。",
+        "不同下一跳仅严格更短才替换：`Net1` 原表项下一跳为 `R2` 且 $6 > 3$，保持 `(3, R2)`；本地原无 `Net5` 且新距离 $3 < 16$，新增 `(3, R4)`。"
+      ],
+      "textbook_ref": "cn_xie_ch04_6_2",
+      "concept_section": "cn-06-routing-ipv6-sdn"
+    },
+    {
+      "q_id": "cn_04_routing_tb02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_04_rip_ospf_bgp",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·4.6.2–4.6.4 综合对比】关于互联网三大路由选择协议 RIP、OSPF 和 BGP 的底层承载封装方式与核心工作机制，下列叙述中**错误**的是（ ）。",
+      "options": [
+        "A. RIP 报文封装在 UDP 用户数据报（端口 520）中，仅与相邻路由器每隔 30 秒周期性交换完整路由表",
+        "B. OSPF 分组直接封装在 IP 数据报（协议号 89）中，采用洪泛法向本区域所有路由器发送与相邻路由器的链路状态",
+        "C. BGP 报文封装在 TCP 报文段（端口 179）中，属于自治系统之间的外部网关协议（路径向量协议）",
+        "D. 三种协议均使用 Dijkstra 最短路径算法计算全网代价最小的路径，只是度量标准分别为跳数、带宽和 AS 个数"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "三大协议的底层算法本质完全不同：RIP 基于距离向量（Bellman-Ford 算法），OSPF 基于链路状态（Dijkstra 最短路径算法），BGP 基于路径向量且以商业策略优先，并不追求全局最短路，故 D 错误。",
+        "必背底层载体三兄弟：RIP 走 UDP（端口 520）、OSPF 直接用 IP 封装（协议字段值 89，不经 UDP/TCP，减少分片与开销）、BGP 走 TCP（端口 179，保障跨 AS 路由更新可靠传输）。"
+      ],
+      "textbook_ref": "cn_xie_ch04_6",
+      "concept_section": "cn-06-routing-ipv6-sdn"
+    },
+    {
+      "q_id": "cn_04_routing_tb03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_04_rip_ospf_bgp",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·4.6.3 OSPF 与 Dijkstra】某自治系统内部运行 OSPF 协议，包含 4 台路由器 $R_1, R_2, R_3, R_4$，其链路状态数据库同步后的无向带权链路费用为：$(R_1, R_2)=3$、$(R_1, R_3)=2$、$(R_2, R_4)=4$、$(R_3, R_4)=6$；各路由器分别直连子网 `Net1`～`Net4`（$R_i$ 到直连子网 `Net_i` 的费用均为 $1$）。按 Dijkstra 算法计算，$R_1$ 到达 `Net4` 的最短路径总费用与下一跳路由器分别是（ ），且 OSPF 主干区域的区域标识符规定为（ ）。",
+      "options": [
+        "A. 8，R2，0.0.0.0",
+        "B. 9，R3，0.0.0.0",
+        "C. 8，R2，255.255.255.0",
+        "D. 7，R2，0.0.0.1"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "由 $R_1$ 出发执行 Dijkstra 算法：$R_1 \\to R_3$ 费用 2（到 `Net3` 为 $2+1=3$）；$R_1 \\to R_2$ 费用 3（到 `Net2` 为 $3+1=4$）；到达 $R_4$ 有两条路径：$R_1 \\to R_2 \\to R_4$ 费用 $3+4=7$，$R_1 \\to R_3 \\to R_4$ 费用 $2+6=8$，故最短路径经 $R_2$。",
+        "再计入 $R_4$ 到直连子网 `Net4` 的费用 $1$，总费用 $= 3 + 4 + 1 = 8$，第一跳（下一跳路由器）为 $R_2$（选 D 漏加了 `Net4` 的直连费用 1；选 B 误因第一跳 $R_1 \\to R_3$ 较短而贪心选错路径）。",
+        "谢希仁第 8 版 4.6.3 规定：OSPF 将自治系统划分为层次化区域，上层主干区域（Backbone Area）的 32 位区域标识符固定为 `0.0.0.0`。"
+      ],
+      "textbook_ref": "cn_xie_ch04_6_3",
+      "concept_section": "cn-06-routing-ipv6-sdn"
+    },
+    {
+      "q_id": "cn_04_routing_tb04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_04_rip_ospf_bgp",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·4.6.4 BGP 策略选路与防环】在 BGP-4 协议中，自治系统 $\\text{AS}_1$ 的边界路由器学习到两条均可到达目的前缀 $X$ 的无环 BGP 路由：路径①的 `LOCAL-PREF = 200`，`AS-PATH = [AS2, AS4]`；路径②的 `LOCAL-PREF = 300`，`AS-PATH = [AS3, AS5, AS6, AS4]`。结合 BGP 的防环与路由通告规则，下列叙述中**正确**的是（ ）。",
+      "options": [
+        "A. 因路径①经过的 AS 跳数更少，BGP 优先选择路径①",
+        "B. BGP 优先选择本地偏好 LOCAL-PREF 更高的路径②；若某条路由的 AS-PATH 已包含本 AS 号则直接丢弃以防环",
+        "C. 同一 AS 内从 iBGP 对等端收到的 BGP 路由，必须立即通过 iBGP 转发给本 AS 内其他 iBGP 对等端以保证全网同步",
+        "D. 多归属末梢 AS 防止替其他 AS 免费转发过境流量的核心手段是依靠中间路由器直接丢弃过境数据包"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "谢希仁第 8 版 4.6.4 明确 BGP 四级选路优先级顺序：`① 本地偏好 LOCAL-PREF 最高` $\\to$ `② AS-PATH 跳数最少` $\\to$ `③ 热土豆路由（本 AS 内 IGP 代价最小出口）` $\\to$ `④ Router ID 最小`。因此策略属性 `LOCAL-PREF = 300` 严格优先于更短的 `AS-PATH`，必选路径②，A 错误。",
+        "BGP 依靠 `AS-PATH` 属性天然防环：一旦检测到收到的 `AS-PATH` 中已出现己方 ASN，立即删除该路由，故 B 完全正确。",
+        "C 错误：谢书 4.6.4 明确规定从 iBGP 对等端学到的路由**不能**再转告给同一 AS 内的另一 iBGP 对等端（防 AS 内部环路）；D 错误：多归属末梢 AS 是通过在 BGP 层面**不把从一方学来的路由通告给另一方**来阻止过境流量。"
+      ],
+      "textbook_ref": "cn_xie_ch04_6_4",
+      "concept_section": "cn-06-routing-ipv6-sdn"
+    },
+    {
+      "q_id": "408_2023_40",
+      "source": "real_408",
+      "year": 2023,
+      "sub_point_id": "cn_04_ipv6_multicast_sdn",
+      "q_type": "single_choice",
+      "stem": "【2023·408 第40题】下列关于 IPv6 和 IPv4 的叙述中，**正确**的是（ ）。\nⅠ. IPv6 地址空间是 IPv4 地址空间的 96 倍\nⅡ. IPv4 和 IPv6 的基本首部的长度均可变\nⅢ. IPv4 向 IPv6 过渡可以采用双协议栈和隧道技术\nⅣ. IPv6 首部的 Hop-Limit 等价于 IPv4 首部的 TTL 字段",
+      "options": [
+        "A. 仅Ⅰ、Ⅱ",
+        "B. 仅Ⅰ、Ⅳ",
+        "C. 仅Ⅱ、Ⅲ",
+        "D. 仅Ⅲ、Ⅳ"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "Ⅰ 错误（高频文字陷阱）：IPv6 地址 128 位，IPv4 地址 32 位，故 IPv6 地址空间是 IPv4 的 $2^{128}/2^{32} = 2^{96}$ 倍，绝不是线性 96 倍。",
+        "Ⅱ 错误：IPv4 首部长度在 20~60 字节间可变，但 IPv6 基本首部长度**固定为 40 字节**（8 字节对齐，扩展首部属于有效载荷而不属于基本首部）。",
+        "Ⅲ、Ⅳ 正确：IPv4 向 IPv6 演进的两大标准过渡方案为双协议栈与隧道技术；IPv6 将 IPv4 的生存时间 `TTL` 改名为作用等价的跳数限制 `Hop Limit`。"
+      ],
+      "textbook_ref": "cn_xie_ch04_5",
+      "concept_section": "cn-06-routing-ipv6-sdn"
+    },
+    {
+      "q_id": "408_2022_35",
+      "source": "real_408",
+      "year": 2022,
+      "sub_point_id": "cn_04_ipv6_multicast_sdn",
+      "q_type": "single_choice",
+      "stem": "【2022·408 第35题】在软件定义网络（SDN）体系结构中，SDN 控制器向数据平面的 SDN 交换机下发流表时使用的接口是（ ）。",
+      "options": [
+        "A. 东向接口",
+        "B. 西向接口",
+        "C. 南向接口",
+        "D. 北向接口"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "SDN 架构将逻辑集中的控制层面与底层数据转发层面分离：SDN 控制器向下与数据平面 OpenFlow 交换机通信、下发流表的接口称为**南向接口**（典型协议为 OpenFlow）。",
+        "北向接口是控制器向上为各类网络管理/路由/防火墙应用提供的编程 API；东西向接口用于多个分布式 SDN 控制器集群之间同步全局网络状态。"
+      ],
+      "textbook_ref": "cn_xie_ch04_10",
+      "concept_section": "cn-06-routing-ipv6-sdn"
+    },
+    {
+      "q_id": "cn_04_routing_tb05",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_04_ipv6_multicast_sdn",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·4.5.1–4.5.3 IPv6 首部、压缩与隧道】关于 IPv6 地址冒号十六进制压缩、基本首部特性及隧道过渡技术，下列说法中**正确**的是（ ）。",
+      "options": [
+        "A. IPv6 地址 `2001:0DB8:0000:0000:0008:0800:200C:417A` 可合法压缩为 `2001:DB8::8:800:200C:417A`",
+        "B. IPv6 地址 `2001:0DB8:0000:0000:0008:0000:0000:0001` 可合法压缩为 `2001:DB8::8::1`",
+        "C. IPv6 基本首部中的“有效载荷长度”字段包含 40 字节基本首部本身，且中间路由器在超 MTU 时负责分片",
+        "D. 在 IPv6 经由 IPv4 隧道转发时，外层 IPv4 首部的协议字段填 6，且隧道内的 IPv4 路由器会逐跳将内层 IPv6 的 Hop-Limit 减 1"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "A 正确：每 16 位组可省略前导零（`0DB8→DB8`、`0008→8`、`0800→800`，注意末尾零不可省），且连续全零组可压缩为一次 `::`。",
+        "B 错误：一个 IPv6 地址中 `::` 零压缩**最多只能出现一次**，出现两次会产生歧义无法唯一还原。",
+        "C 错误：IPv6 有效载荷长度**不含** 40B 基本首部（但包含所有扩展首部），且 IPv6 取消了中间路由器分片（仅源主机可分片，且取消了首部检验和）。",
+        "D 错误：IPv4 封装 IPv6 隧道时外层 IPv4 协议号为 **41**（6 是 TCP），隧道内纯 IPv4 路由器只修改外层 IPv4 的 TTL，内层 IPv6 的流标号与 Hop-Limit 在整条隧道中保持不变。"
+      ],
+      "textbook_ref": "cn_xie_ch04_5",
+      "concept_section": "cn-06-routing-ipv6-sdn"
+    },
+    {
+      "q_id": "cn_04_routing_tb06",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_04_ipv6_multicast_sdn",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·4.7.2 图4-59 IPv4 多播 MAC 映射】在局域网硬件多播中，将 D 类 IPv4 多播地址映射为 48 位以太网多播 MAC 地址时，MAC 高 25 位固定为 `01-00-5E` 后接 1 位 `0`，低 23 位直接复制 IPv4 地址的最低 23 位。则 IPv4 多播地址 `224.128.64.32` 映射得到的以太网多播 MAC 地址、以及与它映射到同一 MAC 地址的 IPv4 多播地址总数分别是（ ）。",
+      "options": [
+        "A. 01-00-5E-80-40-20，16 个",
+        "B. 01-00-5E-00-40-20，32 个",
+        "C. 01-00-5E-00-40-20，16 个",
+        "D. 01-00-5E-80-40-20，32 个"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "`224.128.64.32` 转为十六进制为 `E0-80-40-20`；D 类地址高 4 位固定为 `1110`，后续 28 位组标志中仅取最低 23 位，因此第 2 字节 `128 = 0x80 = 1000 0000B` 的最高位 `1` 被丢弃，变为 `0x00`，低 23 位对应 `00-40-20`，故 MAC 为 `01-00-5E-00-40-20`。",
+        "由于 28 位多播组标识符中有 $28 - 23 = 5$ 位未参与映射，共有 $2^5 = 32$ 个不同的 IPv4 多播地址（例如 `224.0.64.32`、`239.0.64.32`、`239.128.64.32`）映射到完全相同的多播 MAC 地址。",
+        "必考推论：主机网卡收到多播 MAC 帧后，必须在 IP 层二次校验目的 IP 地址是否确属本机加入的多播组，过滤非本组数据报。"
+      ],
+      "textbook_ref": "cn_xie_ch04_7_2",
+      "concept_section": "cn-06-routing-ipv6-sdn"
+    },
+    {
+      "q_id": "cn_04_routing_tb07",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_04_ipv6_multicast_sdn",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·4.10 图4-72 SDN 与 OpenFlow 流表】在基于 OpenFlow 的软件定义网络（SDN）中，数据平面的 OpenFlow 交换机依据流表执行“匹配 + 动作”广义转发。下列关于 SDN 架构与 OpenFlow 流表的叙述中，**错误**的是（ ）。",
+      "options": [
+        "A. OpenFlow 流表的每个流表项通常包含匹配字段（首部字段值）、计数器和动作三部分",
+        "B. OpenFlow 交换机的匹配字段可以跨越链路层、网络层和运输层首部（如 MAC 地址、IP 地址、TCP/UDP 端口号）",
+        "C. OpenFlow 交换机可执行转发、丢弃、复制多播或重写首部字段等多种广义转发动作",
+        "D. 每台 OpenFlow 交换机必须各自独立运行分布式路由算法（如 OSPF/BGP）来动态生成本机流表"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "SDN 的核心思想正是**控制层面与数据层面分离**：路径计算与流表生成由逻辑集中的远程 SDN 控制器统一完成，再经南向接口（OpenFlow 协议）下发给交换机，数据平面的交换机不再各自独立运行分布式路由算法，故 D 错误。",
+        "A、B、C 均直接对应谢希仁第 8 版 4.10 节图 4-72：OpenFlow 流表项由“首部字段值（跨 L2/L3/L4 共 11 项）+ 计数器 + 动作（转发/丢弃/重写首部/上送控制器等）”组成，打破传统路由器仅按 L3 目的 IP 最长前缀匹配转发的局限。"
+      ],
+      "textbook_ref": "cn_xie_ch04_10",
+      "concept_section": "cn-06-routing-ipv6-sdn"
+    }
+  ]
+}

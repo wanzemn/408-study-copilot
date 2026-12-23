@@ -1,0 +1,225 @@
+{
+  "schema_version": "1.0.0",
+  "chapter_id": "cn_01_intro",
+  "title": "体系结构、参考模型与时延性能计算（408真题 + 谢希仁原教材精选单选）",
+  "questions": [
+    {
+      "q_id": "408_2009_33",
+      "source": "real_408",
+      "year": 2009,
+      "sub_point_id": "cn_01_models",
+      "q_type": "single_choice",
+      "stem": "【2009·408 第33题】在 OSI 参考模型中，自下而上第一个提供**端到端**服务的层次是（ ）。",
+      "options": [
+        "A. 数据链路层",
+        "B. 传输层",
+        "C. 会话层",
+        "D. 应用层"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "OSI 参考模型自下而上为：物理层（1）、数据链路层（2）、网络层（3）、传输层（4）、会话层（5）、表示层（6）、应用层（7）。",
+        "物理层、数据链路层和网络层关注相邻结点或主机到主机之间的**点到点**传输（中间路由器只处理到网络层）；**传输层（运输层）**是自下而上第一个在源端主机进程与目的端主机进程之间提供**端到端（End-to-End）**逻辑通信服务的层次。",
+        "易错辨析：会话层和应用层同样运行在端系统上，但题目限定“自下而上第一个”，故应选 B（传输层）。"
+      ],
+      "textbook_ref": "cn_xie_ch01_7_2",
+      "concept_section": "cn-01-arch-perf"
+    },
+    {
+      "q_id": "408_2010_33",
+      "source": "real_408",
+      "year": 2010,
+      "sub_point_id": "cn_01_models",
+      "q_type": "single_choice",
+      "stem": "【2010·408 第33题】下列选项中，**不属于**网络体系结构所描述的内容是（ ）。",
+      "options": [
+        "A. 网络的层次",
+        "B. 每层使用的协议",
+        "C. 协议的内部实现细节",
+        "D. 每层必须完成的功能"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "谢希仁第 8 版 1.7.2 明确指出：计算机网络的**体系结构（Architecture）**是计算机网络的各层及其协议的集合，它精确定义了网络的层次划分、每层必须完成的功能及各层使用的协议。",
+        "体系结构是**抽象的**，它只规定“各层应当完成什么功能”，而**不包含**这些功能究竟用何种硬件电路或软件代码来完成的**内部实现细节（Implementation）**。"
+      ],
+      "textbook_ref": "cn_xie_ch01_7_2",
+      "concept_section": "cn-01-arch-perf"
+    },
+    {
+      "q_id": "408_2011_33",
+      "source": "real_408",
+      "year": 2011,
+      "sub_point_id": "cn_01_models",
+      "q_type": "single_choice",
+      "stem": "【2011·408 第33题】TCP/IP 参考模型的网络层提供的是（ ）。",
+      "options": [
+        "A. 无连接不可靠的数据报服务",
+        "B. 无连接可靠的数据报服务",
+        "C. 有连接不可靠的虚电路服务",
+        "D. 有连接可靠的虚电路服务"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "TCP/IP 模型的网际层（网络层）核心是 IP 协议，向上只提供简单灵活、**无连接、尽最大努力交付（不可靠）的数据报服务**，不建立虚电路，也不保证分组不丢失、不重复、不失序。",
+        "高频对比陷阱：OSI 模型恰好相反——OSI 网络层同时支持无连接与面向连接服务，运输层仅支持面向连接；而 TCP/IP 网际层**仅**无连接不可靠，将面向连接可靠传输（TCP）与无连接传输（UDP）均放到运输层。"
+      ],
+      "textbook_ref": "cn_xie_ch01_7_5",
+      "concept_section": "cn-01-arch-perf"
+    },
+    {
+      "q_id": "408_2016_33",
+      "source": "real_408",
+      "year": 2016,
+      "sub_point_id": "cn_01_models",
+      "q_type": "single_choice",
+      "stem": "【2016·408 第33题】在 OSI 参考模型中，路由器（R1）、以太网交换机（Switch）、集线器（Hub）实现的最高功能层分别是（ ）。",
+      "options": [
+        "A. 2、2、1",
+        "B. 2、2、2",
+        "C. 3、2、1",
+        "D. 3、2、2"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "网络互连设备的最高工作层次由其解析的协议数据单元（PDU）决定：集线器（Hub）与中继器只对电信号/比特流进行放大整形与转发，最高工作在**第 1 层（物理层）**。",
+        "以太网交换机（本质为多端口网桥）依据 MAC 帧的目的硬件地址查转发表转发，最高工作在**第 2 层（数据链路层）**；路由器依据 IP 分组的目的逻辑地址查路由表转发，最高工作在**第 3 层（网络层）**。",
+        "记住高频映射：Hub = 1 层、Switch = 2 层、Router = 3 层，故依次为 3、2、1。"
+      ],
+      "textbook_ref": "cn_xie_ch01_7_3",
+      "concept_section": "cn-01-arch-perf"
+    },
+    {
+      "q_id": "cn_01_intro_tb01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_01_models",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·1.7.4 协议与服务辨析】关于计算机网络体系结构中协议、服务与服务访问点（SAP）的叙述，下列选项中**错误**的是（ ）。",
+      "options": [
+        "A. 网络协议是水平的，用于控制两个对等实体进行通信，由语法、语义和同步（时序）三要素组成",
+        "B. 服务是垂直的，由下层通过层间接口（SAP）向上层单向提供，上层只能看见下层提供的服务而看不到下层协议",
+        "C. 在五层教学体系结构中，从高到低各层 PDU 通常依次称为报文、报文段/用户数据报、分组（IP 数据报）、帧和比特",
+        "D. 在 OSI 参考模型中，网络层仅提供无连接服务，而传输层同时提供面向连接和无连接两种服务"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "D 项把 OSI 参考模型与 TCP/IP 模型的特征**完全写反**了！在 **OSI 参考模型**中，网络层同时支持面向连接和无连接服务，而传输层**仅**支持面向连接服务；与之相反，**TCP/IP 模型**的网际层仅提供无连接数据报服务，传输层同时提供面向连接（TCP）和无连接（UDP）服务。",
+        "A、B 正确：协议是水平的（语法定格式、语义定动作、同步定时序），服务是垂直的（下层经 SAP 向上层提供）。",
+        "C 正确：应用层报文 → 运输层报文段/用户数据报 → 网络层分组（IP 数据报）→ 数据链路层帧 → 物理层比特流。"
+      ],
+      "textbook_ref": "cn_xie_ch01_7_4",
+      "concept_section": "cn-01-arch-perf"
+    },
+    {
+      "q_id": "408_2010_34",
+      "source": "real_408",
+      "year": 2010,
+      "sub_point_id": "cn_01_delay_perf",
+      "q_type": "single_choice",
+      "stem": "【2010·408 第34题】在采用“存储-转发”方式的分组交换网络中，主机 $H_1$ 到主机 $H_2$ 存在多条路径，其中最短路径依次经过 **2 个分组交换机**（共 3 段链路），所有链路的数据传输速率均为 $100\\text{ Mbit/s}$。已知分组总大小为 $1000\\text{ B}$，其中分组头大小为 $20\\text{ B}$。若主机 $H_1$ 向主机 $H_2$ 发送一个大小为 $980{,}000\\text{ B}$ 的文件，则在不考虑分组拆装时间和传播延迟的情况下，从 $H_1$ 发送开始到 $H_2$ 接收完为止，需要的时间**至少**是（ ）。",
+      "options": [
+        "A. $80\\text{ ms}$",
+        "B. $80.08\\text{ ms}$",
+        "C. $80.16\\text{ ms}$",
+        "D. $80.24\\text{ ms}$"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "第 1 步算分组数 $N$：每个分组有效载荷为 $1000 - 20 = 980\\text{ B}$，故 $N = 980{,}000 / 980 = 1000$ 个分组（切勿错除以 $1000\\text{ B}$）。",
+        "第 2 步算单个分组发送时延 $t_0$：含分组头共 $1000\\text{ B} = 8000\\text{ bit}$，故 $t_0 = \\frac{8000\\text{ bit}}{100 \\times 10^6\\text{ bit/s}} = 0.08\\text{ ms}$。",
+        "第 3 步套等速流水线公式：沿最短路径经过 $k = 2$ 个交换机，总耗时 $T = (N + k) \\cdot t_0 = (1000 + 2) \\times 0.08\\text{ ms} = 80.16\\text{ ms}$。选 A 是漏了最后分组经 2 个交换机的转发时延，选 B 是错把交换机数当 1，选 D 是错把 3 段链路全重复计入。"
+      ],
+      "textbook_ref": "cn_xie_ch01_3_2",
+      "concept_section": "cn-01-arch-perf"
+    },
+    {
+      "q_id": "408_2023_33",
+      "source": "real_408",
+      "year": 2023,
+      "sub_point_id": "cn_01_delay_perf",
+      "q_type": "single_choice",
+      "stem": "【2023·408 第33题】主机 $H_1$ 通过 1 个采用存储-转发方式的分组交换机与主机 $H_2$ 相连（共 **2 段链路**），两段链路的数据传输速率均为 $100\\text{ Mbps}$，时延带宽积（即单向传播时延 $\\times$ 带宽）均为 $1000\\text{ bit}$。若 $H_1$ 向 $H_2$ 发送 1 个大小为 $1\\text{ MB}$ 的文件（注：$1\\text{ M} = 10^6$），分组长度为 $1000\\text{ B}$（不计分组头额外开销与处理/排队时延），则从 $H_1$ 开始发送时刻起到 $H_2$ 收到文件全部数据时刻止，所需的时间**至少**是（ ）。",
+      "options": [
+        "A. $80.02\\text{ ms}$",
+        "B. $80.08\\text{ ms}$",
+        "C. $80.09\\text{ ms}$",
+        "D. $80.10\\text{ ms}$"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "由时延带宽积反推单段链路的单向传播时延：$\\tau = \\frac{1000\\text{ bit}}{100 \\times 10^6\\text{ bit/s}} = 10^{-5}\\text{ s} = 0.01\\text{ ms}$。",
+        "由题注 $1\\text{ M} = 10^6$ 得文件长 $10^6\\text{ B}$，共拆分为 $N = 10^6 / 1000 = 1000$ 个分组；单分组发送时延 $t_0 = \\frac{1000 \\times 8}{100 \\times 10^6} = 0.08\\text{ ms}$。",
+        "套含传播时延的等速流水线公式（$m=2$ 段链路、$k=1$ 个交换机）：$T = (N + k)\\cdot t_0 + m\\cdot\\tau = (1000 + 1)\\times 0.08 + 2 \\times 0.01 = 80.08 + 0.02 = 80.10\\text{ ms}$。选 B 是漏加 2 段传播时延，选 C 是只加了 1 段传播时延。"
+      ],
+      "textbook_ref": "cn_xie_ch01_6_1",
+      "concept_section": "cn-01-arch-perf"
+    },
+    {
+      "q_id": "cn_01_intro_tb02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_01_delay_perf",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·1.6.1 四类时延与时延带宽积】一条长为 $1000\\text{ km}$ 的光纤链路（电磁波在光纤中的传播速率为 $2.0 \\times 10^8\\text{ m/s}$），数据传输速率为 $100\\text{ Mbps}$。现发送一个长为 $1000\\text{ B}$ 的数据帧，不计处理与排队时延，下列说法中**正确**的是（ ）。",
+      "options": [
+        "A. 发送时延为 $5\\text{ ms}$，传播时延为 $0.08\\text{ ms}$，时延带宽积为 $5 \\times 10^5\\text{ bit}$",
+        "B. 发送时延为 $0.08\\text{ ms}$，传播时延为 $5\\text{ ms}$，时延带宽积为 $5 \\times 10^5\\text{ bit}$",
+        "C. 若将链路带宽提升至 $1\\text{ Gbps}$，则该帧的传播时延缩短为 $0.5\\text{ ms}$，发送时延缩短为 $0.008\\text{ ms}$",
+        "D. 该帧的发送时延和传播时延都随带宽增大而按比例减小"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "发送时延发生在发送端网卡内部：$t_{\\text{发送}} = \\frac{1000 \\times 8\\text{ bit}}{100 \\times 10^6\\text{ bit/s}} = 0.08\\text{ ms}$；传播时延发生在外部光纤介质上：$t_{\\text{传播}} = \\frac{1000 \\times 10^3\\text{ m}}{2.0 \\times 10^8\\text{ m/s}} = 5\\text{ ms}$。",
+        "时延带宽积（单向传播时延 $\\times$ 带宽）$= 5 \\times 10^{-3}\\text{ s} \\times 100 \\times 10^6\\text{ bit/s} = 5 \\times 10^5\\text{ bit}$。",
+        "核心避坑（驳斥 C/D）：提高链路带宽**仅缩短发送时延**（$0.08\\text{ ms} \\to 0.008\\text{ ms}$），**绝不改变**电磁波在光纤中的传播速率与传播时延（仍为 $5\\text{ ms}$）。"
+      ],
+      "textbook_ref": "cn_xie_ch01_6_1",
+      "concept_section": "cn-01-arch-perf"
+    },
+    {
+      "q_id": "cn_01_intro_tb03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_01_delay_perf",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·1.3.2 三种交换方式耗时比较】主机 $H_1$ 经 **3 个中间交换结点**（共 4 段链路）向主机 $H_2$ 传送一个大小为 $2\\text{ MB}$（注：$1\\text{ M}=10^6$）的文件，每段链路速率均为 $10\\text{ Mbps}$、单向传播时延均为 $2\\text{ ms}$。分别采用三种方式传输：① 电路交换（建立连接耗时 $0.5\\text{ s}$，不计拆除时间）；② 报文交换（整文件不分段存储-转发，忽略首部）；③ 分组交换（有效载荷 $1000\\text{ B}$、分组首部 $25\\text{ B}$）。忽略处理与排队时延，记三者总耗时为 $T_{\\text{CS}}$、$T_{\\text{MS}}$、$T_{\\text{PS}}$，则大小关系为（ ）。",
+      "options": [
+        "A. $T_{\\text{MS}} > T_{\\text{CS}} > T_{\\text{PS}}$",
+        "B. $T_{\\text{MS}} > T_{\\text{PS}} > T_{\\text{CS}}$",
+        "C. $T_{\\text{CS}} > T_{\\text{MS}} > T_{\\text{PS}}$",
+        "D. $T_{\\text{PS}} > T_{\\text{MS}} > T_{\\text{CS}}$"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "文件总比特数 $M = 2 \\times 10^6 \\times 8 = 1.6 \\times 10^7\\text{ bit}$，单链路发完整文件需 $1.6\\text{ s}$，4 段总传播时延 $4\\tau = 8\\text{ ms} = 0.008\\text{ s}$。",
+        "电路交换无中间存储-转发延迟：$T_{\\text{CS}} = 0.5 + 1.6 + 0.008 = 2.108\\text{ s}$；报文交换 4 段串行存储-转发毫无流水线：$T_{\\text{MS}} = 4 \\times 1.6 + 0.008 = 6.408\\text{ s}$。",
+        "分组交换拆为 $N = 2 \\times 10^6 / 1000 = 2000$ 个分组，每组总长 $1025\\text{ B}$，$t_0 = \\frac{1025 \\times 8}{10^7} = 0.82\\text{ ms}$，流水线总耗时 $T_{\\text{PS}} = (2000 + 3)\\times 0.82\\text{ ms} + 8\\text{ ms} = 1.65046\\text{ s}$。故严格满足 $T_{\\text{MS}} > T_{\\text{CS}} > T_{\\text{PS}}$。"
+      ],
+      "textbook_ref": "cn_xie_ch01_3_2",
+      "concept_section": "cn-01-arch-perf"
+    },
+    {
+      "q_id": "cn_01_intro_tb04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_01_delay_perf",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·1.3.2 & 1.6.1 异速多跳瓶颈流水线】在存储-转发分组交换路径 `$H_1 \\xrightarrow{100\\text{ Mbps}} S_1 \\xrightarrow{10\\text{ Mbps}} S_2 \\xrightarrow{100\\text{ Mbps}} H_2$` 中，主机 $H_1$ 向 $H_2$ 连续发送 **100 个**总长均为 $1000\\text{ B}$ 的分组。若忽略传播时延、处理时延和路由器缓存溢出，则从 $H_1$ 开始发送第 1 个分组到 $H_2$ 接收完第 100 个分组为止，所需的最短总时间是（ ）。",
+      "options": [
+        "A. $8.16\\text{ ms}$",
+        "B. $80.08\\text{ ms}$",
+        "C. $80.16\\text{ ms}$",
+        "D. $96.00\\text{ ms}$"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "各段单分组发送时延：链路 1（$100\\text{ Mbps}$）为 $t_1 = \\frac{8000}{10^8} = 0.08\\text{ ms}$；瓶颈链路 2（$10\\text{ Mbps}$）为 $t_2 = \\frac{8000}{10^7} = 0.8\\text{ ms}$；链路 3（$100\\text{ Mbps}$）为 $t_3 = 0.08\\text{ ms}$。",
+        "第 1 个分组经 $t_1 = 0.08\\text{ ms}$ 完整到达 $S_1$ 后，瓶颈链路 $S_1 \\to S_2$ 开始连续无间断地发送全部 100 个分组（因 $H_1 \\to S_1$ 速率快于瓶颈，后续分组已在 $S_1$ 排队就绪），耗时 $100 \\times 0.8 = 80\\text{ ms}$。",
+        "第 100 个分组于 $80.08\\text{ ms}$ 到达 $S_2$ 后，再经 $t_3 = 0.08\\text{ ms}$ 传完至 $H_2$，故总耗时 $= 0.08 + 80 + 0.08 = 80.16\\text{ ms}$！记住通用异速流水线规律：总时延 $= \\sum t_i + (N - 1) \\cdot t_{\\max}$。"
+      ],
+      "textbook_ref": "cn_xie_ch01_6_1",
+      "concept_section": "cn-01-arch-perf"
+    }
+  ]
+}

@@ -1,0 +1,226 @@
+{
+  "schema_version": "1.0.0",
+  "chapter_id": "cn_05_tcp_congestion",
+  "title": "TCP 滑动窗口流量控制与拥塞控制（408真题 + 谢希仁原教材精选单选）",
+  "questions": [
+    {
+      "q_id": "408_2010_39",
+      "source": "real_408",
+      "year": 2010,
+      "sub_point_id": "cn_05_tcp_flow",
+      "q_type": "single_choice",
+      "stem": "【2010·408 第39题】主机甲和主机乙之间已建立了一个 TCP 连接，TCP 最大段长度 $\\text{MSS} = 1000\\text{ B}$。若主机甲的当前拥塞窗口为 $4000\\text{ B}$，在主机甲向主机乙连续发送两个最大段后，成功收到主机乙发送的第一个段的确认段，确认段中通告的接收窗口大小为 $2000\\text{ B}$，则此时主机甲还可以向主机乙发送的最大字节数是（ ）。",
+      "options": [
+        "A. 1000",
+        "B. 2000",
+        "C. 3000",
+        "D. 4000"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "发送窗口上限由接收窗口与拥塞窗口共同决定：$\\text{SWND} = \\min(\\text{rwnd}, \\text{cwnd}) = \\min(2000\\text{ B}, \\ge 4000\\text{ B}) = 2000\\text{ B}$。",
+        "高频在途字节陷阱：虽然第 1 个最大段（$1000\\text{ B}$）已收到确认，但第 2 个最大段（$1000\\text{ B}$）**仍在途中未被确认**，已占用当前发送窗口的前 $1000\\text{ B}$。",
+        "因此甲此时**还可以再发送**的最大字节数 $= \\text{SWND} - \\text{已发未确认字节数} = 2000 - 1000 = 1000\\text{ B}$。选 B（2000）是忘记扣除在途的第 2 段。"
+      ],
+      "textbook_ref": "cn_xie_ch05_7_1",
+      "concept_section": "cn-08-tcp-flow-congestion"
+    },
+    {
+      "q_id": "408_2015_39",
+      "source": "real_408",
+      "year": 2015,
+      "sub_point_id": "cn_05_tcp_flow",
+      "q_type": "single_choice",
+      "stem": "【2015·408 第39题】主机甲和主机乙新建一个 TCP 连接，甲的拥塞控制初始阈值为 $32\\text{ KB}$，甲向乙始终以 $\\text{MSS} = 1\\text{ KB}$ 大小的段发送数据，并一直有数据发送；乙为该连接分配 $16\\text{ KB}$ 接收缓存，并对每个数据段进行确认，忽略段传输延迟。若乙收到的数据全部存入缓存，不被取走，则甲从连接建立成功时刻起，未发生超时的情况下，经过 4 个 RTT 后，甲的发送窗口是（ ）。",
+      "options": [
+        "A. 1 KB",
+        "B. 8 KB",
+        "C. 16 KB",
+        "D. 32 KB"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "逐 RTT 追踪 `cwnd` 与接收缓存剩余空间 `rwnd`（初始 `cwnd = 1 KB, ssthresh = 32 KB, rwnd = 16 KB`）：",
+        "第 1 个 RTT 发 $1\\text{ KB}$ $\\to$ 缓存剩 $15\\text{ KB}$，`cwnd = 2 KB`；第 2 个 RTT 发 $2\\text{ KB}$（累计 $3\\text{ KB}$）$\\to$ 缓存剩 $13\\text{ KB}$，`cwnd = 4 KB`；第 3 个 RTT 发 $4\\text{ KB}$（累计 $7\\text{ KB}$）$\\to$ 缓存剩 $9\\text{ KB}$，`cwnd = 8 KB`；第 4 个 RTT 发 $8\\text{ KB}$（累计 $15\\text{ KB}$）$\\to$ 缓存仅剩 $16 - 15 = 1\\text{ KB}$，此时 `cwnd = 16 KB`。",
+        "经 4 个 RTT 后，乙通告 `rwnd = 1 KB`，故甲的发送窗口 $= \\min(\\text{rwnd}, \\text{cwnd}) = \\min(1\\text{ KB}, 16\\text{ KB}) = 1\\text{ KB}$。选 C（16 KB）是忽略了接收缓存数据不被应用层取走导致 `rwnd` 持续缩水！"
+      ],
+      "textbook_ref": "cn_xie_ch05_7_1",
+      "concept_section": "cn-08-tcp-flow-congestion"
+    },
+    {
+      "q_id": "408_2021_40",
+      "source": "real_408",
+      "year": 2021,
+      "sub_point_id": "cn_05_tcp_flow",
+      "q_type": "single_choice",
+      "stem": "【2021·408 第40题】主机甲与主机乙已建立 TCP 连接，甲向乙发送了序号 `seq = 501`、有效载荷大小为 $200\\text{ B}$ 的报文段后，收到乙发来的一个确认段，确认号 `ack = 501`、通告接收窗口 `rwnd = 500`（不考虑拥塞控制限制）。则甲在收到下一个确认段之前，还可以发送的数据序号范围是（ ）。",
+      "options": [
+        "A. 501～1000",
+        "B. 501～700",
+        "C. 701～1000",
+        "D. 801～1000"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "乙发来的确认段 `ack = 501, rwnd = 500` 表示允许甲发送从序号 `501` 开始共 $500\\text{ B}$ 的数据，即发送窗口覆盖的字节序号区间为 `501 ~ 1000`（$501 + 500 - 1 = 1000$）。",
+        "甲此前已发送了 `seq = 501`、长 $200\\text{ B}$ 的段（覆盖字节 `501 ~ 700`），且该确认段尚未确认这 $200\\text{ B}$（`ack` 仍为 `501`），故 `501 ~ 700` 处于“已发送未确认”状态。",
+        "扣除已发未确认部分，甲紧接着还能发送的新数据字节序号范围为 `701 ~ 1000`（共 $500 - 200 = 300\\text{ B}$）。"
+      ],
+      "textbook_ref": "cn_xie_ch05_7_1",
+      "concept_section": "cn-08-tcp-flow-congestion"
+    },
+    {
+      "q_id": "cn_05_tcp_congestion_tb01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_05_tcp_flow",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·5.7.1 零窗口死锁破局】在 TCP 流量控制中，若接收方 B 向发送方 A 通告 `rwnd = 0` 后，稍后 B 的缓存腾出空间并发送了非零窗口更新报文，但该更新报文在网络中丢失，导致双方陷入互相等待的死锁风险。下列关于 TCP 打破该死锁机制及零窗口规定的叙述中，**错误**的是（ ）。",
+      "options": [
+        "A. 发送方 A 只要收到对方的零窗口通知（rwnd = 0），就会启动持续计时器（Persistence Timer）",
+        "B. 持续计时器到期后，A 发送仅携带 1 字节数据的零窗口探测报文段，接收方 B 在确认该探测报文时回告当前最新窗口值",
+        "C. 若 B 回告的窗口值依然为 0，A 收到后重新设置持续计时器继续周期探测；若非 0 则打破僵局恢复发送",
+        "D. 当接收方 B 将接收窗口通告为 0 后，在窗口恢复非零之前，B 会直接丢弃收到的所有 TCP 报文段（包括确认报文和零窗口探测报文）"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "D 错误（谢希仁第 8 版 5.7.1 书p.237 脚注① 原文铁律）：TCP 标准明确规定，即使接收方已设置为零窗口（`rwnd = 0`），也**必须接收三类报文段**：① 零窗口探测报文段；② 确认报文段；③ 携带紧急数据的报文段。",
+        "A、B、C 完整描述了持续计时器打破零窗口死锁的标准机制：发送方定时发送 1 字节探测报文，迫使接收方回传携带最新 `rwnd` 的 ACK，确保即使非零窗口通知丢失也不会永久僵死。"
+      ],
+      "textbook_ref": "cn_xie_ch05_7_1",
+      "concept_section": "cn-08-tcp-flow-congestion"
+    },
+    {
+      "q_id": "cn_05_tcp_congestion_tb02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_05_tcp_flow",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·5.7.2 & 5.8.1 流控与传输效率】关于 TCP 流量控制、拥塞控制与糊涂窗口综合征缓解机制，下列叙述中**正确**的是（ ）。",
+      "options": [
+        "A. 流量控制是全局性的网络控制过程，拥塞控制则是发送端与接收端之间点对点的局部控制",
+        "B. TCP 报文段首部中的窗口字段（rwnd）以报文段个数（MSS）为单位，而确认号以字节为单位",
+        "C. 为缓解糊涂窗口综合征，接收方可在缓存腾出足够容纳 1 个 MSS 或达到接收缓存一半空闲空间时再通知非零窗口，并与发送方 Nagle 算法配合使用",
+        "D. 只要无限扩大路由器中的分组缓存空间，就能彻底消除网络拥塞并持续提高全网吞吐量"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "C 正确（谢希仁第 8 版 5.7.2 书p.237–238）：接收方延迟通告小窗口（待空闲达 1 MSS 或半缓存）+ 发送方使用 Nagle 算法攒包发送，双向配合彻底避免 41B IP 分组只传 1B 有效数据的糊涂窗口综合征。",
+        "A 颠倒：流量控制是**端到端局部控制**（防止接收方来不及收），拥塞控制才是**全局性过程**（涉及全网所有主机、路由器与链路）。",
+        "B 错误：TCP 窗口字段 `rwnd`、序号、确认号在协议首部中**一律以字节为单位**（画拥塞曲线时按 MSS 简记只是教学抽象）；D 错误（书p.238）：单方面盲目扩大路由器缓存会导致分组排队超时引发大量重传，反而加剧拥塞。"
+      ],
+      "textbook_ref": "cn_xie_ch05_7_2",
+      "concept_section": "cn-08-tcp-flow-congestion"
+    },
+    {
+      "q_id": "408_2009_39",
+      "source": "real_408",
+      "year": 2009,
+      "sub_point_id": "cn_05_tcp_cong",
+      "q_type": "single_choice",
+      "stem": "【2009·408 第39题】一个 TCP 连接总是以 $1\\text{ KB}$ 的最大段长发送 TCP 段，发送方有足够多的数据要发送。当拥塞窗口为 $16\\text{ KB}$ 时发生了超时，如果接下来的 4 个 RTT（往返时间）时间内的 TCP 段的传输都是成功的，那么当第 4 个 RTT 时间内发送的所有 TCP 段都得到肯定应答时，拥塞窗口大小是（ ）。",
+      "options": [
+        "A. 7 KB",
+        "B. 8 KB",
+        "C. 9 KB",
+        "D. 16 KB"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "在 `cwnd = 16 KB` 发生超时（严重拥塞）：立即置慢开始门限 `ssthresh = 16 / 2 = 8 KB`，并将 `cwnd` 重置为 `1 KB`，重新进入慢开始阶段。",
+        "逐轮走查：第 1 个 RTT 结束 `cwnd = 2 KB`；第 2 个 RTT 结束 `cwnd = 4 KB`；第 3 个 RTT 结束 `cwnd = 8 KB`（恰达门限 `ssthresh = 8 KB`，切入拥塞避免阶段）。",
+        "第 4 个 RTT 执行拥塞避免（加法增大，每 RTT 加 `1 MSS = 1 KB`），结束后 `cwnd = 8 + 1 = 9 KB`。选 D（16 KB）是忘了达到 `ssthresh` 后必须停止指数翻倍。"
+      ],
+      "textbook_ref": "cn_xie_ch05_8_2",
+      "concept_section": "cn-08-tcp-flow-congestion"
+    },
+    {
+      "q_id": "408_2014_38",
+      "source": "real_408",
+      "year": 2014,
+      "sub_point_id": "cn_05_tcp_cong",
+      "q_type": "single_choice",
+      "stem": "【2014·408 第38题】主机甲和主机乙已建立了 TCP 连接，甲始终以 $\\text{MSS} = 1\\text{ KB}$ 大小的段发送数据，并一直有数据发送；乙每收到一个数据段都会发出一个接收窗口为 $10\\text{ KB}$ 的确认段。若甲在 $t$ 时刻发生超时时拥塞窗口为 $8\\text{ KB}$，则从 $t$ 时刻起，不再发生超时的情况下，经过 10 个 RTT 后，甲的发送窗口是（ ）。",
+      "options": [
+        "A. 10 KB",
+        "B. 12 KB",
+        "C. 14 KB",
+        "D. 15 KB"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "$t$ 时刻在 `cwnd = 8 KB` 发生超时：`ssthresh = 8 / 2 = 4 KB`，`cwnd = 1 KB`。",
+        "逐轮计算 `cwnd`：慢开始阶段 RTT 1 $\\to 2$、RTT 2 $\\to 4$（达到 `ssthresh`）；随后拥塞避免每 RTT 加 1，经剩余 8 个 RTT（RTT 3～10）后，`cwnd = 4 + 8 = 12 KB`。",
+        "终极限顶铁律：题目问的是**发送窗口**而非仅拥塞窗口！因乙恒通告 `rwnd = 10 KB`，故 $\\text{SWND} = \\min(\\text{rwnd}, \\text{cwnd}) = \\min(10\\text{ KB}, 12\\text{ KB}) = 10\\text{ KB}$。选 B（12 KB）正是掉进了忘取 `min(rwnd, cwnd)` 的经典陷阱！"
+      ],
+      "textbook_ref": "cn_xie_ch05_8_2",
+      "concept_section": "cn-08-tcp-flow-congestion"
+    },
+    {
+      "q_id": "408_2022_36",
+      "source": "real_408",
+      "year": 2022,
+      "sub_point_id": "cn_05_tcp_cong",
+      "q_type": "single_choice",
+      "stem": "【2022·408 第36题】主机甲和主机乙之间已建立 TCP 连接，最大段长 $\\text{MSS} = 1\\text{ KB}$，甲向乙持续发送数据（接收方窗口足够大）。当甲的拥塞窗口为 $16\\text{ KB}$ 时发生超时，从超时时刻起，在不再发生拥塞的情况下，甲的拥塞窗口恢复到 $16\\text{ KB}$ 至少需要经过的 RTT 个数是（ ）。",
+      "options": [
+        "A. 5",
+        "B. 6",
+        "C. 11",
+        "D. 12"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "超时瞬间（第 0 轮）：`ssthresh = 16 / 2 = 8 KB`，`cwnd = 1 KB`。",
+        "慢开始阶段（指数翻倍至门限 8 KB）：RTT 1 $\\to 2$、RTT 2 $\\to 4$、RTT 3 $\\to 8$，共耗时 **3 个 RTT**。",
+        "拥塞避免阶段（线性每 RTT 加 1 KB 至 16 KB）：从 $8\\text{ KB}$ 增至 $16\\text{ KB}$ 需 $16 - 8 = \\mathbf{8\\text{ 个 RTT}}$（RTT 4～11 依次为 9, 10, 11, 12, 13, 14, 15, 16）。",
+        "总计至少需要 $3 + 8 = 11$ 个 RTT。"
+      ],
+      "textbook_ref": "cn_xie_ch05_8_2",
+      "concept_section": "cn-08-tcp-flow-congestion"
+    },
+    {
+      "q_id": "cn_05_tcp_congestion_tb03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_05_tcp_cong",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·5.8.2 图5-25 TCP Reno 快恢复对比】假定 TCP 发送方最大段长 $\\text{MSS} = 1\\text{ KB}$，接收窗口足够大，采用谢希仁教材标准的 **TCP Reno** 拥塞控制算法（快恢复时直接令 `cwnd = ssthresh` 并进入拥塞避免）。若当前拥塞窗口 `cwnd = 16 KB`：① 情形甲为发送方收到 **3 个重复确认（3-ACK）** 触发快重传与快恢复；② 情形乙为发生**重传计时器超时**。若此后均不再发生丢包或拥塞，则再经过 **4 个 RTT** 后，情形甲和情形乙的拥塞窗口 `cwnd` 分别是（ ）。",
+      "options": [
+        "A. 12 KB，9 KB",
+        "B. 9 KB，9 KB",
+        "C. 15 KB，9 KB",
+        "D. 12 KB，16 KB"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "情形甲（3 个重复 ACK，Reno 快重传 + 快恢复）：发送方判断只是个别报文段丢失而非全网严重拥塞，故设 `ssthresh = 16 / 2 = 8 KB`，且直接置 `cwnd = ssthresh = 8 KB` 进入拥塞避免；此后 4 个 RTT 线性递增：$8 \\to 9 \\to 10 \\to 11 \\to \\mathbf{12\\text{ KB}}$。",
+        "情形乙（超时重传，严重拥塞）：设 `ssthresh = 16 / 2 = 8 KB`，`cwnd` 压回 `1 KB` 重新慢开始；经 3 个 RTT 翻倍到 `8 KB` 切入拥塞避免，第 4 个 RTT 线性增至 $\\mathbf{9\\text{ KB}}$。",
+        "B 选项（9 KB, 9 KB）是把老版 TCP Tahoe（3-ACK 也退回 1）混成 Reno；D 选项（16 KB）忘记慢开始到 `ssthresh` 后改为线性增长。"
+      ],
+      "textbook_ref": "cn_xie_ch05_8_2",
+      "concept_section": "cn-08-tcp-flow-congestion"
+    },
+    {
+      "q_id": "cn_05_tcp_congestion_tb04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_05_tcp_cong",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·5.8.2 拥塞控制机理辨析】关于 TCP 慢开始、拥塞避免、快重传和快恢复四大算法的机理细节，下列说法中**错误**的是（ ）。",
+      "options": [
+        "A. “慢开始”的“慢”并非指拥塞窗口增长速率慢（其按指数规律翻倍），而是指起始注入网络的初始拥塞窗口较小（如 1 MSS）",
+        "B. 当网络发生超时拥塞时，新的慢开始门限 ssthresh 取出现拥塞时 cwnd 的一半，但标准规定其最小值不得小于 2 个 MSS",
+        "C. 快重传要求接收方收到失序报文段时立即发送对已按序接收最高序号的重复确认；发送方一连收到 3 个重复确认（即共 4 个相同确认号）就立即重传丢失段",
+        "D. “拥塞避免”算法能够保证网络在 cwnd >= ssthresh 后完全不再发生任何拥塞与丢包"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "D 错误（谢希仁第 8 版 5.8.2 书p.243 原话强调）：“拥塞避免”并非能完全避免拥塞，而是让拥塞窗口按线性规律缓慢增大（每 RTT 仅加 1 MSS），使网络**更不容易**出现拥塞；随着 `cwnd` 持续线性增加，最终仍会触碰链路瓶颈而触发丢包。",
+        "A、B、C 均直接对应谢书 5.8.2 原文核心口径：慢开始小起步快增长；$\\text{ssthresh} = \\max(\\lfloor \\text{cwnd}/2 \\rfloor, 2)$；快重传需累计 1 个正常确认 + 3 个重复确认共 4 个相同 `ack` 才触发立即重传。"
+      ],
+      "textbook_ref": "cn_xie_ch05_8_2",
+      "concept_section": "cn-08-tcp-flow-congestion"
+    }
+  ]
+}

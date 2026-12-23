@@ -1,0 +1,315 @@
+{
+  "schema_version": "1.0.0",
+  "chapter_id": "ds_06_graph_algo",
+  "title": "最小生成树、最短路径、拓扑与关键路径（408真题 + 严蔚敏原教材精选单选）",
+  "questions": [
+    {
+      "q_id": "408_2012_08",
+      "source": "real_408",
+      "year": 2012,
+      "sub_point_id": "ds_06_mst",
+      "q_type": "single_choice",
+      "stem": "【2012·408 第8题】下列关于无向连通网的最小生成树（MST）的叙述中，**正确**的是（ ）。\nⅠ. 最小生成树的代价唯一\nⅡ. 所有权值最小的边一定会出现在所有的最小生成树中\nⅢ. 使用普里姆（Prim）算法从不同顶点开始得到的最小生成树一定相同\nⅣ. 使用普里姆算法和克鲁斯卡尔（Kruskal）算法得到的最小生成树总不相同",
+      "options": [
+        "A. 仅Ⅰ",
+        "B. 仅Ⅱ",
+        "C. 仅Ⅰ、Ⅲ",
+        "D. 仅Ⅱ、Ⅳ"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "Ⅰ 正确：当网中存在权值相等的边时，最小生成树的树形可能不唯一，但**所有最小生成树的边权总和（总代价）必然唯一相等**。",
+        "Ⅱ 错误：反例——3 个顶点连成等边三角形（3 条边权值均为 1），任意 2 条边都构成 MST，没有任何一条边能同时出现在所有 3 棵 MST 中。",
+        "Ⅲ、Ⅳ 错误：当存在等权环时，Prim 从不同起点可能得到不同 MST（Ⅲ 错）；而当各边权值互不相等时，MST 唯一，Prim 与 Kruskal 必得到完全相同的 MST（Ⅳ 错）。"
+      ],
+      "textbook_ref": "ds_yan_ch06_6_1",
+      "concept_section": "ds-08-graph-algorithms"
+    },
+    {
+      "q_id": "ds_06_graph_algo_tb01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_06_mst",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版·6.6.1 最小生成树走查】已知 6 顶点无向带权连通图 $G=(V, E)$，$V=\\{v_1, v_2, v_3, v_4, v_5, v_6\\}$，10 条带权边为：$(v_1,v_2,6)$、$(v_1,v_3,1)$、$(v_1,v_4,5)$、$(v_2,v_3,5)$、$(v_2,v_5,3)$、$(v_3,v_4,5)$、$(v_3,v_5,6)$、$(v_3,v_6,4)$、$(v_4,v_6,2)$、$(v_5,v_6,6)$。求该图的最小生成树时，被 **Kruskal 算法第 2 次选中**、但**不是 Prim 算法（从 $v_1$ 出发）第 2 次选中**的边是（ ）。",
+      "options": [
+        "A. $(v_1, v_3)$",
+        "B. $(v_3, v_6)$",
+        "C. $(v_4, v_6)$",
+        "D. $(v_2, v_5)$"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "Kruskal 按全图边权升序选边：第 1 条选权 1 的 $(v_1, v_3)$，第 2 条唯一选中权 2 的 $(v_4, v_6)$，第 3 条选权 3 的 $(v_2, v_5)$，第 4 条选权 4 的 $(v_3, v_6)$，第 5 条选权 5 的 $(v_2, v_3)$（$(v_1, v_4)$ 与 $(v_3, v_4)$ 均成环舍去），总权 $1+2+3+4+5=15$。",
+        "Prim 从 $v_1$ 出发逐点扩张：第 1 步已选集 $U=\\{v_1\\}$，选最短跨边 $(v_1, v_3)$（权 1），$U=\\{v_1, v_3\\}$；第 2 步从 $U$ 向外连边权值最小者为 $(v_3, v_6)$（权 4），此时 $(v_4, v_6)$ 两端均未进 $U$，尚未成为候选跨边！",
+        "因此 $(v_4, v_6)$ 是 Kruskal 第 2 条选边、Prim 第 3 条选边，符合题意。"
+      ],
+      "textbook_ref": "ds_yan_ch06_6_1",
+      "concept_section": "ds-08-graph-algorithms"
+    },
+    {
+      "q_id": "ds_06_graph_algo_tb02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_06_mst",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版·6.6.1 & 习题 1(7)】关于 Prim 算法与 Kruskal 算法求解含 $n$ 个顶点、$e$ 条边的无向带权图最小生成树，下列叙述中**错误**的是（ ）。",
+      "options": [
+        "A. 经典 Prim 算法基于邻接矩阵实现，时间复杂度为 $O(n^2)$，与边数 $e$ 无关，适合稠密网",
+        "B. Kruskal 算法通常先对边按权值排序（或建小根堆），并利用并查集判环，时间复杂度为 $O(e\\log_2 e)$，适合稀疏网",
+        "C. 若无向连通网中任意两条边的权值均互不相同，则其最小生成树必然唯一",
+        "D. 在无向连通网的最小生成树中，树上任意两个顶点之间的路径必然也是原图中这两个顶点之间的最短路径"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "D 错误（经典概念混淆）：MST 保证的是**整棵树 $n-1$ 条边的总权值之和最小**，并不保证树上某对顶点之间的路径长度最小！反例：三角形 $(a,b,2), (b,c,2), (a,c,3)$ 的 MST 为 $(a,b)$ 与 $(b,c)$，树上 $a\\to c$ 路径长 $2+2=4$，而原图直达边 $(a,c)$ 长仅 3。",
+        "A、B 正确：Prim 加点法依赖顶点数 $n$，适合稠密图；Kruskal 加边法依赖边数 $e$，配合并查集高效判环，适合稀疏图。",
+        "C 正确：边权互异是 MST 唯一的充分条件（由切分定理，每次跨越切分的最小权边均唯一）。"
+      ],
+      "textbook_ref": "ds_yan_ch06_6_1",
+      "concept_section": "ds-08-graph-algorithms"
+    },
+    {
+      "q_id": "ds_06_graph_algo_tb03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_06_mst",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版·6.6.1 最小生成树唯一性】已知 5 个顶点的无向连通网 $G=(V, E)$，$V=\\{1, 2, 3, 4, 5\\}$，共有 7 条带权边：$(1,2,2)$、$(2,3,2)$、$(1,3,2)$、$(3,4,3)$、$(4,5,3)$、$(3,5,3)$、$(1,4,5)$。则图 $G$ 的最小生成树总权值以及**不同最小生成树的棵数**分别是（ ）。",
+      "options": [
+        "A. 10 和 6",
+        "B. 10 和 9",
+        "C. 11 和 6",
+        "D. 12 和 9"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "按 Kruskal 思路分组：权值为 2 的 3 条边构成三角形 $\\{1, 2, 3\\}$，连通这 3 个顶点需任选其中 2 条边（共 $\\binom{3}{2} = 3$ 种选法，权和 $2+2=4$）。",
+        "权值为 3 的 3 条边构成三角形 $\\{3, 4, 5\\}$，且恰好通过公共割点 3 与前一块相连；连通 $\\{3, 4, 5\\}$ 需任选其中 2 条边（共 $\\binom{3}{2} = 3$ 种选法，权和 $3+3=6$）；此时已选 4 条边连通全部 5 点，权 5 的边 $(1,4)$ 必不选。",
+        "总最小权值 $= 4 + 6 = 10$；由乘法原理，不同最小生成树共有 $3 \\times 3 = 9$ 棵。"
+      ],
+      "textbook_ref": "ds_yan_ch06_6_1",
+      "concept_section": "ds-08-graph-algorithms"
+    },
+    {
+      "q_id": "ds_06_graph_algo_tb04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_06_shortest_path",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版·6.6.2 Dijkstra 单源走查】已知 6 顶点有向带权图 $G=(V, E)$，$V=\\{v_0, v_1, v_2, v_3, v_4, v_5\\}$，10 条有向边及权值为：$\\langle v_0,v_1\\rangle=4$、$\\langle v_0,v_2\\rangle=2$、$\\langle v_1,v_2\\rangle=1$、$\\langle v_1,v_3\\rangle=5$、$\\langle v_2,v_1\\rangle=1$、$\\langle v_2,v_3\\rangle=8$、$\\langle v_2,v_4\\rangle=10$、$\\langle v_3,v_4\\rangle=2$、$\\langle v_3,v_5\\rangle=6$、$\\langle v_4,v_5\\rangle=3$。用 Dijkstra 算法求源点 $v_0$ 到其余各顶点的最短路径，**依次确定最短路径的目标顶点顺序**是（ ）。",
+      "options": [
+        "A. $v_1, v_2, v_3, v_4, v_5$",
+        "B. $v_2, v_1, v_3, v_4, v_5$",
+        "C. $v_2, v_1, v_4, v_3, v_5$",
+        "D. $v_2, v_3, v_1, v_4, v_5$"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "初态 $S=\\{v_0\\}$，$D=[0, 4, 2, \\infty, \\infty, \\infty]$。",
+        "第 1 轮选 $v_2$（$D[2]=2$）：经 $v_2$ 松弛 $v_1$ 得 $2+1=3 < 4$，松弛 $v_3$ 得 10，松弛 $v_4$ 得 12；",
+        "第 2 轮选 $v_1$（$D[1]=3$）：经 $v_1$ 松弛 $v_3$ 得 $3+5=8 < 10$；第 3 轮选 $v_3$（$D[3]=8$）：经 $v_3$ 松弛 $v_4$ 得 $8+2=10 < 12$，松弛 $v_5$ 得 14；",
+        "第 4 轮选 $v_4$（$D[4]=10$）：经 $v_4$ 松弛 $v_5$ 得 $10+3=13 < 14$；第 5 轮选 $v_5$（$D[5]=13$）。定稿顺序为 $v_2, v_1, v_3, v_4, v_5$。"
+      ],
+      "textbook_ref": "ds_yan_ch06_6_2",
+      "concept_section": "ds-08-graph-algorithms"
+    },
+    {
+      "q_id": "ds_06_graph_algo_tb05",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_06_shortest_path",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版·6.6.2 Dijkstra 负权失效反例】设 3 顶点有向带权图 $G=(V, E)$，$V=\\{0, 1, 2\\}$，有向边为 $\\langle 0,1\\rangle=5$、$\\langle 0,2\\rangle=2$、$\\langle 1,2\\rangle=-4$（无负权回路）。若强行对该图执行标准 Dijkstra 算法求源点 0 到顶点 2 的最短路径，则 Dijkstra 算出的距离与真实最短路径长度分别是（ ）。",
+      "options": [
+        "A. 1 和 1",
+        "B. 2 和 1",
+        "C. 2 和 2",
+        "D. 5 和 1"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "标准 Dijkstra 算法的贪心不变量依赖于“所有边权非负”，从而保证每轮选出的最小 $D[u]$ 永不会被后续尚未加入 $S$ 的更远顶点经负边拉低。",
+        "本例初态 $S=\\{0\\}, D=[0, 5, 2]$：第 1 轮选中最小的顶点 2，将 $D[2]=2$ 锁死并加入已定稿集合 $S=\\{0, 2\\}$；第 2 轮选顶点 1（$D[1]=5$）时，因为 2 已在 $S$ 中，标准 Dijkstra 不再对其松弛，最终错误输出 $D[2]=2$。",
+        "而真实最短路径为 $0 \\to 1 \\to 2$，长度为 $5 + (-4) = 1$。因此只要图含负权边（即便没有负权环），Dijkstra 即失效！"
+      ],
+      "textbook_ref": "ds_yan_ch06_6_2",
+      "concept_section": "ds-08-graph-algorithms"
+    },
+    {
+      "q_id": "ds_06_graph_algo_tb06",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_06_shortest_path",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版·6.6.2 Floyd 动态规划】已知 4 顶点有向带权图 $G=(V, E)$，$V=\\{0, 1, 2, 3\\}$，有向边及权值为：$\\langle 0,1\\rangle=5$、$\\langle 0,3\\rangle=10$、$\\langle 1,2\\rangle=3$、$\\langle 2,1\\rangle=-2$、$\\langle 2,3\\rangle=1$。采用 Floyd 算法求每对顶点间的最短路径长度，算法结束后距离矩阵元素 $D[0][3]$ 和 $D[1][3]$ 的值分别是（ ）。",
+      "options": [
+        "A. 10 和 $\\infty$",
+        "B. 9 和 $\\infty$",
+        "C. 9 和 4",
+        "D. 10 和 4"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "先检验负权回路：唯一环路为 $1 \\to 2 \\to 1$，环权 $3 + (-2) = +1 > 0$，无负权回路，故 Floyd 算法完全适用。",
+        "逐轮中转走查：$k=0$ 无更新；$k=1$ 时 $D[0][2] = \\min(\\infty, D[0][1]+D[1][2]) = 5+3=8$；",
+        "$k=2$ 时 $D[0][3] = \\min(10, D[0][2]+D[2][3]) = \\min(10, 8+1) = 9$，且 $D[1][3] = \\min(\\infty, D[1][2]+D[2][3]) = 3+1 = 4$；$k=3$ 无更新。",
+        "最终 $D[0][3]=9$（路径 $0\\to 1\\to 2\\to 3$），$D[1][3]=4$（路径 $1\\to 2\\to 3$）。"
+      ],
+      "textbook_ref": "ds_yan_ch06_6_2",
+      "concept_section": "ds-08-graph-algorithms"
+    },
+    {
+      "q_id": "ds_06_graph_algo_tb07",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_06_shortest_path",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版·6.6.2 最短路径算法对比】下列关于 Dijkstra 算法与 Floyd-Warshall 算法的叙述中，**错误**的是（ ）。",
+      "options": [
+        "A. 经典 Dijkstra 算法（邻接矩阵）求单源最短路径的时间复杂度为 $O(n^2)$，求全源最短路径需调用 $n$ 次，总时间复杂度为 $O(n^3)$",
+        "B. Floyd 算法允许图中存在负权边，但不能存在总权值为负的负权回路",
+        "C. Floyd 算法的三重循环 `for k / for i / for j` 中，中转顶点变量 `k` 既可放在最外层，也可放在最内层，最终结果相同",
+        "D. Floyd 算法的时间复杂度为 $O(n^3)$，辅助空间复杂度为 $O(n^2)$"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "C 错误（动态规划核心机理）：Floyd 的状态转移 $D^{(k)}[i][j] = \\min(D^{(k-1)}[i][j], D^{(k-1)}[i][k] + D^{(k-1)}[k][j])$ 中，阶段维 `k` 表示“允许经过编号不超过 $k$ 的中间顶点”，必须保证算完阶段 $k-1$ 的全部点对后再进入阶段 $k$；若把 `k` 移到最内层，依赖的子路径尚未更新，会遗漏多跳中转的最短路！",
+        "A、B、D 均正确：Floyd 处理无负环的负权边有效，时间 $O(n^3)$、空间 $O(n^2)$，且在非负权稠密图求全源最短路时与 $n$ 次 Dijkstra 同阶但代码更简洁。"
+      ],
+      "textbook_ref": "ds_yan_ch06_6_2",
+      "concept_section": "ds-08-graph-algorithms"
+    },
+    {
+      "q_id": "ds_06_graph_algo_tb08",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_06_shortest_path",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版·6.6.2 贪心策略辨析】在边权均为正数的连通图中求起点 $s$ 到终点 $t$ 的最短路径，某同学提出一种简化策略：“令当前顶点 $u=s$；每步从 $u$ 的尚未访问的邻接点中选出与 $u$ 之间边权最小的顶点 $v$ 走过去，置 $u=v$，直至到达 $t$”。下列关于该策略的判断中，**正确**的是（ ）。",
+      "options": [
+        "A. 因为边权全部为正，该策略总能求得 $s$ 到 $t$ 的最短路径",
+        "B. 该策略虽可能找不到最短路径，但只要 $s$ 到 $t$ 连通，就一定能走到终点 $t$",
+        "C. 该策略与 Dijkstra 算法本质等价，只是省略了距离数组 `dist[]`",
+        "D. 该策略既可能求得非最短路径，也可能走入死胡同而无法到达终点 $t$"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "局部贪心 $\\ne$ 全局最优：该策略每步只看离开**当前点 $u$** 的局部最短出边，而非 Dijkstra 维护的“离开**源点 $s$** 的全局最短估计距离 `dist[]`”。",
+        "反例 1（非最短路）：边 $(s,a,1), (a,t,10), (s,t,2)$，该策略走 $s\\to a\\to t$（长 11）而非最短路 $s\\to t$（长 2）。",
+        "反例 2（进死胡同）：边 $(s,a,1), (s,t,5)$（$a$ 无其他邻接点），该策略先走入 $a$ 后无未访邻接点且不回溯，彻底无法到达 $t$！故 D 正确。"
+      ],
+      "textbook_ref": "ds_yan_ch06_6_2",
+      "concept_section": "ds-08-graph-algorithms"
+    },
+    {
+      "q_id": "408_2011_08",
+      "source": "real_408",
+      "year": 2011,
+      "sub_point_id": "ds_06_topo_aoe",
+      "q_type": "single_choice",
+      "stem": "【2011·408 第8题】下列关于图的叙述中，**正确**的是（ ）。\nⅠ. 回路是简单路径\nⅡ. 存储稀疏图，用邻接矩阵比邻接表更省空间\nⅢ. 若有向图中存在拓扑序列，则该图不存在回路",
+      "options": [
+        "A. 仅Ⅱ",
+        "B. 仅Ⅰ、Ⅱ",
+        "C. 仅Ⅲ",
+        "D. 仅Ⅰ、Ⅲ"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "Ⅲ 正确：一个有向图存在拓扑序列的**充要条件**是该图为有向无环图（DAG），即不存在有向回路。",
+        "Ⅰ 错误：简单路径要求路径中顶点不重复出现；回路的首尾顶点相同，且一般回路中间还可包含重复顶点（仅除首尾外无重复顶点的称为简单回路），故回路不是简单路径。",
+        "Ⅱ 错误：稀疏图 $e \\ll n^2$，邻接矩阵恒占 $O(n^2)$ 空间，远比邻接表 $O(n+e)$ 浪费空间。"
+      ],
+      "textbook_ref": "ds_yan_ch06_6_3",
+      "concept_section": "ds-08-graph-algorithms"
+    },
+    {
+      "q_id": "408_2012_06",
+      "source": "real_408",
+      "year": 2012,
+      "sub_point_id": "ds_06_topo_aoe",
+      "q_type": "single_choice",
+      "stem": "【2012·408 第6题】若用邻接矩阵存储有向图，矩阵中主对角线以下的元素均为零，则关于该图拓扑序列的结论是（ ）。",
+      "options": [
+        "A. 存在，且唯一",
+        "B. 存在，且不唯一",
+        "C. 存在，可能不唯一",
+        "D. 无法确定是否存在"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "主对角线及以下元素全为 0（严格上三角阵）意味着所有弧 $\\langle v_i, v_j\\rangle$ 均满足 $i < j$，不可能存在由大编号指回小编号（或自环）的边，因此图必无环，顶点编号序列 $(v_0, v_1, \\dots, v_{n-1})$ 本身就是一条合法拓扑序列——故拓扑序列**必然存在**。",
+        "但拓扑序列**未必唯一**：例如 3 个顶点仅有弧 $0\\to 1, 0\\to 2$，矩阵为上三角阵，但存在 `0, 1, 2` 和 `0, 2, 1` 两条拓扑序列；而若恰好有链 $0\\to 1\\to 2$，则拓扑序列唯一。因此结论为“存在，可能不唯一”。"
+      ],
+      "textbook_ref": "ds_yan_ch06_6_3",
+      "concept_section": "ds-08-graph-algorithms"
+    },
+    {
+      "q_id": "408_2016_07",
+      "source": "real_408",
+      "year": 2016,
+      "sub_point_id": "ds_06_topo_aoe",
+      "q_type": "single_choice",
+      "stem": "【2016·408 第7题】若将 $n$ 个顶点、$e$ 条弧的有向图采用邻接表存储，则拓扑排序算法的时间复杂度是（ ）。",
+      "options": [
+        "A. $O(n)$",
+        "B. $O(n+e)$",
+        "C. $O(n^2)$",
+        "D. $O(n \\times e)$"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "Kahn 拓扑排序步骤：① 扫描邻接表统计各顶点入度 `indegree[]`，耗时 $O(n+e)$；② 将入度为 0 的顶点入栈/入队，耗时 $O(n)$；③ 每个顶点最多出栈/出队 1 次，并将其所有出边邻接点入度减 1，所有边总共处理 $e$ 次，耗时 $O(n+e)$。",
+        "总时间复杂度为 $O(n+e)$；若改用邻接矩阵存储，则统计入度与删边扫行均需 $O(n^2)$。"
+      ],
+      "textbook_ref": "ds_yan_ch06_6_3",
+      "concept_section": "ds-08-graph-algorithms"
+    },
+    {
+      "q_id": "ds_06_graph_algo_tb09",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_06_topo_aoe",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版·6.6.3 拓扑排序计数】已知有向无环图 $G=(V, E)$，$V=\\{a, b, c, d, e\\}$，边集 $E=\\{\\langle a,b\\rangle, \\langle a,e\\rangle, \\langle b,c\\rangle, \\langle c,d\\rangle, \\langle e,d\\rangle\\}$。对该图进行拓扑排序，能够得到的**不同拓扑序列个数**以及判断有向无环图拓扑序列**唯一**的充要条件分别是（ ）。",
+      "options": [
+        "A. 3 个；图中任意时刻入度为 0 的未输出顶点恰好只有 1 个",
+        "B. 3 个；图的邻接矩阵可化为严格上三角矩阵",
+        "C. 4 个；图中任意时刻入度为 0 的未输出顶点恰好只有 1 个",
+        "D. 2 个；图中不存在入度大于 1 的顶点"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "手工走查拓扑序列：初始仅 $a$ 入度为 0，删 $a$ 后得链 $b \\to c$ 与单点 $e$ 并行，两者均需在 $d$ 之前输出。$e$ 可插在 `b, c` 的前、中、后 3 个空位中，恰好构成 `aebcd`、`abecd`、`abced` 共 **3 个**不同拓扑序列。",
+        "拓扑序列唯一的充要条件：Kahn 拓扑排序过程中，每一步入度为 0 的候选顶点集大小恒为 1（等价于图中包含一条经过全部 $n$ 个顶点的有向哈密顿路径）。",
+        "B 错：邻接矩阵为严格上三角阵只能推出存在拓扑序列，不能保证唯一（如本题本身就能写成上三角阵，却有 3 条序列）。"
+      ],
+      "textbook_ref": "ds_yan_ch06_6_3",
+      "concept_section": "ds-08-graph-algorithms"
+    },
+    {
+      "q_id": "ds_06_graph_algo_tb10",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_06_topo_aoe",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版·6.6.4 AOE 关键路径计算】某工程用含 6 个事件（顶点 $0 \\sim 5$）和 7 项活动的 AOE 网表示，各活动的有向边与持续时间如下：\n$a_1=\\langle 0,1\\rangle(4)$、$a_2=\\langle 0,2\\rangle(6)$、$a_3=\\langle 1,2\\rangle(5)$、$a_4=\\langle 2,3\\rangle(4)$、$a_5=\\langle 2,4\\rangle(3)$、$a_6=\\langle 3,5\\rangle(3)$、$a_7=\\langle 4,5\\rangle(3)$。\n则该工程的**最短完成时间**以及活动 $a_2$ 的**最早开始时间 $e(a_2)$ 与最迟开始时间 $l(a_2)$** 分别是（ ）。",
+      "options": [
+        "A. 15；$e(a_2)=0,\\; l(a_2)=2$",
+        "B. 16；$e(a_2)=0,\\; l(a_2)=3$",
+        "C. 16；$e(a_2)=0,\\; l(a_2)=0$",
+        "D. 16；$e(a_2)=3,\\; l(a_2)=6$"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "正拓扑序 `0, 1, 2, 3, 4, 5` 递推事件最早发生时间 $ve$：$ve[0]=0$，$ve[1]=4$，$ve[2]=\\max(0+6, 4+5)=9$，$ve[3]=9+4=13$，$ve[4]=9+3=12$，$ve[5]=\\max(13+3, 12+3)=16$，故最短总工期为 **16**。",
+        "逆拓扑序递推事件最迟发生时间 $vl$：$vl[5]=16$，$vl[4]=16-3=13$，$vl[3]=16-3=13$，$vl[2]=\\min(13-4, 13-3)=9$，$vl[1]=9-5=4$，$vl[0]=\\min(4-4, 9-6)=0$。",
+        "活动 $a_2 = \\langle 0,2\\rangle$（权 6）：$e(a_2) = ve[0] = 0$，$l(a_2) = vl[2] - 6 = 9 - 6 = 3$，时间余量 $d(a_2)=3$（非关键活动；唯一关键路径为 $0\\to 1\\to 2\\to 3\\to 5$）。",
+        "延伸警示：当 AOE 网存在多条并行关键路径时，缩短某条支路独有的关键活动不能缩短总工期，必须缩短所有关键路径的公共活动或同时压缩各关键路径。"
+      ],
+      "textbook_ref": "ds_yan_ch06_6_4",
+      "concept_section": "ds-08-graph-algorithms"
+    }
+  ]
+}

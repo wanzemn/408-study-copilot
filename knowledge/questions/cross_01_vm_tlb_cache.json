@@ -1,0 +1,271 @@
+{
+  "schema_version": "1.0.0",
+  "chapter_id": "cross_01_vm_tlb_cache",
+  "title": "虚拟地址 → TLB → 页表/缺页 → Cache 联合访存（408真题 + 原教材精选单选）",
+  "questions": [
+    {
+      "q_id": "cross_408_2024_17",
+      "source": "real_408",
+      "year": 2024,
+      "sub_point_id": "cross_01_dual_ruler",
+      "q_type": "single_choice",
+      "stem": "【2024·408 第17题】某计算机按字节编址，虚拟地址（VA）为 32 位，主存物理地址（PA）为 30 位，页面大小为 $1\\text{ KB}$。快表（TLB）共有 32 个表项，采用 **4 路组相联**映射方式，则 TLB 标记（Tag）字段的位数至少是（ ）。",
+      "options": [
+        "A. 17",
+        "B. 18",
+        "C. 19",
+        "D. 20"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "切给 TLB 的是**虚拟地址**（尺子①），绝不是物理地址！页大小 $1\\text{ KB} = 2^{10}\\text{ B} \\Rightarrow$ 页内偏移 $\\text{VPO} = 10$ 位，虚页号 $\\text{VPN} = 32 - 10 = 22$ 位。",
+        "TLB 共 32 项、4 路组相联 $\\Rightarrow$ TLB 组数 $= 32 / 4 = 8 = 2^3 \\Rightarrow$ TLB 组号（Index）占 3 位。",
+        "TLB 标记位数 $= \\text{VPN 位数} - \\text{TLB 组号位数} = 22 - 3 = 19$ 位。选 A（17 位）是误用 30 位物理地址减去 10 和 3 的经典跨尺陷阱！"
+      ],
+      "textbook_ref": "袁春风第3版 7.6.3 虚拟存储器的实现（快表 TLB）",
+      "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "cross_408_2011_44a",
+      "source": "real_408",
+      "year": 2011,
+      "sub_point_id": "cross_01_dual_ruler",
+      "q_type": "single_choice",
+      "stem": "【2011·408 第44题改编】某计算机按字节编址，虚拟地址空间为 $16\\text{ MB}$，主存物理地址空间为 $1\\text{ MB}$，页面大小为 $4\\text{ KB}$；数据 Cache 采用**直接映射**方式，共 8 行，主存块大小为 $32\\text{ B}$。某时刻页表与 Cache 的部分内容（页框号与标记均为十六进制）如下：\n- 页表：`虚页 0 → 有效=1, 页框=06H`；`虚页 1 → 有效=1, 页框=04H`；`虚页 2 → 有效=1, 页框=15H`；`虚页 4 → 有效=0`\n- Cache：`行 0 → 有效=1, Tag=020H`；`行 3 → 有效=1, Tag=105H`；`行 4 → 有效=1, Tag=064H`；`行 6 → 有效=0`\n\n若 CPU 访问虚拟地址 `001C60H`，则转换得到的物理地址、映射到的 Cache 行号及 Cache 命中情况分别是（ ）。",
+      "options": [
+        "A. 物理地址 `04C60H`，映射到 Cache 行 3，Cache 未命中",
+        "B. 物理地址 `04C60H`，映射到 Cache 行 3，Cache 命中",
+        "C. 物理地址 `04C60H`，映射到 Cache 行 6，Cache 未命中",
+        "D. 物理地址 `06C60H`，映射到 Cache 行 3，Cache 未命中"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "虚存 $16\\text{ MB} = 2^{24}\\text{ B}$、主存 $1\\text{ MB} = 2^{20}\\text{ B}$、页大小 $4\\text{ KB} = 2^{12}\\text{ B}$：虚拟地址 `001C60H` 高 12 位虚页号 `VPN = 001H`，低 12 位页内偏移 `VPO = C60H`。",
+        "查页表虚页 1 有效位为 1，得页框号 `PPN = 04H`，拼接不变的页内偏移得 20 位物理地址 `PA = 04C60H`。",
+        "切 20 位物理地址给 Cache（尺子②）：块大小 $32\\text{ B} \\Rightarrow \\text{Offset} = 5$ 位；8 行直接映射 $\\Rightarrow \\text{Index} = 3$ 位；$\\text{Tag} = 20 - 3 - 5 = 12$ 位。将 `04C60H` 低 8 位 `60H = 0110 0000B` 切分，行号为高 3 位 `011B = 3`，高 12 位标记为 `04CH`。",
+        "查 Cache 第 3 行：虽然有效位为 1，但其标记 `105H` $\\neq$ `04CH`，故 **Cache 未命中**。"
+      ],
+      "textbook_ref": "袁春风第3版 7.6.3 虚拟地址到物理地址及 Cache 访问",
+      "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "cross_408_2011_44b",
+      "source": "real_408",
+      "year": 2011,
+      "sub_point_id": "cross_01_dual_ruler",
+      "q_type": "single_choice",
+      "stem": "【2011·408 第44题改编】承接 24 位虚拟地址、20 位物理地址、$4\\text{ KB}$ 页大小的系统配置，现为其增配一个 **4 路组相联 TLB**，共可存放 8 个页表项（分 2 组）。当前 TLB 中所有有效表项（均为十六进制）如下：\n- 组 0：`有效=1, Tag=001H, 页框号=15H`；`有效=1, Tag=012H, 页框号=1FH`\n- 组 1：`有效=1, Tag=013H, 页框号=2DH`；`有效=1, Tag=008H, 页框号=7EH`\n\n此时 CPU 发出虚拟地址 `024BACH`，则 TLB 映射组号、查 TLB 结果及对应的物理地址分别是（ ）。",
+      "options": [
+        "A. 映射到组 1，TLB 未命中，无法由 TLB 确定物理地址",
+        "B. 映射到组 0，TLB 命中，物理地址为 `1FBACH`",
+        "C. 映射到组 0，TLB 未命中，因为虚页号 `024H` 不等于 `012H`",
+        "D. 映射到组 0，TLB 命中，物理地址为 `15BACH`"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "24 位虚拟地址中低 12 位为页内偏移 `VPO = BACH`，高 12 位为虚页号 `VPN = 024H = 0000 0010 0100B`。",
+        "TLB 共 8 项、4 路组相联 $\\Rightarrow$ 组数 $= 8/4 = 2 = 2^1 \\Rightarrow$ VPN 最低 1 位为 TLB 组号（`0B = 组 0`），高 11 位为 TLB 标记（`000 0010 010B = 012H`）。",
+        "查组 0 发现存在 `有效=1, Tag=012H` 表项，**TLB 命中**，取出页框号 `1FH` 并与 `VPO = BACH` 拼接得物理地址 `1FBACH`。C 选项错把完整虚页号 `024H` 当成了去掉组号后的 TLB 标记！"
+      ],
+      "textbook_ref": "袁春风第3版 7.6.3 组相联 TLB 地址切分",
+      "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "cross_408_2016_45",
+      "source": "real_408",
+      "year": 2016,
+      "sub_point_id": "cross_01_dual_ruler",
+      "q_type": "single_choice",
+      "stem": "【2016·408 第45题改编】某计算机采用页式虚拟存储管理，按字节编址，虚拟地址为 32 位，物理地址为 24 位，页面大小为 $8\\text{ KB}$；TLB 采用**全相联映射**；Cache 数据区大小为 $64\\text{ KB}$，采用 **2 路组相联**方式，主存块大小为 $64\\text{ B}$。则 TLB 标记字段的位数，以及将主存块号为 `4099`（十进制）的主存块装入 Cache 时对应的 **Cache 组号**和 **Cache 标记值（十进制）**分别是（ ）。",
+      "options": [
+        "A. TLB 标记 19 位；Cache 组号 3，Cache 标记 8",
+        "B. TLB 标记 11 位；Cache 组号 3，Cache 标记 8",
+        "C. TLB 标记 19 位；Cache 组号 3，Cache 标记 4",
+        "D. TLB 标记 19 位；Cache 组号 4，Cache 标记 8"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "页面大小 $8\\text{ KB} = 2^{13}\\text{ B} \\Rightarrow \\text{VPO} = 13$ 位，虚页号 $\\text{VPN} = 32 - 13 = 19$ 位。因 TLB 为**全相联**（组号 0 位），TLB 标记字段即整个 19 位虚页号。",
+        "Cache 共 $64\\text{ KB} / 64\\text{ B} = 1024$ 行，2 路组相联分 $1024 / 2 = 512 = 2^9$ 组 $\\Rightarrow \\text{Cache Index} = 9$ 位，$\\text{Offset} = \\log_2 64 = 6$ 位，$\\text{Cache Tag} = 24 - 9 - 6 = 9$ 位。",
+        "主存块号 `4099` 即物理地址去掉低 6 位 Offset 后的高 18 位（Tag 9 位 + Index 9 位）：$4099 = 8 \\times 512 + 3 \\Rightarrow$ 组号 $= 4099 \\bmod 512 = 3$，Cache 标记 $= \\lfloor 4099 / 512 \\rfloor = 8$（9 位二进制 `000001000B`）。"
+      ],
+      "textbook_ref": "袁春风第3版 7.6.3 TLB 与 Cache 联合位宽划分",
+      "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "cross_408_2025_43a",
+      "source": "real_408",
+      "year": 2025,
+      "sub_point_id": "cross_01_dual_ruler",
+      "q_type": "single_choice",
+      "stem": "【2025·408 第43题改编】某 32 位计算机按字节编址，采用页式虚拟存储管理，页面大小为 $4\\text{ KB}$；数据 Cache 数据区大小为 $32\\text{ KB}$，采用 **8 路组相联**映射，主存块大小为 $64\\text{ B}$。记 32 位虚拟地址为 $\\text{VA}_{31}\\sim\\text{VA}_0$，若数组 `int d[2048]`（每个 `int` 占 $4\\text{ B}$）的起始虚拟地址为 `0180 0020H`，则虚拟地址中可直接作为 Cache 组索引的位段（无需等待 TLB 翻译），以及 `d[100]` 映射到的数据 Cache 组号分别是（ ）。",
+      "options": [
+        "A. $\\text{VA}_{11}\\sim\\text{VA}_6$，组号为 4",
+        "B. $\\text{VA}_{12}\\sim\\text{VA}_6$，组号为 6",
+        "C. $\\text{VA}_{11}\\sim\\text{VA}_6$，组号为 6",
+        "D. $\\text{VA}_{10}\\sim\\text{VA}_5$，组号为 12"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "块大小 $64\\text{ B} = 2^6\\text{ B} \\Rightarrow$ 块内地址占低 6 位（$\\text{VA}_5\\sim\\text{VA}_0$）；Cache 组数 $= 32\\text{ KB} / (64\\text{ B} \\times 8) = 64 = 2^6 \\Rightarrow$ 组号占 6 位（$\\text{VA}_{11}\\sim\\text{VA}_6$）。",
+        "因页面大小 $4\\text{ KB} = 2^{12}\\text{ B}$，页内偏移占低 12 位（$\\text{VA}_{11}\\sim\\text{VA}_0$），虚实地址低 12 位完全一致！故 $\\text{VA}_{11}\\sim\\text{VA}_6$ 恰好落在页内偏移范围内，可在查 TLB 同时直接并行索引 Cache（VIPT 条件满足）。",
+        "`d[100]` 的虚拟地址 $= \\text{0180 0020H} + 100 \\times 4 = \\text{0180 0020H} + \\text{190H} = \\text{0180 01B0H}$。取低 12 位 `1B0H = 0001 1011 0000B`，其高 6 位（bit 11..6）为 `000110B` = **6**（`06H`）。"
+      ],
+      "textbook_ref": "袁春风第3版 7.6.3 虚实地址页内偏移不变性与 VIPT 并行索引",
+      "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "cross_01_vm_tlb_cache_tb01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cross_01_dual_ruler",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.6 VIPT 并行加速边界】某 32 位按字节编址处理器，页面大小为 $4\\text{ KB}$，主存块大小为 $64\\text{ B}$，原配 $16\\text{ KB}$、4 路组相联 L1 Cache，满足“用虚拟地址低位直接并行索引 Cache 与查 TLB（无别名 VIPT）”的条件。若架构升级时将 L1 Cache 数据区扩容至 **$64\\text{ KB}$**（保持页面大小 $4\\text{ KB}$ 与块大小 $64\\text{ B}$ 不变），为继续保证无别名地直接用页内偏移并行索引 Cache，该 L1 Cache 的相联度（路数）**至少**应提高到（ ）。",
+      "options": [
+        "A. 4 路",
+        "B. 8 路",
+        "C. 16 路",
+        "D. 32 路"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "无别名 VIPT 并行查 TLB 与 Cache 的充要位宽条件是：$\\text{Cache Index 位数} + \\text{Cache Offset 位数} \\le \\text{页内偏移 VPO 位数}$。",
+        "等价于单路容量不超页大小：$\\text{Cache 总数据区容量} / \\text{路数 } E \\le \\text{页面大小}$。代入得 $64\\text{ KB} / E \\le 4\\text{ KB} \\implies E \\ge 16$ 路！",
+        "验算：16 路时组数 $= 64\\text{ KB} / (64\\text{ B} \\times 16) = 64 = 2^6$，Index(6) + Offset(6) = 12 位 = VPO(12)；若仍用 8 路则需 7 位 Index，最高 1 位落入 VPN 导致必须等待地址翻译或额外解决同义别名问题。"
+      ],
+      "textbook_ref": "袁春风第3版 7.6.3 TLB 与 Cache 并行访问机理",
+      "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "cross_408_2018_45b",
+      "source": "real_408",
+      "year": 2018,
+      "sub_point_id": "cross_01_8_combos",
+      "q_type": "single_choice",
+      "stem": "【2018·408 第45题改编】在二级页式虚拟存储管理系统中，页目录基址寄存器（PDBR，如 IA-32 的 CR3）用于保存当前进程的页目录起始地址。关于 PDBR 所存地址的性质以及切换时其内容的变化，下列叙述**正确**的是（ ）。",
+      "options": [
+        "A. PDBR 存放虚拟地址；进程切换和同一进程的线程切换时内容均不变",
+        "B. PDBR 存放物理地址；进程切换时内容变化，同一进程的线程切换时内容不变",
+        "C. PDBR 存放物理地址；进程切换和同一进程的线程切换时内容均会变化",
+        "D. PDBR 存放虚拟地址；进程切换时内容变化，同一进程的线程切换时内容不变"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "PDBR 是硬件 MMU 遍历页表的起点，若其存虚拟地址将陷入“翻译页表地址仍需查页表”的死循环，因此 PDBR 必须保存**主存物理地址**。",
+        "不同进程拥有各自独立的虚拟地址空间和页目录表，故**进程切换时必须更新 PDBR**（并同步冲刷无 ASID 的 TLB）。",
+        "同一进程内的多个线程**共享该进程的虚拟地址空间和同一份页目录/页表**，因此同进程内线程切换时 **PDBR 内容不变**，这也是线程切换开销远低于进程切换的硬件根因之一。"
+      ],
+      "textbook_ref": "袁春风第3版 7.6.3 / 汤小丹第4版 5.2",
+      "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "cross_408_2025_23",
+      "source": "real_408",
+      "year": 2025,
+      "sub_point_id": "cross_01_8_combos",
+      "q_type": "single_choice",
+      "stem": "【2025·408 第23题】在虚拟页式存储管理系统中，当发生不同用户进程之间的上下文切换时，下列寄存器中**不需要**更新的是（ ）。",
+      "options": [
+        "A. 通用寄存器",
+        "B. 页表基址寄存器",
+        "C. 程序计数器（PC）",
+        "D. 内核中断向量表基址寄存器"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "进程上下文包含进程私有的处理器现场（通用寄存器、PC、PSW 等）及虚存地址空间映射根指针（页表基址寄存器 PDBR/CR3），进程切换时 A、B、C 均必须保存旧值并加载新值。",
+        "所有用户进程共享同一个操作系统内核及同一张全局中断/异常向量表，因此**内核中断向量表基址寄存器**属于系统全局硬件状态，在用户进程切换时**不需要更新**。"
+      ],
+      "textbook_ref": "汤小丹第4版 5.2 / 袁春风第3版 7.6",
+      "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "cross_408_2009_46",
+      "source": "real_408",
+      "year": 2009,
+      "sub_point_id": "cross_01_8_combos",
+      "q_type": "single_choice",
+      "stem": "【2009·408 第46题改编】某请求分页系统页面大小为 $4\\text{ KB}$，主存访存时间 $100\\text{ ns}$，TLB 访问时间 $10\\text{ ns}$，缺页平均处理时间 $10^8\\text{ ns}$（已含更新页表与 TLB）。某进程驻留集固定为 2、采用 LRU 局部置换，初始 TLB 为空，页表内容为：`页 0 → 有效=1, 页框=101H`；`页 1 → 有效=0`；`页 2 → 有效=1, 页框=254H`。规定地址转换先查 TLB，缺失再查页表（忽略填 TLB 耗时），缺页处理后返回重执原指令并重查 TLB。依次访问虚址 `2362H`、`1565H`、`25A5H`，则 `1565H` 对应的物理地址以及访问 `25A5H` 所需的总时间分别是（ ）。",
+      "options": [
+        "A. `101565H`，`110 ns`",
+        "B. `101565H`，`210 ns`",
+        "C. `254565H`，`110 ns`",
+        "D. `254565H`，`210 ns`"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "页大小 $4\\text{ KB} = 2^{12}\\text{ B}$（低 3 位十六进制为页内偏移）。第 1 次访 `2362H`（页 2）：TLB 缺失查页表命中（页框 `254H`），将页 2 填入 TLB，此时驻留集 LRU 顺序变为“页 0 最久未用，页 2 最近刚用”。",
+        "第 2 次访 `1565H`（页 1）：TLB 与页表均缺失，触发缺页异常！因驻留集满（2 块），按 LRU 淘汰最久未用的**页 0**，页 1 接管其页框 `101H`，拼接偏移 `565H` 得物理地址 **`101565H`**（页 2 仍在主存和 TLB 中）。",
+        "第 3 次访 `25A5H`（页 2）：页 2 既未被换出且仍在 TLB 中，**TLB 命中**！总耗时 $= 10\\text{ ns (TLB)} + 100\\text{ ns (主存)} = 110\\text{ ns}$。"
+      ],
+      "textbook_ref": "汤小丹第4版 5.2 请求分页与快表地址变换",
+      "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "cross_408_2024_45",
+      "source": "real_408",
+      "year": 2024,
+      "sub_point_id": "cross_01_8_combos",
+      "q_type": "single_choice",
+      "stem": "【2024·408 第45题改编】某计算机采用虚拟页式存储管理，虚拟地址与物理地址均为 32 位，页面大小为 $4\\text{ MB}$（高 10 位为页号，低 22 位为页内偏移），每个页表项占 $4\\text{ B}$。进程 P 的页表起始虚拟地址为 `B8C0 0000H`，被装载到物理地址 `6540 0000H` 开始的连续空间。当进程 P 访问虚拟地址 `1234 5678H` 发生缺页，经 OS 缺页处理分配页框并更新页表后，MMU 转换得到的物理地址为 `BAB4 5678H`。此次更新的页表项其**物理地址**以及填入的**页框号**分别是（ ）。",
+      "options": [
+        "A. `6540 0120H`，`2EAH`",
+        "B. `6540 0048H`，`2EAH`",
+        "C. `6540 0120H`，`2E3H`",
+        "D. `B8C0 0120H`，`2EAH`"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "虚拟地址 `1234 5678H` 展开高 12 位为 `0001 0010 0011B`，取最高 10 位得虚页号 `VPN = 00 0100 1000B = 048H`（十进制 72）。",
+        "每页表项占 $4\\text{ B}$，故该页表项相对页表首址的偏移量 $= \\text{048H} \\times 4 = \\text{120H}$；其**物理地址** $= \\text{6540 0000H} + \\text{120H} = \\text{6540 0120H}$（选 B 是忘了乘以页表项大小 4B，选 D 给的是页表项的虚拟地址 `B8C0 0120H`）。",
+        "物理地址 `BAB4 5678H` 高 12 位为 `1011 1010 1011B`，取最高 10 位得更新后的页框号 `PPN = 10 1110 1010B = 2EAH`。"
+      ],
+      "textbook_ref": "汤小丹第4版 5.2 / 袁春风第3版 7.6.3 页表自映射与缺页更新",
+      "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "cross_01_vm_tlb_cache_tb02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cross_01_8_combos",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.6 + 汤小丹第4版·5.2】在配置**无 ASID 标记的 TLB**、请求分页虚存与**物理标记（PIPT）回写 Cache** 的单核计算机中，关于一次访存的 `(TLB, Page, Cache)` 命中组合、页面换出及进程切换时的硬件一致性操作，下列说法**正确**的是（ ）。",
+      "options": [
+        "A. `(TLB 未命中, Page 命中, Cache 命中)` 绝对不可能发生，因为 TLB 缺失意味着该页数据必不在 Cache 中",
+        "B. `(TLB 未命中, Page 未命中, Cache 命中)` 可以发生，只要该页被换出到磁盘后 Cache 尚未覆盖其旧块",
+        "C. OS 将某已修改物理页换出到磁盘前，必须先将该页在 Cache 中的脏块写回主存并作废对应 Cache 行，同时使 TLB 中对应表项无效",
+        "D. 进程切换更新页表基址寄存器后，不仅要清空无 ASID 的 TLB，还必须把 PIPT 物理标记 Cache 全部清空"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "A 错：`(TLB Miss, Page Hit, Cache Hit)` 是 8 种组合中头号反直觉**合法组合**——TLB 表项少可能将该页表项提前换出，但该页仍在主存且其部分数据块仍驻留在 Cache 中。",
+        "B 错、C 对：主存-外存层换出某物理页框前，OS 必须先同步处理该页在 Cache 中的脏块/作废对应行，并冲刷对应 TLB 项，因此只要 `Page 未命中`，TLB 与 Cache 均不可能命中！",
+        "D 错：进程切换后，无 ASID 的 TLB 缓存的是“虚页号 → 页框号”，不同进程相同虚页号映射到不同页框，故 TLB 必须清空；但 PIPT Cache 按**物理地址**标记，不同进程物理页框不冲突，因此 **PIPT Cache 无需清空**。"
+      ],
+      "textbook_ref": "袁春风第3版 7.6.3 / 汤小丹第4版 5.2",
+      "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "cross_01_vm_tlb_cache_tb03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cross_01_8_combos",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.6.3 虚页集合与页表项字段】在分页式虚拟存储器中，任一时刻进程的虚拟页被划分为三个不相交集合（未分配页、未缓存页、缓存页），且页表项常含装入位（Valid）、修改位（Dirty）、使用位、访问权限位和**禁止缓存位（Non-cacheable）**。下列叙述中**错误**的是（ ）。",
+      "options": [
+        "A. 访问“未分配页”（装入位为 0 且存放位置为空）时，将触发越界/段错误保护异常，而非从磁盘调页",
+        "B. 访问“未缓存页”（装入位为 0 且存放位置指向磁盘地址）时，将触发缺页异常（Fault），调页完成后返回重执当前指令",
+        "C. 页表项中的“禁止缓存位”常用于内存映射 I/O（MMIO）外设寄存器所在页面，防止 CPU 从 Cache 读到过期的设备状态",
+        "D. 主存-外存（虚拟存储）层次采用全相联映射与写直达（Write Through）策略，因此页表项中无需设置修改位"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "D 错：写磁盘比写主存慢约 5 个数量级，主存-外存（虚拟存储）层次**绝不采用写直达**，而是必须采用**回写（Write Back）**策略——页面在主存中被修改时仅置位页表项的**修改位（Dirty Bit）**，直到该页被置换换出时才决定是否写回磁盘。",
+        "A、B 正确：严格区分“未分配页（非法空洞→段错误）”与“未缓存页（合法但在磁盘→缺页 Fault，修复后重执原指令）”。",
+        "C 正确：对于映射到物理地址空间的 I/O 设备状态/数据寄存器，必须设置禁止缓存位绕过 Cache 直访接口寄存器，防止读到旧副本。"
+      ],
+      "textbook_ref": "袁春风第3版 7.6.3（图7.40 三类虚页与页表项6字段）",
+      "concept_section": "cross-01-vm-tlb-cache"
+    }
+  ]
+}

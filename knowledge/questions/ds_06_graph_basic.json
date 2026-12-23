@@ -1,0 +1,229 @@
+{
+  "schema_version": "1.0.0",
+  "chapter_id": "ds_06_graph_basic",
+  "title": "图存储结构与 BFS/DFS 遍历（408真题 + 严蔚敏原教材精选单选）",
+  "questions": [
+    {
+      "q_id": "408_2009_07",
+      "source": "real_408",
+      "year": 2009,
+      "sub_point_id": "ds_06_graph_storage",
+      "q_type": "single_choice",
+      "stem": "【2009·408 第7题】下列关于无向连通图特性的叙述中，**正确**的是（ ）。\nⅠ. 所有顶点的度之和为偶数\nⅡ. 边数大于顶点个数减 1\nⅢ. 至少有一个顶点的度为 1",
+      "options": [
+        "A. 只有Ⅰ",
+        "B. 只有Ⅱ",
+        "C. Ⅰ和Ⅱ",
+        "D. Ⅰ和Ⅲ"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "Ⅰ 正确（握手定理）：无向图中每条边恰好连接两个顶点，对所有顶点度数之和贡献 2，故 $\\sum_{i=1}^{n} \\text{TD}(v_i) = 2e$，必然为偶数。",
+        "Ⅱ 错误：无向连通图的边数**大于等于** $|V|-1$（例如树恰好有 $|V|-1$ 条边），而不是严格大于。",
+        "Ⅲ 错误：例如 $n \\ge 3$ 个顶点构成的简单无向环（或无向完全图 $K_n$）是连通图，但其中每个顶点的度均 $\\ge 2$，不存在度为 1 的顶点。"
+      ],
+      "textbook_ref": "ds_yan_ch06_1",
+      "concept_section": "ds-07-graph-storage-traversal"
+    },
+    {
+      "q_id": "408_2010_07",
+      "source": "real_408",
+      "year": 2010,
+      "sub_point_id": "ds_06_graph_storage",
+      "q_type": "single_choice",
+      "stem": "【2010·408 第7题】若无向图 $G=(V, E)$ 中含有 7 个顶点，要保证图 $G$ 在**任何情况**下都是连通的，则需要的边数最少是（ ）。",
+      "options": [
+        "A. 6",
+        "B. 15",
+        "C. 16",
+        "D. 21"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "区分“可以连通的最少边数”与“任何连法都必然连通的最少边数”：后者需先构造边数最多的**非连通**简单无向图——将 $n-1 = 6$ 个顶点连成完全图 $K_6$，外加 1 个孤立顶点。",
+        "$K_6$ 的边数为 $\\frac{6 \\times 5}{2} = 15$ 条，此时仍不连通；再增加 1 条边必然将孤立点接入 $K_6$，使整图在任意连法下必定连通，故最少需要 $15 + 1 = 16$ 条边。",
+        "陷阱排错：A（6）是 $n-1$，仅保证**存在**某种连法连通（生成树）；B（15）恰是仍可不连通的最大边数；D（21）是 $K_7$ 完全图边数。"
+      ],
+      "textbook_ref": "ds_yan_ch06_1",
+      "concept_section": "ds-07-graph-storage-traversal"
+    },
+    {
+      "q_id": "408_2022_04",
+      "source": "real_408",
+      "year": 2022,
+      "sub_point_id": "ds_06_graph_storage",
+      "q_type": "single_choice",
+      "stem": "【2022·408 第4题】对于简单无向图 $G=(V, E)$，下列叙述中**正确**的是（ ）。",
+      "options": [
+        "A. 若 $|E| = |V| + 1$，则 $G$ 一定连通",
+        "B. 若 $|V| < |E|$，则 $G$ 一定连通",
+        "C. 若 $|E| = |V| + 1$，则 $G$ 一定不连通",
+        "D. 若 $|E| < |V| - 1$，则 $G$ 一定不连通"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "$n = |V|$ 个顶点的无向连通图至少包含一棵生成树，即至少需要 $|V| - 1$ 条边；逆否命题成立：当 $|E| < |V| - 1$ 时，$G$ 至少有 2 个连通分量，**一定不连通**。",
+        "A、B 错：当 $|V|=5, |E|=6$ 时，4 个顶点连成 $K_4$（6 条边）加 1 个孤立点即可不连通。",
+        "C 错：$|V|=4, |E|=5$ 时显然可以连通（例如 $K_4$ 删去 1 条边）。"
+      ],
+      "textbook_ref": "ds_yan_ch06_1",
+      "concept_section": "ds-07-graph-storage-traversal"
+    },
+    {
+      "q_id": "ds_06_graph_basic_tb01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_06_graph_storage",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版·6.4.4 邻接多重表】某无向图含 4 个顶点 $v_0, v_1, v_2, v_3$，采用邻接多重表存储。顶点表及边结点的核心字段如下所示：\n\n**顶点表**：$v_0$: `firstedge = e0`；$v_1$: `firstedge = e0`；$v_2$: `firstedge = e1`；$v_3$: `firstedge = e3`。\n\n**边结点表** `(ivex, ilink, jvex, jlink)`：\n| 边结点 | `ivex` | `ilink` | `jvex` | `jlink` |\n| :---: | :---: | :---: | :---: | :---: |\n| `e0` | 0 | `e1` | 1 | `e2` |\n| `e1` | 0 | `NULL` | 2 | `e2` |\n| `e2` | 1 | `e3` | 2 | `e4` |\n| `e3` | 1 | `NULL` | 3 | `e4` |\n| `e4` | 2 | `NULL` | 3 | `NULL` |\n\n则该无向图中顶点 $v_1$ 与顶点 $v_3$ 的度分别是（ ）。",
+      "options": [
+        "A. 2 和 2",
+        "B. 3 和 2",
+        "C. 3 和 3",
+        "D. 4 和 2"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "邻接多重表读度铁律：从顶点 $v$ 的 `firstedge` 出发，在当前边结点中**若 `ivex == v` 则沿 `ilink` 推进，若 `jvex == v` 则沿 `jlink` 推进**，直到 `NULL` 为止。",
+        "追踪 $v_1$：`firstedge = e0`（`jvex=1` $\\to$ 走 `jlink=e2`）$\\to$ `e2`（`ivex=1` $\\to$ 走 `ilink=e3`）$\\to$ `e3`（`ivex=1` $\\to$ 走 `ilink=NULL`），共经过 3 条边（`e0, e2, e3`），故 $\\text{TD}(v_1) = 3$。",
+        "追踪 $v_3$：`firstedge = e3`（`jvex=3` $\\to$ 走 `jlink=e4`）$\\to$ `e4`（`jvex=3` $\\to$ 走 `jlink=NULL`），共经过 2 条边（`e3, e4`），故 $\\text{TD}(v_3) = 2$。若对 $v_1$ 在 `e0` 处误走 `ilink`，则会错误跳入不含 $v_1$ 的 `e1`。"
+      ],
+      "textbook_ref": "ds_yan_ch06_4",
+      "concept_section": "ds-07-graph-storage-traversal"
+    },
+    {
+      "q_id": "ds_06_graph_basic_tb02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_06_graph_storage",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版·6.4 四种图存储结构】设图 $G$ 有 $n$ 个顶点、$e$ 条边（或弧），下列关于图存储结构的叙述中，**错误**的是（ ）。",
+      "options": [
+        "A. 确定顶点编号顺序后，图 $G$ 的邻接矩阵表示是唯一的，而邻接表表示不唯一",
+        "B. 无向图 $G$ 采用邻接矩阵 $A$ 存储时，$A^2[i][j]$ 的值等于从顶点 $v_i$ 到 $v_j$ 长度为 2 的路径（途径）条数",
+        "C. 有向图 $G$ 采用邻接表存储时，求任意指定顶点 $v_i$ 的入度的时间复杂度为 $O(\\text{ID}(v_i))$",
+        "D. 十字链表专门用于存储有向图，邻接多重表专门用于存储无向图，两者的空间复杂度均为 $O(n+e)$"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "C 错误（408 高频坑）：普通有向图邻接表的每个单链表只保存从该顶点出发的**出边**，求顶点 $v_i$ 的出度只需扫其自身出边表耗时 $O(\\text{OD}(v_i))$，但求**入度**必须遍历全部 $n$ 个顶点的所有 $e$ 条出边结点，时间复杂度为 $O(n+e)$（若需高效求入度，应改用逆邻接表或十字链表）。",
+        "A 正确：邻接表边结点的链入次序任意，故不唯一；邻接矩阵元素位置由 $(i, j)$ 唯一锁定。",
+        "B 正确：按矩阵乘法 $A^2[i][j] = \\sum_{k=0}^{n-1} A[i][k]A[k][j]$，恰统计所有经由中间顶点 $v_k$ 的 2 步路径数。",
+        "D 正确：十字链表每条弧 1 个结点、邻接多重表每条无向边 1 个结点，空间均为 $O(n+e)$。"
+      ],
+      "textbook_ref": "ds_yan_ch06_4",
+      "concept_section": "ds-07-graph-storage-traversal"
+    },
+    {
+      "q_id": "408_2012_05",
+      "source": "real_408",
+      "year": 2012,
+      "sub_point_id": "ds_06_graph_bfs_dfs",
+      "q_type": "single_choice",
+      "stem": "【2012·408 第5题】对有 $n$ 个结点、$e$ 条边且使用邻接表存储的有向图进行广度优先遍历，其算法时间复杂度是（ ）。",
+      "options": [
+        "A. $O(n)$",
+        "B. $O(e)$",
+        "C. $O(n+e)$",
+        "D. $O(n \\times e)$"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "采用邻接表存储有向图时，BFS 过程中每个顶点最多访问并入队/出队一次（遍历顶点表耗时 $O(n)$）。",
+        "每次顶点出队时，顺序扫描其出边链表中的边结点，全图共有 $e$ 个出边结点，每条弧最多被检查一次（耗时 $O(e)$）。",
+        "总时间复杂度为 $O(n+e)$；若改用邻接矩阵存储，则检查每个顶点的所有邻接点需扫整行，总时间为 $O(n^2)$。"
+      ],
+      "textbook_ref": "ds_yan_ch06_5",
+      "concept_section": "ds-07-graph-storage-traversal"
+    },
+    {
+      "q_id": "408_2015_05",
+      "source": "real_408",
+      "year": 2015,
+      "sub_point_id": "ds_06_graph_bfs_dfs",
+      "q_type": "single_choice",
+      "stem": "【2015·408 第5题】设有向图 $G=(V, E)$，顶点集 $V=\\{V_0, V_1, V_2, V_3\\}$，边集 $E=\\{\\langle V_0, V_1\\rangle, \\langle V_0, V_2\\rangle, \\langle V_0, V_3\\rangle, \\langle V_1, V_3\\rangle\\}$。若从顶点 $V_0$ 开始对图进行深度优先遍历，则可能得到的不同遍历序列个数是（ ）。",
+      "options": [
+        "A. 2",
+        "B. 3",
+        "C. 4",
+        "D. 5"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "从 $V_0$ 出发，其 3 个出邻接点为 $V_1, V_2, V_3$，关键约束在于 $V_1$ 有一条出弧 $\\langle V_1, V_3\\rangle$。",
+        "分情况枚举邻接表次序：① 若先访 $V_1$，因 $V_3$ 尚未访问，DFS 必须深入 $V_3$ 后才能回溯到 $V_0$ 访 $V_2$，得唯一序列 `V0, V1, V3, V2`（1 种）；",
+        "② 若先访 $V_2$（无出边，回溯 $V_0$），接下来可先 $V_1$ 再 $V_3$ 或先 $V_3$ 再 $V_1$，得 `V0, V2, V1, V3`、`V0, V2, V3, V1`（2 种）；",
+        "③ 若先访 $V_3$（无出边，回溯 $V_0$），剩余 $V_1, V_2$ 任意次序，得 `V0, V3, V1, V2`、`V0, V3, V2, V1`（2 种）。合计 $1 + 2 + 2 = 5$ 种（仅 `V0, V1, V2, V3` 不可能）。"
+      ],
+      "textbook_ref": "ds_yan_ch06_5",
+      "concept_section": "ds-07-graph-storage-traversal"
+    },
+    {
+      "q_id": "408_2023_06",
+      "source": "real_408",
+      "year": 2023,
+      "sub_point_id": "ds_06_graph_bfs_dfs",
+      "q_type": "single_choice",
+      "stem": "【2023·408 第6题】对于边权值都为 1 的无向连通图，可用于求出某指定顶点到其他所有顶点的最短路径的算法是（ ）。\nⅠ. 普里姆（Prim）算法\nⅡ. 克鲁斯卡尔（Kruskal）算法\nⅢ. 广度优先遍历（BFS）算法",
+      "options": [
+        "A. 仅Ⅲ",
+        "B. 仅Ⅰ、Ⅱ",
+        "C. 仅Ⅰ、Ⅲ",
+        "D. Ⅰ、Ⅱ、Ⅲ"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "边权全为 1 等价于无权图，最短路径即边数（跳数）最少的路径。BFS 按距源点的层数（跳数）由近及远逐层扩张，首次访问每个顶点时的路径必然是单源最短路径，故 Ⅲ 正确。",
+        "Ⅰ、Ⅱ 错误：Prim 与 Kruskal 求解的是**最小生成树（MST）**。当所有边权均为 1 时，任意生成树的总权值均为 $n-1$（都是合法 MST），它们并不保证源点到各点的树上路径跳数最短（例如 4 顶点环路，生成树退化为长 3 的链，起点到邻接点的树上距离为 3 而非最短距离 1）。"
+      ],
+      "textbook_ref": "ds_yan_ch06_5",
+      "concept_section": "ds-07-graph-storage-traversal"
+    },
+    {
+      "q_id": "ds_06_graph_basic_tb03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_06_graph_bfs_dfs",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版·6.5.1 DFS 遍历序列】已知无向图 $G$ 含 5 个顶点 $\\{1, 2, 3, 4, 5\\}$，各顶点的邻接关系如下：\n- 顶点 1 邻接：2, 3, 5\n- 顶点 2 邻接：1, 3, 5\n- 顶点 3 邻接：1, 2, 4\n- 顶点 4 邻接：3, 5\n- 顶点 5 邻接：1, 2, 4\n\n若从顶点 1 出发对图 $G$ 进行深度优先搜索（DFS），下列序列中**不可能**是合法 DFS 序列的是（ ）。",
+      "options": [
+        "A. 1, 2, 3, 4, 5",
+        "B. 1, 3, 2, 5, 4",
+        "C. 1, 5, 4, 3, 2",
+        "D. 1, 2, 5, 3, 4"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "DFS 核心约束：“一条路走到黑”——只要当前顶点仍有未访问的邻接点，就**必须先深入该邻接点**，绝不能提前回溯去访问祖先的未访邻接点。",
+        "检验 D（`1, 2, 5, 3, 4`）：从 1 到 2 再到 5 后，顶点 5 的邻接点为 $\\{1, 2, 4\\}$，其中 1 和 2 已访问，但 **4 尚未访问**且 5 与 3 无边相连；因此 DFS 在 5 处必须立刻深入访问 4，绝不可能跳过 4 回溯到 2/1 去访问 3，故 D 非法。",
+        "A（`1→2→3→4→5`）、B（`1→3→2→5→4`）、C（`1→5→4→3→2`）均沿实际存在的边一路深入，均为合法 DFS 序列。"
+      ],
+      "textbook_ref": "ds_yan_ch06_5",
+      "concept_section": "ds-07-graph-storage-traversal"
+    },
+    {
+      "q_id": "ds_06_graph_basic_tb04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_06_graph_bfs_dfs",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版·6.5 & 习题 1(12)】下列关于图的深度优先搜索（DFS）与广度优先搜索（BFS）的叙述中，**错误**的是（ ）。",
+      "options": [
+        "A. 对同一连通无向图从同一顶点出发，BFS 生成树的高度小于或等于 DFS 生成树的高度",
+        "B. 当图的邻接矩阵存储确定后，从同一顶点出发执行标准 DFS（按顶点编号升序扫描）得到的生成树是唯一的",
+        "C. 对无向图执行完整遍历时，外层循环调用 `DFS()` 或 `BFS()` 的次数等于该图的连通分量个数",
+        "D. 对有向图执行完整遍历时，外层循环调用 `DFS()` 的次数等于该图的强连通分量个数"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "D 错误（408 高频驳斥点）：调用次数等于连通分量数**仅适用于无向图**！在有向图中，例如 $v_0 \\to v_1 \\to v_2$（无环），从 $v_0$ 出发只需调用 1 次 `DFS()` 即可访问全部 3 个顶点，但该图有 3 个强连通分量（每个顶点各成 1 个）。",
+        "A 正确：BFS 按距起点最短跳数逐层建树，每点在 BFS 树中的深度即其到根的最短路径长度，不可能大于任何其他生成树（含 DFS 生成树）的对应深度，故 BFS 树高 $\\le$ DFS 树高。",
+        "B 正确：邻接矩阵按行下标顺序唯一确定了邻接点访问次序，因此生成树唯一（而邻接表因链表次序不固定导致生成树不唯一）。",
+        "C 正确：无向图边双向对称，单次 `DFS(v)` 或 `BFS(v)` 恰扫完 $v$ 所在的整个极大连通子图。"
+      ],
+      "textbook_ref": "ds_yan_ch06_5",
+      "concept_section": "ds-07-graph-storage-traversal"
+    }
+  ]
+}

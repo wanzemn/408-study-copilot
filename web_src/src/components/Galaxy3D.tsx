@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  BookOpen,
   CheckCircle2,
   Compass,
-  Crosshair,
   Eye,
   Flame,
+  ListTree,
   Pause,
   Play,
   Plus,
@@ -12,6 +13,7 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  X,
 } from 'lucide-react';
 import type {
   ChapterItem,
@@ -311,6 +313,13 @@ export const Galaxy3D: React.FC<Galaxy3DProps> = ({
   const [autoOrbit, setAutoOrbit] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [showCatalog, setShowCatalog] = useState(false);
+  const [catalogSubject, setCatalogSubject] = useState<SubjectCode>('DS');
+
+  const totalQuestions = useMemo(
+    () => chapters.reduce((acc, c) => acc + (c.question_count || 0), 0),
+    [chapters]
+  );
 
   // 2D Obsidian camera (pan + cursor-centered zoom)
   const cam2DRef = useRef({
@@ -946,11 +955,11 @@ export const Galaxy3D: React.FC<Galaxy3DProps> = ({
               已配题库章节
             </button>
             <button
-              onClick={() => onOpenChapter('co_03_cache')}
+              onClick={() => setShowCatalog((v) => !v)}
               className="flex items-center gap-1.5 rounded-lg border border-[#7e4b8e] bg-[#7e4b8e] px-3 py-1 text-xs font-semibold text-white shadow-xs hover:bg-[#6d3e7c] transition"
             >
-              <Crosshair className="h-3.5 w-3.5" />
-              直达试验田：Cache (30题)
+              <ListTree className="h-3.5 w-3.5" />
+              全科目录（{chapters.length}章 · {totalQuestions}题）
             </button>
           </div>
         </div>
@@ -991,6 +1000,78 @@ export const Galaxy3D: React.FC<Galaxy3DProps> = ({
           )}
         </div>
       </div>
+
+      {/* Full 48-Chapter Quick Directory Overlay */}
+      {showCatalog && (
+        <div className="pointer-events-auto absolute left-4 top-28 z-30 flex max-h-[68vh] w-[min(92vw,430px)] flex-col overflow-hidden rounded-2xl border border-[#d6cfc5] bg-[#faf8f4]/98 shadow-xl backdrop-blur-md">
+          <div className="flex items-center justify-between border-b border-[#e5dfd6] px-3.5 py-2.5">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#2b2523]">
+              <BookOpen className="h-3.5 w-3.5 text-[#7e4b8e]" />
+              408 全科章节直达（{chapters.length} 章 · {totalQuestions} 题）
+            </div>
+            <button
+              onClick={() => setShowCatalog(false)}
+              className="rounded-md p-1 text-[#8d8379] hover:bg-[#ece6dd] hover:text-[#2b2523]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <div className="flex gap-1 border-b border-[#ece6dd] bg-[#f2ede5] px-2.5 py-1.5">
+            {subjects.map((s) => {
+              const cnt = chapters.filter((c) => c.subject === s.id).length;
+              return (
+                <button
+                  key={s.id}
+                  onClick={() => setCatalogSubject(s.id)}
+                  className={`flex-1 rounded-lg py-1 text-[11px] font-medium transition ${
+                    catalogSubject === s.id
+                      ? 'bg-[#faf8f4] text-[#2b2523] shadow-2xs border border-[#dad3c8]'
+                      : 'text-[#6f665e] hover:text-[#2b2523]'
+                  }`}
+                >
+                  {s.id === 'CROSS' ? '跨科' : s.id} ({cnt})
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex-1 space-y-1 overflow-y-auto p-2">
+            {chapters
+              .filter((c) => c.subject === catalogSubject)
+              .map((ch) => {
+                const redCnt = ch.sub_points.filter((sp) => sp.status === 'red').length;
+                const yelCnt = ch.sub_points.filter((sp) => sp.status === 'yellow').length;
+                const grnCnt = ch.sub_points.filter((sp) => sp.status === 'light_green' || sp.status === 'dark_green').length;
+                return (
+                  <button
+                    key={ch.id}
+                    onClick={() => {
+                      setShowCatalog(false);
+                      onOpenChapter(ch.id);
+                    }}
+                    className="flex w-full items-center justify-between gap-2 rounded-xl border border-transparent bg-[#f4f1ea]/70 px-3 py-2 text-left transition hover:border-[#d6bddf] hover:bg-[#f6f0f8]"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-semibold text-[#2b2523]">{ch.title}</div>
+                      <div className="mt-0.5 text-[10.5px] text-[#7a7067]">
+                        {ch.chapter} · {ch.sub_points.length} 考点
+                        {(redCnt > 0 || yelCnt > 0 || grnCnt > 0) && (
+                          <span className="ml-1.5">
+                            {redCnt > 0 && <span className="text-[#c8373b]">红{redCnt} </span>}
+                            {yelCnt > 0 && <span className="text-[#c27803]">黄{yelCnt} </span>}
+                            {grnCnt > 0 && <span className="text-[#2f8f63]">绿{grnCnt}</span>}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded-lg border border-[#ddd6cc] bg-[#faf8f4] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[#6d3b7d]">
+                      {ch.question_count} 题
+                    </span>
+                  </button>
+                );
+              })}
+          </div>
+        </div>
+      )}
 
       {/* Bottom-Left Legend + 2D/3D Toggle & Controls */}
       <div className="pointer-events-auto absolute bottom-4 left-4 flex flex-wrap items-center gap-2 rounded-xl border border-[#ddd6cc] bg-[#faf8f4]/95 px-3 py-2 text-[11px] text-[#5c534b] shadow-xs backdrop-blur-md">

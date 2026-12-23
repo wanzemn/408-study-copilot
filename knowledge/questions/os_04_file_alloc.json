@@ -1,0 +1,329 @@
+{
+  "schema_version": "1.0.0",
+  "chapter_id": "os_04_file_alloc",
+  "title": "外存混合索引分配、空闲空间、VFS 与挂载（408真题 + 汤小丹原教材精选单选）",
+  "questions": [
+    {
+      "q_id": "408_2009_28",
+      "source": "real_408",
+      "year": 2009,
+      "sub_point_id": "os_04_mixed_index",
+      "q_type": "single_choice",
+      "stem": "【2009·408 第28题】下列文件物理结构中，适合随机访问且易于文件扩展的是（ ）。",
+      "options": [
+        "A. 连续结构",
+        "B. 索引结构",
+        "C. 链式结构且磁盘块定长",
+        "D. 链式结构且磁盘块变长"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "**索引结构**通过索引表将文件逻辑块号直接映射到离散物理盘块号，既能通过查索引表实现高效**随机访问**，又因为物理盘块可离散分配而**易于文件动态扩展**且无外部碎片。",
+        "干扰项排除：连续结构（A）虽随机访问最快，但难以动态扩展且易产生外部碎片；隐式链式结构（C、D）虽易扩展，但随机访问第 $i$ 块必须顺链读盘 $i$ 次，随机性能极差。"
+      ],
+      "textbook_ref": "os_tang_ch08_1",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "408_2010_30",
+      "source": "real_408",
+      "year": 2010,
+      "sub_point_id": "os_04_mixed_index",
+      "q_type": "single_choice",
+      "stem": "【2010·408 第30题】设文件索引结点中有 7 个地址项，其中 4 个地址项是直接地址索引，2 个地址项是一级间接地址索引，1 个地址项是二级间接地址索引，每个地址项大小为 $4\\text{ B}$。若磁盘索引块和磁盘数据块大小均为 $256\\text{ B}$，则可表示的单个文件最大长度是（ ）。",
+      "options": [
+        "A. $33\\text{ KB}$",
+        "B. $519\\text{ KB}$",
+        "C. $1\\,057\\text{ KB}$",
+        "D. $16\\,513\\text{ KB}$"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "单个索引块可存放的地址项数（扇出度）$k = 256\\text{ B} / 4\\text{ B} = 64$。",
+        "各级别可寻址的数据块数：直接地址 $4$ 块；2 个一级间址 $2 \\times 64 = 128$ 块；1 个二级间址 $64 \\times 64 = 4\\,096$ 块；总块数 $= 4 + 128 + 4\\,096 = 4\\,228$ 块。",
+        "最大文件长度 $= 4\\,228 \\times 256\\text{ B} = 1\\,082\\,368\\text{ B} = 1\\,057\\text{ KB}$（巧算：$4\\,228 / 4 = 1\\,057\\text{ KB}$）。"
+      ],
+      "textbook_ref": "os_tang_ch08_1_4",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "408_2015_29",
+      "source": "real_408",
+      "year": 2015,
+      "sub_point_id": "os_04_mixed_index",
+      "q_type": "single_choice",
+      "stem": "【2015·408 第29题】在文件的索引结点中存放直接索引指针 10 个，一级和二级索引指针各 1 个。磁盘块大小为 $1\\text{ KB}$，每个索引指针占 $4\\text{ B}$。若某文件的索引结点**已在内存中**，则把该文件偏移量（按字节编址）为 $1\\,234$ 和 $307\\,400$ 处所在的磁盘块读入内存，需访问的磁盘块个数分别是（ ）。",
+      "options": [
+        "A. 1, 2",
+        "B. 1, 3",
+        "C. 2, 3",
+        "D. 2, 4"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "单索引块指针数 $k = 1\\,024 / 4 = 256$。逻辑块号范围：直接索引 `0 ~ 9`（共 10 块）；一级间址 `10 ~ 265`（共 256 块）；二级间址 `266 ~ 65801`。",
+        "偏移量 $1\\,234$：逻辑块号 $= \\lfloor 1\\,234 / 1\\,024 \\rfloor = 1$，落在直接索引区（`0 ~ 9`）。因索引结点已在内存，直接读取数据块即可，共访盘 **1 次**。",
+        "偏移量 $307\\,400$：逻辑块号 $= \\lfloor 307\\,400 / 1\\,024 \\rfloor = 300$，因 $300 \\ge 266$ 落在二级间址区！需依次读二级索引块（1）→ 一级索引块（2）→ 目标数据块（3），共访盘 **3 次**。选 D 是忘了“索引结点已在内存”多加了 1 次读 inode！"
+      ],
+      "textbook_ref": "os_tang_ch08_1_4",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "os_04_file_alloc_tb01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_mixed_index",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·8.1.4 UNIX 混合索引容量与访盘次数】某 UNIX 文件系统的磁盘块大小为 $4\\text{ KB}$，物理块地址占 $4\\text{ B}$，每个文件索引结点（inode）包含 10 个直接地址项，一级、二级、三级间接地址项各 1 个。若某文件的索引结点**尚未读入内存**，现要读取该文件字节偏移量为 $5\\text{ MB}$（$1\\text{ MB} = 2^{20}\\text{ B}$）处的字节，则该系统支持的单个文件最大长度以及完成本次读取需访问磁盘的次数分别是（ ）。",
+      "options": [
+        "A. $40\\text{ KB} + 4\\text{ MB} + 4\\text{ GB} + 4\\text{ TB}$，3 次",
+        "B. $40\\text{ KB} + 4\\text{ MB} + 4\\text{ GB} + 4\\text{ TB}$，4 次",
+        "C. $40\\text{ KB} + 4\\text{ MB} + 4\\text{ GB}$，3 次",
+        "D. $40\\text{ KB} + 4\\text{ MB} + 4\\text{ GB}$，4 次"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "单索引块地址项数 $k = 4\\,096 / 4 = 1\\,024 = 2^{10}$。最大文件容量 $= (10 + 2^{10} + 2^{20} + 2^{30}) \\times 4\\text{ KB} = 40\\text{ KB} + 4\\text{ MB} + 4\\text{ GB} + 4\\text{ TB}$。",
+        "偏移 $5\\text{ MB}$ 对应的逻辑块号 $= (5 \\times 2^{20}) / 2^{12} = 1\\,280$。直接区为 `0 ~ 9`，一级间址区为 `10 ~ 1033`（容量 $40\\text{ KB} + 4\\text{ MB} < 5\\text{ MB}$），故第 $1\\,280$ 块落在**二级间址区**！",
+        "审题铁律：题干明确**索引结点尚未读入内存**，因此需依次读：① 磁盘 inode → ② 二级索引块 → ③ 一级索引块 → ④ 目标数据块，共 **4 次**磁盘访问（若 inode 已在内存才是 3 次）。"
+      ],
+      "textbook_ref": "os_tang_ch08_1_4",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "os_04_file_alloc_tb02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_mixed_index",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·8.1.2 & 8.1.3 显式链接 FAT 精算】某磁盘文件系统采用显式链接分配方式（FAT），以簇为基本分配单位，簇大小为 $4\\text{ KB}$，FAT 中每个表项存放 16 位簇号（占 $2\\text{ B}$）。与隐式链接分配相比，下列关于该 FAT 系统的说法与计算结果**正确**的是（ ）。",
+      "options": [
+        "A. 该系统 FAT 最大长度为 $64\\text{ KB}$，支持的单个文件最大长度为 $128\\text{ MB}$",
+        "B. 该系统 FAT 最大长度为 $128\\text{ KB}$，支持的单个文件最大长度为 $256\\text{ MB}$",
+        "C. 显式链接查找第 100 个逻辑簇时仍需启动磁盘 100 次顺序读出链接指针",
+        "D. 隐式链接每个盘块无需占用空间存放下一块指针，而 FAT 会在每个数据簇末尾保留 2B 指针"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "16 位簇号最多可编号 $2^{16} = 64\\text{K}$ 个簇，每个 FAT 表项占 $2\\text{ B}$，故 FAT 最大长度 $= 2^{16} \\times 2\\text{ B} = 128\\text{ KB}$；单个文件最多占满全部 $2^{16}$ 个簇，最大文件长度 $= 2^{16} \\times 4\\text{ KB} = 256\\text{ MB}$（与 2016 年 408 第 47 题一致）。",
+        "C 错：FAT 常驻内存，查找第 100 个逻辑簇的物理簇号全程在**内存 FAT 表**中沿链遍历，定位后只需启动磁盘 **1 次**直接读取目标簇！",
+        "D 错：恰好说反了——是**隐式链接**在每个物理盘块中扣留指针字节（如 512B 扣 4B 剩 508B），而 FAT 把所有链接指针集中抽离到独立的 FAT 表中。"
+      ],
+      "textbook_ref": "os_tang_ch08_1_3",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "408_2014_27",
+      "source": "real_408",
+      "year": 2014,
+      "sub_point_id": "os_04_free_space",
+      "q_type": "single_choice",
+      "stem": "【2014·408 第27题】现有一个容量为 $10\\text{ GB}$ 的磁盘分区，磁盘空间以簇（Cluster）为单位进行分配，簇的大小为 $4\\text{ KB}$。若采用位图法管理该分区的空闲空间，即用 1 位（bit）标识 1 个簇是否被分配，则存放该位图所需簇的个数为（ ）。",
+      "options": [
+        "A. 80",
+        "B. 320",
+        "C. 80K",
+        "D. 320K"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "分区总簇数 $= 10\\text{ GB} / 4\\text{ KB} = (10 \\times 2^{30}) / 2^{12} = 10 \\times 2^{18} = 2.5 \\times 2^{20}\\text{ bit}$。",
+        "换算为字节：$2.5 \\times 2^{20}\\text{ bit} / 8 = 320 \\times 2^{10}\\text{ B} = 320\\text{ KB}$。",
+        "存放位图所需簇数 $= 320\\text{ KB} / 4\\text{ KB} = 80$ 个簇。选 B（320）是算到字节数 `320 KB` 就忘了再除以簇大小 `4 KB`！"
+      ],
+      "textbook_ref": "os_tang_ch08_2_3",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "408_2015_31",
+      "source": "real_408",
+      "year": 2015,
+      "sub_point_id": "os_04_free_space",
+      "q_type": "single_choice",
+      "stem": "【2015·408 第31题】文件系统用位图法表示磁盘空间的分配情况，位图存于磁盘的 32～127 号块中，每个盘块占 $1\\,024$ 个字节，盘块和块内字节均从 0 开始编号。假设要释放的盘块号为 $409\\,612$，则位图中要修改的位所在的**盘块号**和**块内字节序号**分别是（ ）。",
+      "options": [
+        "A. 81、1",
+        "B. 81、2",
+        "C. 82、1",
+        "D. 82、2"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "每个盘块可表示的位数 $= 1\\,024 \\times 8 = 8\\,192\\text{ bit}$。",
+        "0-based 编号下，第 $409\\,612$ 号盘块在位图中的相对块偏移 $= \\lfloor 409\\,612 / 8\\,192 \\rfloor = 50$（因为 $50 \\times 8\\,192 = 409\\,600$），加上位图起始盘块号 32，得绝对盘块号 $= 32 + 50 = 82$。",
+        "块内剩余位偏移 $= 409\\,612 \\bmod 8\\,192 = 12$（0-based 第 12 位：第 0 字节为 bit 0～7，第 1 字节为 bit 8～15），故块内字节序号 $= \\lfloor 12 / 8 \\rfloor = 1$！易错点：审清题干为 **0-based**，若误按 1-based 加 1 会错选 D（82、2）。"
+      ],
+      "textbook_ref": "os_tang_ch08_2_3",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "408_2019_26",
+      "source": "real_408",
+      "year": 2019,
+      "sub_point_id": "os_04_free_space",
+      "q_type": "single_choice",
+      "stem": "【2019·408 第26题】下列选项中，可用于文件系统管理空闲磁盘块的数据结构是（ ）。\nⅠ. 位图\nⅡ. 索引结点\nⅢ. 空闲磁盘块链\nⅣ. 文件分配表（FAT）",
+      "options": [
+        "A. 仅Ⅰ、Ⅱ",
+        "B. 仅Ⅰ、Ⅲ、Ⅳ",
+        "C. 仅Ⅰ、Ⅲ",
+        "D. 仅Ⅱ、Ⅲ、Ⅳ"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "位图（Ⅰ）和空闲磁盘块链/成组链接（Ⅲ）是专门用于记录和管理全局空闲盘块的经典数据结构；文件分配表 FAT（Ⅳ）表项覆盖整个分区所有簇，可用特定值（如 `0`）标识空闲簇，因此兼具空闲空间管理功能。",
+        "高频陷阱：索引结点（Ⅱ，inode）仅记录**已分配给某个具体文件**的元数据与盘块地址，**不能**用于管理全盘空闲块！"
+      ],
+      "textbook_ref": "os_tang_ch08_2",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "408_2025_31",
+      "source": "real_408",
+      "year": 2025,
+      "sub_point_id": "os_04_free_space",
+      "q_type": "single_choice",
+      "stem": "【2025·408 第31题】在文件系统中，下列数据结构中可用于记录外存空间使用情况的是（ ）。",
+      "options": [
+        "A. 目录",
+        "B. 系统打开文件表",
+        "C. 文件分配表（FAT）",
+        "D. 进程控制块"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "文件分配表（FAT）以分区所有物理盘块/簇号为数组下标，不仅串联每个文件占用的盘块链，还通过特殊标记（如 `0` 表示空闲、`EOF` 表示文件尾、坏块标记等）完整记录整个外存分区的使用与空闲状态（选 C）。",
+        "干扰项排除：目录用于按名存取映射；系统打开文件表和进程控制块（PCB）均为内存中的运行时控制表，不负责管理全局外存盘块分配状态。"
+      ],
+      "textbook_ref": "os_tang_ch08_1_3",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "os_04_file_alloc_tb03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_free_space",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·8.2.4 成组链接法】某 UNIX 文件系统采用成组链接法管理空闲盘块，规定每组最多包含 100 个盘块，内存超级块中设有空闲盘块号栈 `S.free[0..99]` 及计数器 `N`。下列关于成组链接法组织与分配/回收过程的叙述中，**错误**的是（ ）。",
+      "options": [
+        "A. 最后一组实际仅含 99 个可用空闲盘块，因为其 `S.free[0] = 0` 用来存放空闲链结束标志",
+        "B. 分配盘块时，若当前栈中只剩最后一个盘块号 `S.free[0]`（非 0），必须先将该盘块内容读入内存超级块栈，再把该盘块分配给用户",
+        "C. 回收盘块时，若内存空闲盘块号栈已满（`N == 100`），应先把当前栈中的 100 个块号及计数写入新回收的盘块，再令该盘块成为新栈底且置 `N = 1`",
+        "D. 当发生连续回收并触发栈满写盘操作后，内存超级块栈中的空闲盘块计数 `N` 会直接清零为 0"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "汤小丹第 4 版 8.2.4（图 8-11）精准机制：栈满（`N == 100`）回收新盘块 $B$ 时，将原栈中 100 个块号与计数写入盘块 $B$ 作为下一组链节，然后把盘块 $B$ 自身压入栈底 `S.free[0] = B` 并置 **`N = 1`**（不是 `N = 0`！因为 $B$ 也是空闲块，未来会被分配出去），故 D 错误。",
+        "A、B、C 均完全准确：最末一组用 `0` 占掉 1 个槽位作结束符故仅 99 块；分配栈底块时必须先读出其保存的下一组链接信息再把该块交出去，否则将丢失后续所有空闲块链。"
+      ],
+      "textbook_ref": "os_tang_ch08_2_4",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "408_2025_28",
+      "source": "real_408",
+      "year": 2025,
+      "sub_point_id": "os_04_vfs_mount",
+      "q_type": "single_choice",
+      "stem": "【2025·408 第28题】下列关于虚拟文件系统（VFS）的叙述中，**正确**的是（ ）。",
+      "options": [
+        "A. 虚拟文件系统是运行在虚拟内存中的文件系统",
+        "B. VFS 可以加快具体文件系统的磁盘访问速度",
+        "C. VFS 定义了可访问不同文件系统的统一接口",
+        "D. VFS 只能访问本地文件系统，不能访问网络文件系统"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "VFS（Virtual File System）是操作系统内核中的软件抽象层，核心使命是向上层应用程序提供统一的标准文件操作接口（如 `open/read/write/close`），向下屏蔽 ext4、FAT32、NTFS、NFS 等各类异构文件系统的实现差异（C 正确）。",
+        "A 错：VFS 是内核抽象接口层，并非运行在虚拟内存上的文件系统；B 错：引入 VFS 抽象层本身会增加一层函数指针间接调用，并非为了提速；D 错：VFS 同时支持本地磁盘文件系统、网络文件系统（NFS/SMB）和伪文件系统（如 `/proc`）。"
+      ],
+      "textbook_ref": "os_syllabus_2022_vfs",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "os_04_file_alloc_tb04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_vfs_mount",
+      "q_type": "single_choice",
+      "stem": "【408新考纲核心·VFS 四大内存对象】在 Linux 虚拟文件系统（VFS）的四大核心数据结构——超级块对象（`super_block`）、索引结点对象（`inode`）、目录项对象（`dentry`）与文件对象（`file`）中，下列叙述**错误**的是（ ）。",
+      "options": [
+        "A. `super_block` 代表一个已挂载的具体文件系统，记录块大小、文件系统类型及根目录指针",
+        "B. `inode` 对象代表一个具体文件，存放文件权限、长度与数据块定位信息，但不存放文件名",
+        "C. `dentry` 对象仅存在于内存高速缓存（dcache）中以加速路径解析，磁盘上没有直接对应的持久化结构",
+        "D. `file` 对象与磁盘文件一一对应，所有打开同一文件的不同进程共享同一个 `file` 对象与读写偏移指针"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "核心辨析：在 VFS 中与磁盘具体文件一一对应的是 **`inode` 对象**，而 **`file` 对象**代表进程一次 `open()` 产生的“已打开文件实例”，其中保存着该次打开的**当前读写偏移指针 `f_pos`** 和打开模式！两个独立进程分别 `open()` 同一文件会创建**两个独立的 `file` 对象**（各自独立移动偏移指针），但它们指向**同一个共享的 `inode` 对象**，故 D 错误。",
+        "A、B、C 均准确对应 2022+ 408 考纲标准 VFS 四大对象职责，尤其要牢记 **`dentry` 仅存于内存、磁盘无对应结构** 且 **`inode` 不存文件名**。"
+      ],
+      "textbook_ref": "os_syllabus_2022_vfs",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "os_04_file_alloc_tb05",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_vfs_mount",
+      "q_type": "single_choice",
+      "stem": "【408新考纲核心·文件系统挂载机理】某 Linux 系统的目录 `/mnt/data` 中原本存有文件 `old.txt`。现管理员将一块 U 盘上的 FAT32 文件系统挂载（`mount`）到挂载点 `/mnt/data` 上。下列说法中**正确**的是（ ）。",
+      "options": [
+        "A. 挂载操作会格式化原 `/mnt/data` 目录并永久删除其中的 `old.txt`",
+        "B. 挂载成功后，`/mnt/data` 原有的 `old.txt` 会被暂时隐藏，待卸载（`umount`）该 U 盘后自动恢复可见",
+        "C. 操作系统只能将新文件系统挂载到完全空白的目录，若目标目录非空则必然挂载失败",
+        "D. 挂载仅修改磁盘上的原根目录文件，无需在操作系统内核内存中登记安装表信息"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "文件系统挂载（Mount）是在操作系统**内核内存的安装表（Mount Table）**中登记 `(挂载点 dentry → 新文件系统根 super_block/root inode)` 的动态映射（D 错），并不破坏原磁盘目录数据。",
+        "挂载到非空目录在 Linux/UNIX 中是允许的（C 错），且**绝不会删除**挂载点原有的文件（A 错）；在挂载期间路径解析到 `/mnt/data` 会自动转向 U 盘根目录，导致 `old.txt` **暂时被遮蔽隐藏**，执行 `umount` 卸载后 `old.txt` 立即完好重现（B 正确）。"
+      ],
+      "textbook_ref": "os_syllabus_2022_vfs",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "os_04_file_alloc_tb06",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_vfs_mount",
+      "q_type": "single_choice",
+      "stem": "【408新考纲核心·分区挂载与跨文件系统链接】某主机磁盘划分了两个分区并分别格式化为 ext4 文件系统：根分区挂载在 `/`，数据分区挂载在 `/home`。现欲在 `/usr/share` 目录下为 `/home/alice/doc.pdf` 建立链接，下列判断与原因分析**正确**的是（ ）。",
+      "options": [
+        "A. 可以建立硬链接，因为两个分区都采用了相同的 ext4 文件系统",
+        "B. 不能建立硬链接，因为不同挂载分区的索引结点编号各自独立编号，无法跨文件系统直接指向",
+        "C. 既不能建立硬链接也不能建立软链接，因为链接操作不能跨越挂载点",
+        "D. 可以建立硬链接，且只要在系统安装表（Mount Table）中把两个分区的超级块合并即可"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "每个独立挂载的文件系统分区都拥有自己独立的超级块、空闲块管理区和**从头独立编号的 inode 表**（分区 1 的 `inode #100` 与分区 2 的 `inode #100` 是完全不同的两个文件）。",
+        "硬链接目录项仅记录“文件名 + 本分区 inode 号”，不携带设备/文件系统标识，因此**即使两个分区文件系统类型完全相同，硬链接也绝对不能跨越不同挂载分区**（A、D 错，B 对）。",
+        "软链接（符号链接）存放的是路径名字符串 `/home/alice/doc.pdf`，解析路径时可经由内核安装表自然跨越挂载点，因此软链接可以跨文件系统（C 错）。"
+      ],
+      "textbook_ref": "os_syllabus_2022_vfs",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "os_04_file_alloc_tb07",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_vfs_mount",
+      "q_type": "single_choice",
+      "stem": "【408新考纲核心·VFS 统一接口与异构适配】关于操作系统引入虚拟文件系统（VFS）后如何支持用户程序同时访问本地 ext4 分区、U 盘 FAT32 分区和远程 NFS 文件系统，下列描述中**正确**的是（ ）。",
+      "options": [
+        "A. 应用程序必须针对 ext4、FAT32 和 NFS 分别调用三套完全不同的系统调用函数名",
+        "B. 挂载不同类型的具体文件系统时，需在内存中将其元数据转换为统一的 VFS 抽象对象，并注册各自的底层操作函数指针表",
+        "C. VFS 会将 U 盘的 FAT32 分区自动在线转换为 ext4 磁盘格式后再进行读写",
+        "D. 为保证全局唯一性，整个操作系统内核内存中最多只能同时存在一个 VFS `super_block` 对象"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "VFS 采用类似面向对象多态的“统一抽象对象 + 虚函数操作表（如 `inode_operations`、`file_operations`）”设计：挂载异构文件系统时，在内核内存构造统一的 VFS `super_block`/`inode`/`dentry`/`file` 结构，并将具体驱动函数挂载到操作指针表中（B 正确）。",
+        "A 错：VFS 屏蔽了底层差异，应用程序对所有文件系统均使用完全统一的 `open/read/write/close` 系统调用；C 错：VFS 绝不改变底层磁盘的原有格式；D 错：**每一个已挂载的文件系统**都会在内核内存中对应一个独立的 `super_block` 对象。"
+      ],
+      "textbook_ref": "os_syllabus_2022_vfs",
+      "concept_section": "os-09-file-alloc-vfs"
+    }
+  ]
+}

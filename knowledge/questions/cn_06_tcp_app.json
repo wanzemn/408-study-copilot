@@ -1,0 +1,333 @@
+{
+  "schema_version": "1.0.0",
+  "chapter_id": "cn_06_tcp_app",
+  "title": "TCP 连接管理与 DNS/FTP/邮件/HTTP（408真题 + 谢希仁原教材精选单选）",
+  "questions": [
+    {
+      "q_id": "408_2011_39",
+      "source": "real_408",
+      "year": 2011,
+      "sub_point_id": "cn_06_tcp_handshake",
+      "q_type": "single_choice",
+      "stem": "【2011·408 第39题】主机甲向主机乙发送一个 `(SYN=1, seq=11220)` 的 TCP 段，期望与主机乙建立 TCP 连接，若主机乙接受该连接请求，则主机乙向主机甲发送的正确的 TCP 段可能是（ ）。",
+      "options": [
+        "A. (SYN=0, ACK=0, seq=11221, ack=11221)",
+        "B. (SYN=1, ACK=1, seq=11220, ack=11220)",
+        "C. (SYN=1, ACK=1, seq=11221, ack=11221)",
+        "D. (SYN=0, ACK=0, seq=11220, ack=11220)"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "TCP 三次握手第 2 步（服务器同意建链）：控制位必须同时置 `SYN = 1, ACK = 1`。",
+        "因第 1 步 `SYN = 1` 报文段虽不携带数据但**消耗 1 个序号**，故乙的确认号必须为 `ack = 11220 + 1 = 11221`（排除 B、D）。",
+        "乙自身的初始序号 `seq` 由乙的 TCP 进程独立随机选择，与甲的初始序号或确认号无固定大小约束（本题恰好取 `seq = 11221` 完全合法），故仅 C 正确。"
+      ],
+      "textbook_ref": "cn_xie_ch05_9_1",
+      "concept_section": "cn-09-tcp-conn-app"
+    },
+    {
+      "q_id": "408_2019_39",
+      "source": "real_408",
+      "year": 2019,
+      "sub_point_id": "cn_06_tcp_handshake",
+      "q_type": "single_choice",
+      "stem": "【2019·408 第39题】若主机甲主动发起一个与主机乙的 TCP 连接，甲、乙选择的初始序列号分别为 `2018` 和 `2046`，则第三次握手 TCP 段的确认序列号是（ ）。",
+      "options": [
+        "A. 2018",
+        "B. 2019",
+        "C. 2046",
+        "D. 2047"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "第 1 次握手（甲 $\\to$ 乙）：`SYN=1, seq=2018`；第 2 次握手（乙 $\\to$ 甲）：`SYN=1, ACK=1, seq=2046, ack=2019`（消耗乙的 1 个序号）。",
+        "第 3 次握手（甲 $\\to$ 乙）：甲对乙的 `SYN` 进行确认，须置 `ACK=1`，自己的序号为 `seq = 2019`，**确认序列号 `ack = 2046 + 1 = 2047`**。",
+        "审题防混：选 B（2019）是把甲自己的 `seq`（或第 2 次握手的 `ack`）当成了第 3 次握手的确认号！"
+      ],
+      "textbook_ref": "cn_xie_ch05_9_1",
+      "concept_section": "cn-09-tcp-conn-app"
+    },
+    {
+      "q_id": "408_2021_38",
+      "source": "real_408",
+      "year": 2021,
+      "sub_point_id": "cn_06_tcp_handshake",
+      "q_type": "single_choice",
+      "stem": "【2021·408 第38题】假定客户首先向服务器发送 FIN 段请求断开 TCP 连接，则当客户收到服务器发送的 FIN 段并向服务器发送 ACK 段后，客户的 TCP 连接状态转换为（ ）。",
+      "options": [
+        "A. CLOSE_WAIT",
+        "B. TIME_WAIT",
+        "C. FIN_WAIT_1",
+        "D. FIN_WAIT_2"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "主动关闭方（客户）四次挥手完整状态迁移：`ESTABLISHED` $\\xrightarrow{\\text{发 FIN}}$ `FIN_WAIT_1` $\\xrightarrow{\\text{收 ACK}}$ `FIN_WAIT_2` $\\xrightarrow{\\text{收 FIN，发 ACK}}$ **`TIME_WAIT`** $\\xrightarrow{\\text{等 } 2\\text{MSL}}$ `CLOSED`。",
+        "被动关闭方（服务器）状态迁移：`ESTABLISHED` $\\xrightarrow{\\text{收 FIN，发 ACK}}$ `CLOSE_WAIT`（半关闭）$\\xrightarrow{\\text{发 FIN}}$ `LAST_ACK` $\\xrightarrow{\\text{收 ACK}}$ `CLOSED`。选 A 是把被动关闭方的半关闭状态混为主动关闭方状态。"
+      ],
+      "textbook_ref": "cn_xie_ch05_9_2",
+      "concept_section": "cn-09-tcp-conn-app"
+    },
+    {
+      "q_id": "408_2022_37",
+      "source": "real_408",
+      "year": 2022,
+      "sub_point_id": "cn_06_tcp_handshake",
+      "q_type": "single_choice",
+      "stem": "【2022·408 第37题】客户 C 与服务器 S 之间已建立 TCP 连接，两者之间的往返时间 $\\text{RTT} = 50\\text{ ms}$，报文段最长寿命 $\\text{MSL} = 800\\text{ ms}$（忽略处理与传输时延）。数据传输结束后，客户 C 主动发送 FIN 段断开连接。从 C 发送 FIN 段的时刻算起，服务器 S 和客户 C 进入 `CLOSED` 状态所需的最短时间分别是（ ）。",
+      "options": [
+        "A. 50 ms，850 ms",
+        "B. 75 ms，850 ms",
+        "C. 50 ms，1650 ms",
+        "D. 75 ms，1650 ms"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "单向传播时延 $= \\text{RTT}/2 = 25\\text{ ms}$，等待时间 $2\\text{MSL} = 2 \\times 800 = 1600\\text{ ms}$。",
+        "最短时间即 S 已无剩余数据，收到 C 的 FIN 后立刻发回 ACK 与自身的 FIN：$t=0$ 时 C 发 FIN $\\to$ $t=25\\text{ ms}$ 时 S 收到并立发 ACK+FIN $\\to$ $t=50\\text{ ms}$ 时 C 收到后立发最后 ACK 并进入 `TIME_WAIT`。",
+        "$t = 50 + 25 = 75\\text{ ms}$ 时 S 收到最后 ACK 立刻进入 `CLOSED`；而 C 必须在 `TIME_WAIT` 死等 $2\\text{MSL} = 1600\\text{ ms}$，故 C 在 $t = 50 + 1600 = 1650\\text{ ms}$ 时进入 `CLOSED`（被动关闭方 S 总是比主动关闭方 C 更早释放连接！）。"
+      ],
+      "textbook_ref": "cn_xie_ch05_9_2",
+      "concept_section": "cn-09-tcp-conn-app"
+    },
+    {
+      "q_id": "cn_06_tcp_app_tb01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_06_tcp_handshake",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·5.9.1–5.9.2 序号消耗与 2MSL 机理】主机甲主动与主机乙建立 TCP 连接，三次握手均不携带应用数据，其中甲发出的 SYN 段序号为 `1000`。连接建立后，甲向乙无重传地发送了 $4000\\text{ B}$ 应用层数据并主动发送不带数据的 FIN 段断开连接。则甲发送的 FIN 段序号、乙回复的对 FIN 段的确认号，以及甲在 `TIME_WAIT` 等待 $2\\text{MSL}$ 的理由中，说法**完全正确**的是（ ）。",
+      "options": [
+        "A. FIN 序号为 5001，乙的确认号为 5002；等待 2MSL 可保证最后 ACK 可靠到达且让本连接旧报文从网络彻底消亡",
+        "B. FIN 序号为 5000，乙的确认号为 5001；等待 2MSL 仅用于等待服务器发送剩余的应用数据",
+        "C. FIN 序号为 5002，乙的确认号为 5003；因为三次握手的第 3 个纯 ACK 报文段也要消耗 1 个序号",
+        "D. FIN 序号为 5001，乙的确认号为 5001；因为不携带数据的 FIN 报文段不消耗序号"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "TCP 序号消耗三大铁律：① `SYN=1` 消耗 1 序号（`1000`）；② 第 3 次握手纯 `ACK=1`（不带数据）**不消耗序号**（排除 C），故应用层首字节序号为 `1001`，$4000\\text{ B}$ 数据占 `1001 ~ 5000`；③ 甲的 `FIN` 序号为 `5001`，且 `FIN=1` 即使不带数据也**必消耗 1 序号**（排除 D），故乙回复确认号为 `5002`。",
+        "谢希仁第 8 版 5.9.2 书p.250 指出 `TIME_WAIT` 必须等待 $2\\text{MSL}$ 的两大理由：① 保证主动方最后一个 ACK 能到达对端（若丢失，对端超时重传 FIN+ACK，主动方可在 $2\\text{MSL}$ 内收到并重发 ACK）；② 使本连接产生的所有旧报文从网络彻底消失，防止混入后续同四元组的新连接。"
+      ],
+      "textbook_ref": "cn_xie_ch05_9_2",
+      "concept_section": "cn-09-tcp-conn-app"
+    },
+    {
+      "q_id": "408_2009_40",
+      "source": "real_408",
+      "year": 2009,
+      "sub_point_id": "cn_06_dns_ftp_mail",
+      "q_type": "single_choice",
+      "stem": "【2009·408 第40题】FTP 客户和服务器间传递 FTP 命令时，使用的连接是（ ）。",
+      "options": [
+        "A. 建立在 TCP 之上的控制连接",
+        "B. 建立在 TCP 之上的数据连接",
+        "C. 建立在 UDP 之上的控制连接",
+        "D. 建立在 UDP 之上的数据连接"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "FTP 采用典型的**带外控制（Out-of-Band）双 TCP 连接**机制，运输层均使用可靠的 TCP 协议（排除 C、D）。",
+        "FTP **控制连接**（服务器熟知端口 **21**）用于在客户与服务器间传递登录认证、目录切换、上传/下载等控制命令，在整个会话期间保持**持久打开**。",
+        "FTP **数据连接**（主动模式下服务器熟知端口 **20**）专门用于传送文件实体或目录列表，是**非持久连接**（每传一个文件新建一条，传完立即关闭）。"
+      ],
+      "textbook_ref": "cn_xie_ch06_2",
+      "concept_section": "cn-09-tcp-conn-app"
+    },
+    {
+      "q_id": "408_2010_40",
+      "source": "real_408",
+      "year": 2010,
+      "sub_point_id": "cn_06_dns_ftp_mail",
+      "q_type": "single_choice",
+      "stem": "【2010·408 第40题】如果本地域名服务器无缓存，当采用递归方法解析另一网络某主机域名时，用户主机、本地域名服务器发送的域名请求消息数分别为（ ）。",
+      "options": [
+        "A. 一条、一条",
+        "B. 一条、多条",
+        "C. 多条、一条",
+        "D. 多条、多条"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "递归查询（Recursive Query）的特点是“层层代查、逐级回传”：用户主机仅向本地域名服务器发 **1 条**请求；因本地无缓存，本地域名服务器向根域名服务器也仅发 **1 条**递归查询请求。",
+        "随后由根域名服务器代为向顶级域名服务器、权限域名服务器逐级递归查询并将最终结果沿原路返回，本地域名服务器无需再向其他服务器发请求，故均为 1 条（若是“主机→本地递归、本地→根/顶级/权限迭代”，则对应 B 项“一条、多条”）。"
+      ],
+      "textbook_ref": "cn_xie_ch06_1",
+      "concept_section": "cn-09-tcp-conn-app"
+    },
+    {
+      "q_id": "408_2016_40",
+      "source": "real_408",
+      "year": 2016,
+      "sub_point_id": "cn_06_dns_ftp_mail",
+      "q_type": "single_choice",
+      "stem": "【2016·408 第40题】假设所有域名服务器均采用迭代查询方式进行域名解析。当某主机访问规范域名为 `www.abc.xyz.com` 的网站时，其本地域名服务器在完成该域名解析过程中，可能发出 DNS 查询的最少和最多次数分别是（ ）。",
+      "options": [
+        "A. 0，3",
+        "B. 1，3",
+        "C. 0，4",
+        "D. 1，4"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "最少次数陷阱：题目未说本地无缓存！当本地域名服务器的**高速缓存中已命中** `www.abc.xyz.com` 的 IP 记录时，直接应答主机，无需向外发任何 DNS 查询，故最少为 **0 次**（排除 B、D）。",
+        "最多次数追踪：当本地全无缓存且每一级子域均由独立权限服务器管理时，本地域名服务器需依次迭代询问：**① 根域名服务器** $\\to$ **② `.com` 顶级域名服务器** $\\to$ **③ `xyz.com` 权限域名服务器** $\\to$ **④ `abc.xyz.com` 权限域名服务器**，共 **4 次**（漏算 `abc.xyz.com` 二级子域层级会误选 A）。"
+      ],
+      "textbook_ref": "cn_xie_ch06_1",
+      "concept_section": "cn-09-tcp-conn-app"
+    },
+    {
+      "q_id": "408_2012_40",
+      "source": "real_408",
+      "year": 2012,
+      "sub_point_id": "cn_06_dns_ftp_mail",
+      "q_type": "single_choice",
+      "stem": "【2012·408 第40题】若用户 1 与用户 2 之间发送和接收电子邮件的完整传输链路为：`用户 1 ──(①)──> 用户 1 的邮件服务器 ──(②)──> 用户 2 的邮件服务器 ──(③)──> 用户 2`，则阶段 ①、②、③ 分别使用的应用层协议可以是（ ）。",
+      "options": [
+        "A. SMTP、SMTP、SMTP",
+        "B. POP3、SMTP、POP3",
+        "C. POP3、SMTP、SMTP",
+        "D. SMTP、SMTP、POP3"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "电子邮件体系严格区分“推（Push）”与“拉（Pull）”：发送阶段（① 发件人用户代理 $\\to$ 发件邮件服务器；② 发件邮件服务器 $\\to$ 收件邮件服务器）均采用 **SMTP**（TCP 端口 25，仅直接支持 7 位 ASCII 文本，多媒体/中文附件须经 **MIME** 编码）。",
+        "读取阶段（③ 收件人用户代理从收件邮件服务器拉取邮件）采用邮件读取协议 **POP3**（TCP 110）或 **IMAP**（TCP 143，支持服务端文件夹双向同步与按需只读首部），绝不能使用 SMTP。",
+        "延伸提醒：若收发件人使用浏览器（Webmail）读写邮件，则 ①、③ 阶段改用 **HTTP/HTTPS**，但两台邮件服务器之间的 ② 阶段仍使用 **SMTP**。"
+      ],
+      "textbook_ref": "cn_xie_ch06_5",
+      "concept_section": "cn-09-tcp-conn-app"
+    },
+    {
+      "q_id": "408_2025_39",
+      "source": "real_408",
+      "year": 2025,
+      "sub_point_id": "cn_06_dns_ftp_mail",
+      "q_type": "single_choice",
+      "stem": "【2025·408 第39题】下列关于邮件读取协议 POP3 的叙述中，**正确**的是（ ）。\nⅠ. 支持用户代理从邮件服务器读取邮件\nⅡ. 支持用户代理向邮件服务器发送邮件\nⅢ. 支持邮件服务器之间发送与接收邮件\nⅣ. 支持在一条 TCP 连接上收取多封邮件",
+      "options": [
+        "A. 仅Ⅰ、Ⅳ",
+        "B. 仅Ⅱ、Ⅲ",
+        "C. 仅Ⅰ、Ⅱ、Ⅲ",
+        "D. 仅Ⅰ、Ⅲ、Ⅳ"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "Ⅰ 正确、Ⅱ 和 Ⅲ 错误：POP3（邮局协议第 3 版，TCP 端口 110）仅是“拉（Pull）”式邮件读取协议，负责用户代理从自己的收件邮件服务器下载邮件；用户发信（Ⅱ）与邮件服务器间中继（Ⅲ）均由 SMTP（TCP 25）完成。",
+        "Ⅳ 正确：POP3 基于单条 TCP 连接完成认证（USER/PASS）、事务处理（LIST/RETR/DELE，可在同一次 TCP 会话内连续收取多封邮件）与更新退出（QUIT）三个阶段。"
+      ],
+      "textbook_ref": "cn_xie_ch06_5",
+      "concept_section": "cn-09-tcp-conn-app"
+    },
+    {
+      "q_id": "408_2014_40",
+      "source": "real_408",
+      "year": 2014,
+      "sub_point_id": "cn_06_http_rtt",
+      "q_type": "single_choice",
+      "stem": "【2014·408 第40题】使用浏览器访问某大学 Web 网站主页时，**不可能**使用到的协议是（ ）。",
+      "options": [
+        "A. PPP",
+        "B. ARP",
+        "C. UDP",
+        "D. SMTP"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "访问 Web 网站涉及完整跨层协议链：点对点拨号/广域接入链路层可能用到 **PPP**（A）；局域网内解析默认网关 MAC 地址要用到 **ARP**（B）；将大学域名解析为 IP 地址时 **DNS** 默认封装在 **UDP** 中（C）；获取网页本身用基于 TCP 的 HTTP/HTTPS。",
+        "**SMTP** 是专用于发送电子邮件的应用层协议，单纯浏览 Web 网页不可能使用到 SMTP，故选 D。"
+      ],
+      "textbook_ref": "cn_xie_ch06_4",
+      "concept_section": "cn-09-tcp-conn-app"
+    },
+    {
+      "q_id": "408_2015_40",
+      "source": "real_408",
+      "year": 2015,
+      "sub_point_id": "cn_06_http_rtt",
+      "q_type": "single_choice",
+      "stem": "【2015·408 第40题】某浏览器发出的 HTTP 请求报文如下：\n```http\nGET /index.html HTTP/1.1\nHost: www.test.edu.cn\nConnection: Close\nCookie: 123456\n```\n下列叙述中，**错误**的是（ ）。",
+      "options": [
+        "A. 该浏览器请求浏览 index.html",
+        "B. index.html 存放在 www.test.edu.cn 上",
+        "C. 该浏览器请求使用持续连接",
+        "D. 该浏览器曾经浏览过 www.test.edu.cn"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "超级经典首部覆盖陷阱：虽然 `HTTP/1.1` **默认**采用持续连接（`Connection: Keep-Alive`），但本题请求报文首部已显式指定 **`Connection: Close`**，明确要求服务器在发送完本次响应后关闭 TCP 连接（即请求使用**非持续连接**），故 C 错误！",
+        "A、B 正确：请求行 `GET /index.html` 与 `Host: www.test.edu.cn` 指明了请求的资源路径与目标主机。",
+        "D 正确：HTTP 本身无状态，客户端请求中已携带 `Cookie: 123456`，说明此前曾访问过该站点并由服务器通过 `Set-Cookie` 签发过该识别码。"
+      ],
+      "textbook_ref": "cn_xie_ch06_4_3",
+      "concept_section": "cn-09-tcp-conn-app"
+    },
+    {
+      "q_id": "408_2024_40",
+      "source": "real_408",
+      "year": 2024,
+      "sub_point_id": "cn_06_http_rtt",
+      "q_type": "single_choice",
+      "stem": "【2024·408 第40题】若浏览器不支持并行 TCP 连接，使用非持久的 HTTP/1.0 协议请求浏览 1 个 Web 页，该页中引用同一个网站上 7 个小图像文件，则从浏览器请求建立 TCP 连接开始，到接收完所有内容为止（忽略传输时延），所需要的往返时间 RTT 数至少是（ ）。",
+      "options": [
+        "A. 4",
+        "B. 9",
+        "C. 14",
+        "D. 16"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "非持久连接（HTTP/1.0）每获取 1 个对象都必须独立建立一条 TCP 连接：1 个 RTT 用于 TCP 三次握手的前两步（SYN + SYN-ACK），1 个 RTT 用于第 3 次握手捎带 HTTP GET 请求并收回响应报文，故每个对象耗费 $2\\text{ RTT}$。",
+        "页面共含 $1$ 个基本 HTML 文档 + $7$ 个引用小图像 = $8$ 个对象，且不支持并行 TCP 连接，故总计至少需要 $2 \\times (1 + 7) = 16\\text{ RTT}$。",
+        "干扰项对照：选 B（9 RTT）是错按 HTTP/1.1 持久非流水线（$1 + 1 + 7 = 9\\text{ RTT}$）计算；选 C（14 RTT）是漏算了基本 HTML 网页本身的 $2\\text{ RTT}$。"
+      ],
+      "textbook_ref": "cn_xie_ch06_4_3",
+      "concept_section": "cn-09-tcp-conn-app"
+    },
+    {
+      "q_id": "cn_06_tcp_app_tb02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_06_http_rtt",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·6.4.3 图6-9 HTTP 三种连接模式 RTT 对比】浏览器请求某网站上的 1 个基本 HTML 文档，该文档引用了同一服务器上的 5 个小图像（假设不支持并行 TCP 连接，忽略传输与处理时延，且已完成 DNS 解析）。从**发起 TCP 连接建立**开始到收完所有内容为止，采用 ① 非持久连接（HTTP/1.0）、② 持久非流水线连接（HTTP/1.1）、③ 持久流水线连接（HTTP/1.1）各自至少需要的 RTT 数分别是（ ）。",
+      "options": [
+        "A. 12，7，3",
+        "B. 12，6，2",
+        "C. 10，7，3",
+        "D. 12，7，4"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "先锁起点：题目明确从“发起 TCP 连接建立”开始，必须计入 TCP 建链的 $1\\text{ RTT}$（若题目改为“从发出 HTML 请求报文开始”[TCP 已建好]，则持久非流水线减 1 为 6 RTT、流水线减 1 为 2 RTT，对应干扰项 B）。",
+        "① 非持久连接：$1 + 5 = 6$ 个对象各需 $2\\text{ RTT}$，共 $2 \\times 6 = 12\\text{ RTT}$。",
+        "② 持久非流水线：$1\\text{ RTT}$(建 TCP) + $1\\text{ RTT}$(取 HTML) + $5\\text{ RTT}$(逐个串行取 5 图) = $7\\text{ RTT}$。",
+        "③ 持久流水线：$1\\text{ RTT}$(建 TCP) + $1\\text{ RTT}$(取 HTML) + $1\\text{ RTT}$(连续并发发出全部 5 个图像请求并连续收回) = $3\\text{ RTT}$。"
+      ],
+      "textbook_ref": "cn_xie_ch06_4_3",
+      "concept_section": "cn-09-tcp-conn-app"
+    },
+    {
+      "q_id": "cn_06_tcp_app_tb03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_06_http_rtt",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·6.4.3 & 5.8.2 HTTP/1.1 叠加 TCP 慢开始】浏览器通过单一 TCP 连接采用 **HTTP/1.1 持久非流水线**方式访问某 Web 服务器（已完成 DNS 解析），浏览器与服务器间 $\\text{RTT} = 10\\text{ ms}$，忽略传输与处理时延，接收窗口足够大。服务器初始拥塞窗口 $\\text{cwnd} = 1\\text{ MSS}$（初始门限 $\\text{ssthresh} = 16\\text{ MSS}$）。目标基本 HTML 页面大小为 $1\\text{ MSS}$，页面内引用了同服务器上 1 张大小为 $3\\text{ MSS}$ 的图像。则从发起 TCP 连接建立开始到浏览器完整收到 HTML 页面及该图像为止，至少需要的时间是（ ）。",
+      "options": [
+        "A. 30 ms",
+        "B. 40 ms",
+        "C. 50 ms",
+        "D. 60 ms"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "RTT 1（$0\\sim 10\\text{ ms}$）：完成 TCP 三次握手前两步（SYN + SYN-ACK）。",
+        "RTT 2（$10\\sim 20\\text{ ms}$）：客户端在第 3 次握手捎带发送 HTML 的 HTTP GET；服务器此时 `cwnd = 1 MSS`，恰好 1 轮发完 $1\\text{ MSS}$ 的 HTML 文档并被浏览器接收。",
+        "RTT 3（$20\\sim 30\\text{ ms}$）：浏览器向服务器回传对 HTML 段的 ACK 并发送图像的 HTTP GET；服务器收到 HTML 的 ACK 后按慢开始将 `cwnd` 增至 $2\\text{ MSS}$，立即发出图像的**前 $2\\text{ MSS}$**。",
+        "RTT 4（$30\\sim 40\\text{ ms}$）：浏览器确认前 $2\\text{ MSS}$ 后，服务器 `cwnd` 增至 $4\\text{ MSS}$ 并发出剩余的 **$1\\text{ MSS}$**，浏览器在第 $40\\text{ ms}$ 完整收齐全部内容。选 A（30 ms）是忽略了 $3\\text{ MSS}$ 图像受 TCP 慢开始窗口限制需要拆成 2 个 RTT 传送！"
+      ],
+      "textbook_ref": "cn_xie_ch06_4_3",
+      "concept_section": "cn-09-tcp-conn-app"
+    }
+  ]
+}

@@ -1,0 +1,223 @@
+{
+  "schema_version": "1.0.0",
+  "chapter_id": "co_05_multicore",
+  "title": "超标量、动态调度、多核与 SIMD（408真题 + 袁春风原教材精选单选）",
+  "questions": [
+    {
+      "q_id": "co_05_multicore_tb01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_05_superscalar",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·6.4 高级流水线对比】关于超流水线（Super-pipelining）、静态多发射（VLIW）与动态多发射（超标量 Superscalar）三种指令级并行（ILP）技术，下列叙述中**错误**的是（ ）。",
+      "options": [
+        "A. 超流水线通过将流水段切分得更细、增加级数来缩短时钟周期，其理想 CPI 可降至小于 1",
+        "B. 静态多发射（VLIW）主要由编译器静态分析相关性并打包成超长指令包，硬件结构相对简单",
+        "C. 动态多发射（超标量）由处理器硬件在运行时动态检测相关性并同时发射多条指令，可实现理想 $\\text{CPI} < 1$（$\\text{IPC} > 1$）",
+        "D. 多发射流水线要求处理器内部配备多个可并行工作的执行部件（如多个 ALU、浮点及访存单元）"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "头号易混辨析：超流水线本质上是**时间并行**，虽然流水段加深缩短了时钟周期、提高了主频，但每个时钟周期仍最多发射和流出 1 条指令，**理想 CPI 依然等于 1**（绝不会小于 1），故 A 错误！",
+        "只有**多发射技术（超标量或 VLIW，空间并行）**在一个时钟周期内同时发射多条指令，才能实现理想 $\\text{CPI} < 1$（即 $\\text{IPC} > 1$）。",
+        "B、C、D 均准确对应袁春风第 3 版 6.4 节原文对比。"
+      ],
+      "textbook_ref": "co_yuan_ch06_4",
+      "concept_section": "co-10-multicore-simd"
+    },
+    {
+      "q_id": "co_05_multicore_tb02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_05_superscalar",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·6.4.2 动态超标量乱序执行核心部件】现代动态调度超标量处理器广泛支持“乱序执行（Out-of-Order Execution）”，并在微架构中引入了**硬件寄存器重命名**与**重排序缓冲（ROB）**。关于二者的核心作用，下列说法**正确**的是（ ）。",
+      "options": [
+        "A. 寄存器重命名可以彻底消除 RAW、WAR 和 WAW 三种全部数据相关",
+        "B. 寄存器重命名用于消除 WAR 和 WAW 假相关（名相关），ROB 确保指令乱序执行后仍按程序原序提交以支持精确异常",
+        "C. 寄存器重命名用于支持精确异常回滚，ROB 用于消除 RAW 真数据相关",
+        "D. 引入 ROB 后指令不仅乱序执行，而且按完成先后乱序提交写回主存和体系结构寄存器"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "真相关 **RAW（写后读）**反映了程序真实的数据流依赖，硬件寄存器重命名**无法消除 RAW**，只能消除因复用有限逻辑寄存器编号造成的 **WAR（读后写）与 WAW（写后写）假相关**。",
+        "**重排序缓冲（ROB）**暂存乱序完成但尚未提交的指令结果，最终严格**按程序原序提交（In-Order Commit）**写回体系结构寄存器或主存，从而确保分支推测失败时一键撤销错误结果并实现精确异常，故 B 正确。"
+      ],
+      "textbook_ref": "co_yuan_ch06_4",
+      "concept_section": "co-10-multicore-simd"
+    },
+    {
+      "q_id": "co_05_multicore_tb03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_05_superscalar",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·6.4.1 2-发射流水线与循环展开】在一台静态 2-发射 MIPS 处理器（每拍最多同时发射 1 条 ALU/分支指令和 1 条 Load/Store 指令）上，某数组元素逐一加 1 的循环体共 5 条指令，未展开时每次迭代（处理 1 个元素）耗时 `4` 个时钟周期。编译器对该循环展开 `4` 次并采用软件寄存器重命名消除假相关后，合并得到 14 条指令，错峰编排仅耗时 `8` 个时钟周期（处理 4 个元素）。则展开前后该循环的 IPC 以及展开后的程序相对加速比分别是（ ）。",
+      "options": [
+        "A. 展开前 IPC = 1.25，展开后 IPC = 1.75，处理同等数组元素加速比为 2.0 倍",
+        "B. 展开前 IPC = 0.80，展开后 IPC = 0.57，处理同等数组元素加速比为 1.4 倍",
+        "C. 展开前 IPC = 1.25，展开后 IPC = 1.75，处理同等数组元素加速比为 1.4 倍",
+        "D. 展开前 IPC = 1.25，展开后 IPC = 2.00，处理同等数组元素加速比为 2.0 倍"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "$\\text{IPC} = \\text{执行指令数} / \\text{时钟周期数}$：展开前 $\\text{IPC} = 5 / 4 = 1.25$（$\\text{CPI} = 0.80$）；展开后 $\\text{IPC} = 14 / 8 = 1.75$（$\\text{CPI} = 8/14 \\approx 0.57$）。",
+        "计算真实执行加速比必须按**完成相同工作量（同等数组元素数）的总耗时**对比，绝不能直接拿两个 IPC 相除（因为循环展开同时削减了大量循环计数与分支指令数！）：处理 4 个元素展开前需 $4 \\times 4 = 16$ 拍，展开后仅需 $8$ 拍，故真实加速比 $= 16 / 8 = 2.0$ 倍！"
+      ],
+      "textbook_ref": "co_yuan_ch06_4",
+      "concept_section": "co-10-multicore-simd"
+    },
+    {
+      "q_id": "co_05_multicore_tb04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_05_superscalar",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·9.1 & 9.4 Flynn 分类与 SIMD 并行度】关于 Flynn 分类法与现代处理器的 SIMD（如 x86 SSE/AVX）向量扩展技术，下列叙述中**错误**的是（ ）。",
+      "options": [
+        "A. 阵列处理机、向量处理机与 x86 SSE/AVX 指令集均属于 SIMD（单指令流多数据流），主打数据级并行（DLP）",
+        "B. 执行一条 SIMD 指令时，多个执行单元共享同一个程序计数器 `PC` 所指向的指令流，同时对各自不同的数据执行相同操作",
+        "C. 128 位 SSE 寄存器单条指令可并行处理 4 个 32 位 `float` 或 16 个 8 位像素字节；256 位 AVX 寄存器可并行处理 8 个 `float` 或 4 个 `double`",
+        "D. 在 Flynn 分类中，多核处理器（CMP）与对称多处理器（SMP）属于 MISD（多指令流单数据流）架构"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "多核处理器（CMP）、SMP、NUMA 和集群中，每个核/节点都独立运行各自的指令流并处理各自的数据流，属于 **MIMD（多指令流多数据流）**；MISD 仅是理论分类，现实中不存在通用 MISD 计算机，故 D 错误。",
+        "A、B 准确描述了 SIMD 机理（袁春风 p.333–334：单 PC 控制多 ALU 同步加工多组数据，极适合多媒体像素与矩阵循环）。",
+        "C 数值精确：$128/32 = 4$、$128/8 = 16$、$256/32 = 8$、$256/64 = 4$。"
+      ],
+      "textbook_ref": "co_yuan_ch09_4",
+      "concept_section": "co-10-multicore-simd"
+    },
+    {
+      "q_id": "co_05_multicore_tb05",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_05_superscalar",
+      "q_type": "single_choice",
+      "stem": "【原教材精选·超标量 IPC 与 CPU 执行时间计算】某 4 发射动态超标量处理器的时钟主频为 `2.5 GHz`。运行某包含 $1.8 \\times 10^9$ 条指令的基准程序时，受数据相关与分支预测失败制约，该处理器发射槽的平均利用率为 `45%`（忽略 Cache 缺失停顿）。则该程序运行期间的实际 IPC 和 CPU 执行时间分别为（ ）。",
+      "options": [
+        "A. 1.80，0.40 s",
+        "B. 1.80，0.72 s",
+        "C. 4.00，0.18 s",
+        "D. 0.45，1.60 s"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "4 发射超标量的理想峰值 $\\text{IPC}_{\\max} = 4$，发射槽平均利用率为 $45\\%$，故实际平均 $\\text{IPC} = 4 \\times 45\\% = 1.80$（对应 $\\text{CPI} = 1/1.80 \\approx 0.556$）。",
+        "CPU 执行时间 $= \\frac{\\text{总指令数}}{\\text{IPC} \\times f_{\\text{clk}}} = \\frac{1.8 \\times 10^9}{1.80 \\times 2.5 \\times 10^9\\text{ Hz}} = \\frac{1}{2.5} = 0.40\\text{ s}$。",
+        "易错提醒：选 D 是把发射槽利用率 45% 直接错当成 IPC（忘了乘发射宽度 4）；选 C 是误按理想峰值 IPC=4 计算。"
+      ],
+      "textbook_ref": "co_yuan_ch06_4",
+      "concept_section": "co-10-multicore-simd"
+    },
+    {
+      "q_id": "408_2022_22",
+      "source": "real_408",
+      "year": 2022,
+      "sub_point_id": "co_05_smt_smp",
+      "q_type": "single_choice",
+      "stem": "【2022·408 第22题】下列关于并行处理系统与多核处理器的叙述中，**错误**的是（ ）。",
+      "options": [
+        "A. 多核处理器是 MIMD",
+        "B. 向量处理器是 SIMD",
+        "C. 硬件多线程只能用于多核处理器",
+        "D. 对称多处理器（SMP）共享单一物理地址空间"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "头号考纲核心驳斥：硬件多线程（如 Intel 超线程 SMT）的本质是在**同一个物理处理器核内部**复制多套程序计数器 `PC` 和通用寄存器组以保存多个线程现场，从而共享该核的 ALU 与发射槽——**单核处理器完全可以支持硬件多线程**，绝非多核专属，故 C 错误！",
+        "A、B 正确：多核处理器各核独立执行多条指令流处理多组数据（MIMD）；向量处理器一条向量指令并行处理多个数据分量（SIMD）。",
+        "D 正确：SMP（UMA 对称多处理器）中所有处理器通过互连网络平等访问同一全局编址的共享主存，共享单一物理地址空间。"
+      ],
+      "textbook_ref": "co_yuan_ch09_2",
+      "concept_section": "co-10-multicore-simd"
+    },
+    {
+      "q_id": "co_05_multicore_tb06",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_05_smt_smp",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·9.2.4 硬件多线程模式与资源共享边界】在支持双线程**同时多线程（SMT，即超线程）**的单个超标量处理器核内部，下列硬件资源中必须为每个硬件线程**独立配备（各自独占）**的是（ ），且 SMT 区别于细粒度/粗粒度多线程的核心特征是（ ）。",
+      "options": [
+        "A. 程序计数器 `PC` 与通用寄存器组；能在同一时钟周期把不同线程的指令同时发射到空闲发射槽",
+        "B. 算术逻辑单元 `ALU` 与 L1 Cache；仅在发生 L2 Cache 缺失等大开销阻塞时才切换线程",
+        "C. 程序计数器 `PC` 与 L1 指令 Cache；每个时钟周期严格轮流只发射单一线程的指令",
+        "D. 重排序缓冲 `ROB` 与浮点运算部件；必须依赖操作系统内核触发上下文切换才能切换硬件线程"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "硬件多线程的资源切分铁律（袁春风 p.324）：核内为每个硬件线程独立保存线程上下文（**`PC`、通用寄存器组、程序状态字**），但 **ALU、发射槽、ROB、L1 Cache、分支预测器**均为核内共享资源（这正是超线程≠真双核、高负载下易相互干扰的根因）。",
+        "三种硬件多线程模式区分：细粒度（每拍轮切单一线程）、粗粒度（遇大开销阻塞才切线程，需重填流水线）、**同时多线程 SMT**（**同一时钟周期内**在超标量核的不同发射槽中并发发射来自多个线程的指令，同时利用 ILP 与 TLP）。"
+      ],
+      "textbook_ref": "co_yuan_ch09_2",
+      "concept_section": "co-10-multicore-simd"
+    },
+    {
+      "q_id": "co_05_multicore_tb07",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_05_smt_smp",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·9.2.1–9.2.2 SMP、NUMA 与多计算机辨析】关于对称多处理器（UMA/SMP）、非一致内存访问多处理器（NUMA/CC-NUMA）以及多计算机集群（Cluster），下列叙述中**错误**的是（ ）。",
+      "options": [
+        "A. UMA/SMP 中每个处理器访问共享主存中任意单元的时间均一致，适合中小规模多核或共享总线系统",
+        "B. NUMA 中处理器访问本地节点内存快于远端节点内存，但其物理内存仍然统一编址为单一物理地址空间，可用 `load/store` 直接访存",
+        "C. 多计算机集群各节点拥有独立私有物理地址空间，节点间不能直接 `load/store` 互访内存，需通过消息传递（如 MPI）通信",
+        "D. 在包含数百个节点的大规模 CC-NUMA 系统中，通常采用共享总线全员广播的 MESI 监听协议来维护 Cache 一致性"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "共享总线监听协议（如 MESI）要求每次写失效/缺失都向全局总线广播，当核数超过 16～32 个时共享总线带宽就会彻底饱和，因此大规模 CC-NUMA 系统采用的是**基于目录（Directory-based）的一致性协议**（点对点定向发送失效消息，袁春风 p.321–322 图 9.4），故 D 错误！",
+        "B 是高频防坑点：NUMA 只是访存延迟不均匀，依然属于**共享单一物理地址空间**的多处理器系统，绝不能把它混同于多计算机集群。"
+      ],
+      "textbook_ref": "co_yuan_ch09_2",
+      "concept_section": "co-10-multicore-simd"
+    },
+    {
+      "q_id": "co_05_multicore_tb08",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_05_smt_smp",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·9.2.1 多核 Cache 一致性与 MESI 协议】在采用回写策略私有 L1 Cache 和 **MESI 监听写无效协议**的双核 SMP 系统中，初始核 0 独占读入某主存块 `A`（此时核 1 无副本），随后核 0 修改了 `A`，紧接着核 1 发起对 `A` 的读请求（`BusRd`）。关于上述三步中核 0 该 Cache 行的状态迁移与总线行为，说法**正确**的是（ ）。",
+      "options": [
+        "A. 状态依次为 `I → E → M → S`；其中 `E → M` 静默本地升级无需发总线事务，核 1 读时核 0 须刷回/转发最新数据给核 1 与主存",
+        "B. 状态依次为 `I → S → M → S`；每次写操作都必须向总线广播修改后的新数据更新核 1 的副本",
+        "C. 状态依次为 `I → E → M → I`；核 1 发起读请求会导致核 0 的副本立即失效",
+        "D. 状态依次为 `I → E → M → S`；其中 `E → M` 必须在总线上广播失效通知（`BusUpgr`）"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "逐步走查 MESI：① 核 0 首次读入且监听无人持有副本 → 装入为 **`E`（独占干净）**；② 核 0 本地写入 → 因为已知全局唯一，直接**静默升级 `E → M`（零总线流量！）**——这正是 MESI 比三态 MSI 多设 `E` 态的核心动机！",
+        "③ 核 1 发起读请求 `BusRd` → 核 0 监听命中 `M` 态（最新值仅在核 0），必须将脏数据刷回主存并转发给核 1，随后双方共同降级为 **`S`（共享干净）**，故选 A。",
+        "B 混淆了写无效与写更新；C 把读请求（`BusRd → S`）和写独占请求（`BusRdX → I`）搞混了。"
+      ],
+      "textbook_ref": "co_yuan_ch09_2",
+      "concept_section": "ext-co-04-mesi-coherence"
+    },
+    {
+      "q_id": "co_05_multicore_tb09",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_05_smt_smp",
+      "q_type": "single_choice",
+      "stem": "【原教材精选·多核 Cache 伪共享（False Sharing）精算】某双核 SMP 处理器采用 MESI 协议维护私有 L1 Cache 一致性，L1 Cache 行大小为 `64 B`。某程序定义全局数组 `int cnt[32]`（每个 `int` 占 `4 B`），其首地址按 64 字节边界对齐在 `0x00001000`。若线程 0 在核 0 上高频循环累加 `cnt[0]`，线程 1 在核 1 上高频循环累加 `cnt[k]`，为彻底消除两核之间的**伪共享（False Sharing）**缓存行乒乓失效，下标 `k` 至少应取（ ）。",
+      "options": [
+        "A. 1",
+        "B. 8",
+        "C. 16",
+        "D. 64"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "MESI 协议维护一致性的最小粒度是整个 **Cache 行（64 B）**，而不是单个 `int` 变量（4 B）！",
+        "数组首址 `0x00001000` 按 64 B 对齐，首个 Cache 行覆盖地址 `0x1000 ～ 0x103F`，恰好容纳 $64\\text{ B} / 4\\text{ B} = 16$ 个 `int` 元素，即 `cnt[0]` 到 `cnt[15]` 全部挤在同一个 Cache 行内。",
+        "只要 $k \\le 15$，核 0 写 `cnt[0]` 与核 1 写 `cnt[k]` 就会反复触发 `BusRdX / M→I` 互踢整行缓存（伪共享）；直到 $k = 16$（地址 `0x1040`）才落入下一个 Cache 行，彻底消除伪共享，故选 C。"
+      ],
+      "textbook_ref": "co_yuan_ch09_2",
+      "concept_section": "ext-co-04-mesi-coherence"
+    }
+  ]
+}

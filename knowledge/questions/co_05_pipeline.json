@@ -1,0 +1,330 @@
+{
+  "schema_version": "1.0.0",
+  "chapter_id": "co_05_pipeline",
+  "title": "五段指令流水线与三大冒险（408真题 + 袁春风原教材精选单选）",
+  "questions": [
+    {
+      "q_id": "408_2009_18",
+      "source": "real_408",
+      "year": 2009,
+      "sub_point_id": "co_05_pipe_basic",
+      "q_type": "single_choice",
+      "stem": "【2009·408 第18题】某计算机的指令流水线由四个功能段组成，指令流经各功能段的时间（忽略各功能段之间的缓存时间）分别为 `90 ns`、`80 ns`、`70 ns` 和 `60 ns`，则该计算机的 CPU 时钟周期至少是（ ）。",
+      "options": [
+        "A. 90 ns",
+        "B. 80 ns",
+        "C. 70 ns",
+        "D. 60 ns"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "同步流水线各段共用同一个系统时钟节拍，为了保证最慢功能段在一个时钟周期内稳定完成操作，时钟周期必须大于或等于**耗时最长的流水段时间**（木桶效应）。",
+        "忽略流水段锁存器延迟时，$T_{\\text{clk}} \\ge \\max(90, 80, 70, 60) = 90\\text{ ns}$。"
+      ],
+      "textbook_ref": "co_yuan_ch06_1",
+      "concept_section": "co-09-pipeline-hazards"
+    },
+    {
+      "q_id": "408_2011_18",
+      "source": "real_408",
+      "year": 2011,
+      "sub_point_id": "co_05_pipe_basic",
+      "q_type": "single_choice",
+      "stem": "【2011·408 第18题】下列给出的指令系统特点中，有利于实现指令流水线的是（ ）。\nⅠ. 指令格式规整且长度一致\nⅡ. 指令和数据按边界对齐存放\nⅢ. 只有 Load/Store 指令才能对操作数进行存储访问",
+      "options": [
+        "A. 仅Ⅰ、Ⅱ",
+        "B. 仅Ⅱ、Ⅲ",
+        "C. 仅Ⅰ、Ⅲ",
+        "D. Ⅰ、Ⅱ、Ⅲ"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "Ⅰ（定长规整指令格式）使取指与译码时间固定、字段位置统一，极大简化 IF/ID 段硬件。",
+        "Ⅱ（按边界对齐存放）确保每条指令和每个操作数只需 1 次访存即可读出，避免跨字边界引发多次访存打破流水节拍。",
+        "Ⅲ（Load/Store 架构）将访存操作严格收敛到 MEM 段，其余运算指令仅操作寄存器，使各指令流水段高度对称且无复杂寻址延迟，三项均为 RISC 利于流水线的核心特征。"
+      ],
+      "textbook_ref": "co_yuan_ch06_1",
+      "concept_section": "co-09-pipeline-hazards"
+    },
+    {
+      "q_id": "408_2018_20",
+      "source": "real_408",
+      "year": 2018,
+      "sub_point_id": "co_05_pipe_basic",
+      "q_type": "single_choice",
+      "stem": "【2018·408 第20题】若某计算机最复杂指令的执行需要完成 5 个子功能，分别由功能部件 A～E 实现，各功能部件所需时间分别为 `80 ps`、`50 ps`、`50 ps`、`70 ps` 和 `50 ps`，采用流水线方式执行指令，流水段寄存器延时为 `20 ps`，则 CPU 时钟周期至少为（ ）。",
+      "options": [
+        "A. 60 ps",
+        "B. 70 ps",
+        "C. 80 ps",
+        "D. 100 ps"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "流水线每个功能段末端都必须经由段间锁存器（流水段寄存器）锁存本段结果以隔绝相邻段信号，因此每个时钟周期不仅要覆盖最长功能段延迟，还必须加上**流水段寄存器延时**。",
+        "$T_{\\text{clk}} \\ge \\max(80, 50, 50, 70, 50) + 20 = 80 + 20 = 100\\text{ ps}$。选 C（80 ps）正是漏加了 20 ps 的段间锁存器延时！"
+      ],
+      "textbook_ref": "co_yuan_ch06_2",
+      "concept_section": "co-09-pipeline-hazards"
+    },
+    {
+      "q_id": "co_05_pipeline_tb01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_05_pipe_basic",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·6.1–6.2 流水线性能精算】某处理器 5 个执行子阶段耗时分别为 `70 ps、50 ps、60 ps、70 ps、50 ps`。若采用非流水单周期执行，每条指令耗时 `300 ps`；若改为 5 段同步流水线且段间锁存器延迟为 `10 ps`，则在无任何冒险阻塞的理想情况下，连续执行 `96` 条指令的加速比以及单条指令的流水执行延迟分别是（ ）。",
+      "options": [
+        "A. 加速比 3.60，单条指令延迟 400 ps",
+        "B. 加速比 3.75，单条指令延迟 300 ps",
+        "C. 加速比 3.60，单条指令延迟 300 ps",
+        "D. 加速比 4.29，单条指令延迟 350 ps"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "流水线时钟周期 $T_{\\text{clk}} = \\max(70, 50, 60, 70, 50) + 10 = 80\\text{ ps}$。",
+        "连续执行 $n = 96$ 条指令所需总时钟周期 $= k + n - 1 = 5 + 96 - 1 = 100$ 拍，总时间 $= 100 \\times 80 = 8000\\text{ ps}$；非流水总时间 $= 96 \\times 300 = 28800\\text{ ps}$；加速比 $= 28800 / 8000 = 3.60$。",
+        "核心认知反差：流水线提升的是**指令吞吐率**，但**单条指令的延迟反而变长**了（$5 \\times 80 = 400\\text{ ps} > 300\\text{ ps}$），原因是最慢段木桶效应与段间锁存器额外开销！"
+      ],
+      "textbook_ref": "co_yuan_ch06_2",
+      "concept_section": "co-09-pipeline-hazards"
+    },
+    {
+      "q_id": "co_05_pipeline_tb02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_05_pipe_basic",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·6.2 流水段寄存器信息传递】在经典 MIPS 五段流水线（`IF / ID / EX / MEM / WB`）中，关于段间流水段寄存器（`IF/ID`、`ID/EX`、`EX/MEM`、`MEM/WB`）的设计与作用，下列叙述中**错误**的是（ ）。",
+      "options": [
+        "A. 流水段寄存器在每个时钟周期的时钟边沿锁存上一流水段的输出，隔绝相邻两段的组合逻辑延迟",
+        "B. 指令的后续各段控制信号在 `ID` 段译码时一次性生成，并随该指令保存在各流水段寄存器中逐级向后传递",
+        "C. 写回阶段（`WB`）要写入的目的寄存器编号必须沿 `ID/EX → EX/MEM → MEM/WB` 逐级传递，不能直接取当前 `IF/ID` 中指令的字段",
+        "D. `MEM/WB` 流水段寄存器是程序员可见的体系结构寄存器，可由汇编指令直接读写"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "四个段间流水段寄存器（`IF/ID`、`ID/EX`、`EX/MEM`、`MEM/WB`）均属于微架构内部隐藏状态元件，对汇编程序员**完全透明（不可见）**，故 D 错误。",
+        "A、B 正确：流水段寄存器不仅传数据（`PC+4`、操作数、ALU 结果等），还把 `ID` 段译码产生的 `EX/MEM/WB` 控制信号同步向右传递，保证每条指令在各段使用自己的控制信号。",
+        "C 正确：当指令 $I_1$ 到达 `WB` 段时，`IF/ID` 里早已换成了指令 $I_4$，若不把 $I_1$ 的目的寄存器号沿流水段锁存器一路捎带到 `MEM/WB`，就会把结果写错到 $I_4$ 的寄存器中！"
+      ],
+      "textbook_ref": "co_yuan_ch06_2",
+      "concept_section": "co-09-pipeline-hazards"
+    },
+    {
+      "q_id": "408_2010_19",
+      "source": "real_408",
+      "year": 2010,
+      "sub_point_id": "co_05_pipe_data_hazard",
+      "q_type": "single_choice",
+      "stem": "【2010·408 第19题】下列选项中，**不会**引起指令流水线阻塞的是（ ）。",
+      "options": [
+        "A. 数据旁路（转发）",
+        "B. 数据相关",
+        "C. 条件转移",
+        "D. 资源冲突"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "引起流水线阻塞（停顿/气泡）的三大冒险分别是：资源冲突（结构冒险，D）、数据相关（数据冒险，B）与条件转移（控制冒险，C）。",
+        "数据旁路（Forwarding/转发）是通过硬件直接将前一条指令尚未写回寄存器的运算结果（从 `EX/MEM` 或 `MEM/WB`）前递给后续指令 ALU 输入端的技术，是**用来消除/减少数据冒险阻塞的优化手段**，本身不会引起阻塞，故选 A。"
+      ],
+      "textbook_ref": "co_yuan_ch06_3",
+      "concept_section": "co-09-pipeline-hazards"
+    },
+    {
+      "q_id": "408_2016_19",
+      "source": "real_408",
+      "year": 2016,
+      "sub_point_id": "co_05_pipe_data_hazard",
+      "q_type": "single_choice",
+      "stem": "【2016·408 第19题】在无转发机制的五段基本流水线（取指、译码/读寄存器、运算、访存、写回寄存器，按序发射、按序完成）中，下列指令序列存在数据冒险的指令对是（ ）。\n```text\nI1: add R1, R2, R3   // (R2) + (R3) → R1\nI2: add R5, R2, R4   // (R2) + (R4) → R5\nI3: add R4, R5, R3   // (R5) + (R3) → R4\nI4: add R5, R2, R6   // (R2) + (R6) → R5\n```",
+      "options": [
+        "A. I1 和 I2",
+        "B. I2 和 I3",
+        "C. I2 和 I4",
+        "D. I3 和 I4"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "核心铁律：在**按序发射、按序完成**的经典五段基本流水线中，读寄存器总在 `ID` 段、写寄存器总在 `WB` 段，因此**只可能发生 RAW（写后读）数据冒险**，绝不会发生 WAR（读后写）或 WAW（写后写）冒险！",
+        "逐对排查：`I2` 写 `R5`，`I3` 读 `R5`，构成紧邻 **RAW 数据冒险**（B 正确）。",
+        "陷阱排除：`I2` 与 `I4` 均写 `R5`（WAW）、`I3` 读 `R5` 而 `I4` 写 `R5`（WAR）、`I2` 读 `R4` 而 `I3` 写 `R4`（WAR），在按序五段流水线中均不引发数据冒险。"
+      ],
+      "textbook_ref": "co_yuan_ch06_3",
+      "concept_section": "co-09-pipeline-hazards"
+    },
+    {
+      "q_id": "408_2019_18",
+      "source": "real_408",
+      "year": 2019,
+      "sub_point_id": "co_05_pipe_data_hazard",
+      "q_type": "single_choice",
+      "stem": "【2019·408 第18题】在采用“取指、译码/取数、执行、访存、写回”5 段流水线的处理器中，执行如下指令序列（其中 `s0, s1, s2, s3, t2` 为寄存器编号）：\n```text\nI1: add   s2, s1, s0     // R[s2] ← R[s1] + R[s0]\nI2: load  s3, 0(t2)      // R[s3] ← M[R[t2] + 0]\nI3: add   s2, s2, s3     // R[s2] ← R[s2] + R[s3]\nI4: store s2, 0(t2)      // M[R[t2] + 0] ← R[s2]\n```\n下列指令对中，**不存在**数据冒险的是（ ）。",
+      "options": [
+        "A. I1 和 I3",
+        "B. I2 和 I3",
+        "C. I2 和 I4",
+        "D. I3 和 I4"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "逐对检查寄存器 RAW（先写后读）相关：\n- `I1` 写 `s2` → `I3` 读 `s2`（相隔 1 条指令，无转发时 `I1` 尚未写回，存在 RAW，排除 A）；\n- `I2` 写 `s3` → `I3` 读 `s3`（紧邻 Load-Use RAW，排除 B）；\n- `I3` 写 `s2` → `I4` 读 `s2`（紧邻 RAW，排除 D）。",
+        "检查 `I2` 与 `I4`：`I2` 写 `s3`、读 `t2`；`I4` 读 `s2` 和 `t2`（不读 `s3`）。虽然二者访问了同一内存地址 `M[R[t2]+0]`，但 `I2` 先读内存、`I4` 后写内存（按序访存 WAR 顺序天然保真），因此 `I2` 和 `I4` **不存在数据冒险**，选 C！"
+      ],
+      "textbook_ref": "co_yuan_ch06_3",
+      "concept_section": "co-09-pipeline-hazards"
+    },
+    {
+      "q_id": "co_05_pipeline_tb03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_05_pipe_data_hazard",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·6.3 转发与 Load-Use 周期精算】在经典五段流水线（`IF, ID, EX, MEM, WB`）中依次执行如下 3 条指令：\n```text\nI1: lw  $1, 0($2)\nI2: add $3, $1, $4\nI3: sub $5, $3, $6\n```\n分别考虑：① **情形甲**：具备完整数据转发通路且寄存器堆前半拍写、后半拍读；② **情形乙**：无转发通路且禁止同一时钟周期内读写同一个寄存器。则情形甲和情形乙执行完这 3 条指令各需要多少个时钟周期？（ ）",
+      "options": [
+        "A. 7 拍，11 拍",
+        "B. 8 拍，11 拍",
+        "C. 8 拍，13 拍",
+        "D. 9 拍，13 拍"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "**情形甲（有转发）**：`I1(lw)` 与 `I2(add)` 存在 **Load-Use 冒险**，`$1` 要到拍 4 末（`MEM` 末）才从内存读出，即使有转发 `I2` 也必须**停顿 1 拍**（拍 4 插气泡，拍 5 `EX` 从 `MEM/WB` 转发 `$1`）；`I2` 与 `I3(sub)` 为 ALU-ALU RAW，直接由 `EX/MEM` 转发实现 0 停顿！总周期 $= 5 + 3 - 1 + 1 = 8$ 拍。",
+        "**情形乙（无转发 + 禁同拍读写，对标 2012 第44题口径）**：`I1` 拍 5 末写回 `$1`，`I2` 最早拍 6 才能 `ID` 读 `$1`（停顿 3 拍，拍 9 末写回 `$3`）；`I3` 最早拍 10 才能 `ID` 读 `$3`（再停顿 3 拍，拍 13 末 `WB` 结束）。总周期 $= 5 + 3 - 1 + 3 + 3 = 13$ 拍！"
+      ],
+      "textbook_ref": "co_yuan_ch06_3",
+      "concept_section": "co-09-pipeline-hazards"
+    },
+    {
+      "q_id": "co_05_pipeline_tb04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_05_pipe_data_hazard",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·6.3.2 转发检测逻辑与例 6.1】在带完整数据转发的 MIPS 五段流水线中，为避免错误转发，硬件转发检测条件必须同时考虑多项约束。下列关于转发条件与 Load-Use 处理的说法中，**错误**的是（ ）。",
+      "options": [
+        "A. 转发条件必须检查前序指令的写寄存器使能 `RegWr == 1`，防止 `beq`/`sw` 等不写寄存器的指令触发误转发",
+        "B. 转发条件必须检查前序指令的目的寄存器非零（`regRd != 0`），防止覆盖恒零寄存器 `$0` 的真值 `0`",
+        "C. 当连续三条指令（如 `add $1,$1,$2; add $1,$1,$3; add $1,$1,$4`）均写同一寄存器 `$1` 时，第 3 条指令应优先转发上上条（`MEM/WB`）的结果",
+        "D. 对于无法靠转发消除的 Load-Use 冒险，编译优化可通过指令重排将一条无关指令调入 `lw` 与使用指令之间以消除停顿"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "C 严重反了！连续写同一寄存器时，必须遵循**“最近写优先”**原则：第 3 条指令需要的是刚刚由第 2 条指令算出的最新值（位于 `EX/MEM`），绝不能被更老的第 1 条指令（位于 `MEM/WB`）覆盖！因此 `MEM/WB` 转发条件必须附加约束 `Ex/Mem.regRd != ID/Ex.Rs`。",
+        "A、B 均直接对应袁春风第 3 版 p.180 改进转发逻辑表达式中的核心保护项。",
+        "D 正确：袁春风例 6.1 演示了把后续无关 `lw`/`sw` 调入 Load-Use 缝隙后，停顿气泡直接归零。"
+      ],
+      "textbook_ref": "co_yuan_ch06_3",
+      "concept_section": "co-09-pipeline-hazards"
+    },
+    {
+      "q_id": "co_05_pipeline_tb05",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_05_pipe_ctrl_hazard",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·6.3.1 结构冒险消除机理】在五段指令流水线（`IF, ID, EX, MEM, WB`）中，若不加专门硬件优化，同一时钟周期内可能发生哪两类典型的**结构冒险（资源冲突）**？现代 RISC 五段流水线分别采用何种机制消除它们？（ ）",
+      "options": [
+        "A. ① 取指与访数争抢存储器——采用 L1 指令 Cache 与数据 Cache 分离；② `WB` 写与 `ID` 读争抢寄存器堆——采用前半周期写、后半周期读寄存器堆",
+        "B. ① 取指与访数争抢存储器——采用数据转发旁路；② `WB` 写与 `ID` 读争抢寄存器堆——采用动态分支预测器",
+        "C. ① `EX` 与 `MEM` 争抢 ALU——采用指令重排；② `IF` 与 `WB` 争抢 PC——采用 L1 指令/数据 Cache 分离",
+        "D. ① 寄存器堆读写冲突——采用 2-bit 饱和分支预测；② 存储器端口冲突——采用硬件插气泡停顿 3 拍"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "五段流水线两大经典结构冒险：① 第 $i$ 条指令在 `MEM` 段读写数据内存的同时，第 $i+3$ 条指令在 `IF` 段取指，若共用单一存储器/统一 L1 Cache 必发冲突 → 采用哈佛式**指令 Cache 与数据 Cache 分离**消除（2014 第16题考点）。",
+        "② 第 $i$ 条指令在 `WB` 段写寄存器堆的同时，第 $i+3$ 条指令在 `ID` 段读寄存器堆 → 采用**独立读写端口 + 前半拍写、后半拍读**消除结构冲突，同时使相隔 2 条指令的 RAW 相关也能同拍读到新值！"
+      ],
+      "textbook_ref": "co_yuan_ch06_3",
+      "concept_section": "co-09-pipeline-hazards"
+    },
+    {
+      "q_id": "co_05_pipeline_tb06",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_05_pipe_ctrl_hazard",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·6.3.3 控制冒险与分支损失周期】在经典五段流水线（`IF, ID, EX, MEM, WB`）中采用“静态预测分支不跳转”策略。若最初条件分支指令 `beq` 在 **`MEM` 段**才能确定是否跳转并更新 `PC`，后来经过数据通路优化（在 `ID` 段增设专用比较器与分支地址加法器），将分支判定提前至 **`ID` 段**完成。则当条件分支实际发生跳转（预测失败）时，两次设计各自需要冲刷（作废）的流水线气泡拍数分别是（ ）。",
+      "options": [
+        "A. 4 拍，2 拍",
+        "B. 3 拍，2 拍",
+        "C. 3 拍，1 拍",
+        "D. 2 拍，1 拍"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "分支预测失败冲刷拍数 = 分支判定所在段之前已经进入流水线的顺序后续指令数。",
+        "在 **`MEM` 段**（第 4 段）确定跳转时，后续已有 3 条顺序指令分别进入 `EX`、`ID`、`IF` 段，必须全部作废（清零控制信号），产生 **3 个时钟周期**的分支损失（如 2014 第 44 题条件）。",
+        "将分支判定提前至 **`ID` 段**（第 2 段）后，此时仅有 1 条后续指令刚进入 `IF` 段，只需冲刷这 1 条指令，分支损失从 3 拍锐减至 **1 拍**！"
+      ],
+      "textbook_ref": "co_yuan_ch06_3",
+      "concept_section": "co-09-pipeline-hazards"
+    },
+    {
+      "q_id": "co_05_pipeline_tb07",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_05_pipe_ctrl_hazard",
+      "q_type": "single_choice",
+      "stem": "【原教材精选·分支预测与 Load-Use 综合 CPI 计算】某五段流水线处理器理想 $\\text{CPI} = 1.0$，不计 Cache 缺失开销。某程序执行中，条件分支指令占 `20%`，处理器采用 2-bit 动态分支预测器，预测准确率为 `85%`，预测失败时需冲刷流水线并损失 `3` 个时钟周期；此外 `load` 指令占 `25%`，其中有 `40%` 存在紧邻的 Load-Use 数据冒险（需停顿 `1` 个时钟周期）。假设其他指令无阻塞，则该程序的实际平均 CPI 是（ ）。",
+      "options": [
+        "A. 1.09",
+        "B. 1.15",
+        "C. 1.19",
+        "D. 1.25"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "实际 $\\text{CPI} = \\text{理想 CPI} + \\text{分支冒险平均停顿} + \\text{数据冒险平均停顿}$。",
+        "条件分支预测失败率 $= 1 - 85\\% = 15\\%$，分支平均停顿 $= 20\\% \\times 15\\% \\times 3 = 0.09$ 拍/指令。",
+        "Load-Use 平均停顿 $= 25\\% \\times 40\\% \\times 1 = 0.10$ 拍/指令；故实际 $\\text{CPI} = 1.0 + 0.09 + 0.10 = 1.19$。"
+      ],
+      "textbook_ref": "co_yuan_ch06_3",
+      "concept_section": "co-09-pipeline-hazards"
+    },
+    {
+      "q_id": "co_05_pipeline_tb08",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_05_pipe_ctrl_hazard",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·6.3.3 动态分支预测器对比】对于一个外层循环执行 100 次、内层循环每次执行 10 次的双重嵌套循环，考察内层循环末尾的条件回跳指令（前 9 次跳转、第 10 次退出不跳转）。若分别采用 **1-bit 动态分支预测器**与 **2-bit 饱和计数器动态分支预测器**，在进入稳态后的每一轮内层循环中，二者分别会发生几次预测错误？（ ）",
+      "options": [
+        "A. 1-bit 错 2 次，2-bit 错 1 次",
+        "B. 1-bit 错 1 次，2-bit 错 1 次",
+        "C. 1-bit 错 2 次，2-bit 错 0 次",
+        "D. 1-bit 错 1 次，2-bit 错 2 次"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "1-bit 预测器只要错一次就立刻反转方向：内层循环第 10 次退出时预测“跳”但实际“不跳”（**第 1 次错**），状态立刻翻为“不跳”；于是下一轮外层循环重新进入内层第 1 次迭代时又错误预测“不跳”（**第 2 次错**），每轮共错 **2 次**！",
+        "2-bit 饱和计数器（强跳/弱跳/弱不跳/强不跳）必须**连续错两次**才改变预测方向：内层循环退出时仅从“强跳”退到“弱跳”（仅 **错 1 次**），下轮再进内层时依然预测“跳”并立刻命中回到“强跳”，每轮仅错 **1 次**，显著提升嵌套循环预测准确率。"
+      ],
+      "textbook_ref": "co_yuan_ch06_3",
+      "concept_section": "co-09-pipeline-hazards"
+    },
+    {
+      "q_id": "co_05_pipeline_tb09",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_05_pipe_ctrl_hazard",
+      "q_type": "single_choice",
+      "stem": "【原教材精选·五段 RISC 流水线冒险综合辨析】关于采用五段指令流水线的 RISC 处理器，下列叙述中**错误**的是（ ）。",
+      "options": [
+        "A. 异常、中断、过程调用与返回指令以及条件转移指令都可能改变程序执行流，从而引发控制冒险",
+        "B. 所有 RAW 数据冒险都可以通过在数据通路中增加转发（旁路）电路完全消除停顿",
+        "C. 在硬件检测到必须插气泡停顿 1 拍时，通常需保持 `PC` 与 `IF/ID` 内容不变并将 `ID/EX` 中的控制信号清零",
+        "D. 采用延迟分支（分支延迟槽）时，编译器需设法将一条与分支条件无关的指令填入分支指令后的延迟槽中"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "高频铁律（对标 2024 第 19 题核心考点）：转发电路无法“穿越时间”，对于紧邻的 **Load-Use 冒险**（`lw` 在 `MEM` 末才读出数据，下一条指令在同拍 `EX` 初就要用），即使配备完整转发电路也**必须停顿 1 拍**（或靠编译指令重排填槽），故 B 错误！",
+        "A 正确：凡改变 `PC` 顺序递增的事件（转移/调用/返回/异常/中断）均可引发控制冒险。",
+        "C、D 正确：直接对应袁春风第 3 版 p.182 硬件阻塞三步控制与延迟槽编译调度机制。"
+      ],
+      "textbook_ref": "co_yuan_ch06_3",
+      "concept_section": "co-09-pipeline-hazards"
+    }
+  ]
+}

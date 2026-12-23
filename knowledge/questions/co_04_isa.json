@@ -1,0 +1,330 @@
+{
+  "schema_version": "1.0.0",
+  "chapter_id": "co_04_isa",
+  "title": "指令格式、寻址方式与 C 语言机器级表示（408真题 + 原教材精选单选）",
+  "questions": [
+    {
+      "q_id": "408_2009_17",
+      "source": "real_408",
+      "year": 2009,
+      "sub_point_id": "co_04_isa_format",
+      "q_type": "single_choice",
+      "stem": "【2009·408 第17题】下列关于 RISC（精简指令集计算机）的叙述中，**错误**的是（ ）。",
+      "options": [
+        "A. RISC 普遍采用微程序控制器",
+        "B. RISC 大多数指令在一个时钟周期内完成",
+        "C. RISC 的内部通用寄存器数量相对 CISC 多",
+        "D. RISC 的指令数、寻址方式和指令格式种类相对 CISC 少"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "RISC 指令条数少、定长规整、寻址方式简单，因此**普遍采用执行速度极快的硬布线（组合逻辑）控制器**，不用或极少用微程序控制器（微程序控制器主要用于指令繁杂的 CISC 机器）。",
+        "B、C、D 均为 RISC 的标准特征，此外 RISC 还采用 Load/Store 架构并极利于指令流水线实现。"
+      ],
+      "textbook_ref": "co_yuan_ch04_2",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "408_2014_17",
+      "source": "real_408",
+      "year": 2014,
+      "sub_point_id": "co_04_isa_format",
+      "q_type": "single_choice",
+      "stem": "【2014·408 第17题】某计算机有 16 个通用寄存器，采用 32 位定长指令字，操作码字段（含寻址方式位）为 8 位，`Store` 指令的源操作数和目的操作数分别采用寄存器直接寻址和基址寻址方式。若基址寄存器可使用任一通用寄存器，且偏移量用补码表示，则 `Store` 指令中偏移量的取值范围是（ ）。",
+      "options": [
+        "A. $-32768 \\sim +32767$",
+        "B. $-32767 \\sim +32768$",
+        "C. $-65536 \\sim +65535$",
+        "D. $-65535 \\sim +65536$"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "16 个通用寄存器需 $\\log_2 16 = 4$ 位编号：`Store` 指令包含 8 位操作码 + 4 位源寄存器号 + 4 位基址寄存器号 + 偏移量字段。",
+        "偏移量字段位数 $= 32 - 8 - 4 - 4 = 16$ 位。",
+        "16 位补码能表示的带符号整数范围是 $[-2^{15}, 2^{15} - 1] = [-32768, +32767]$（选 B 是把补码正负上下界写反；选 C 是忘了减掉 1 个寄存器号错算成 17 位或无符号上限）。"
+      ],
+      "textbook_ref": "co_yuan_ch04_1",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "408_2016_18",
+      "source": "real_408",
+      "year": 2016,
+      "sub_point_id": "co_04_isa_format",
+      "q_type": "single_choice",
+      "stem": "【2016·408 第18题】某计算机主存空间为 $4\\text{ GB}$，字长为 32 位，按字节编址，采用 32 位定长指令字格式。若指令按字边界对齐存放，则程序计数器（`PC`）和指令寄存器（`IR`）的位数至少分别是（ ）。",
+      "options": [
+        "A. 30、30",
+        "B. 30、32",
+        "C. 32、30",
+        "D. 32、32"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "`IR` 必须完整存放当前正在执行的一条 32 位机器指令，故 `IR` 至少为 **32 位**。",
+        "高频陷阱：主存按字节编址 $4\\text{ GB} = 2^{32}\\text{ B}$（`MAR` 需 32 位），但因为 32 位定长指令（4 字节）**按字边界对齐**存放，所有合法指令首地址都是 4 的倍数（最低 2 位恒为 `00`），共有 $4\\text{ GB} / 4\\text{ B} = 2^{30}$ 个合法指令位置！",
+        "因此 `PC` 最少只需保存高 **30 位**（取指送 `MAR` 时硬件自动在低位拼接 `00` 即可），绝不是机械等同于 32 位！"
+      ],
+      "textbook_ref": "co_yuan_ch04_2",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "co_04_isa_tb01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_04_isa_format",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·例 4.1 扩展操作码】某计算机采用 16 位定长指令字格式，操作码采用扩展操作码编码，每个地址码字段占 6 位。若指令系统已定义了 15 条二地址指令和 34 条单地址指令，则最多还能定义多少条零地址指令？（ ）",
+      "options": [
+        "A. 64",
+        "B. 1024",
+        "C. 1920",
+        "D. 2176"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "扩展操作码遵循“短操作码不能是长操作码前缀”的无歧义铁律：二地址指令的操作码长 $16 - 2 \\times 6 = 4$ 位（共 $2^4 = 16$ 种状态），已用 15 条，留出 $16 - 15 = 1$ 种前缀向单地址扩展。",
+        "单地址指令释放出 1 个 6 位地址字段，可用状态数 $= 1 \\times 2^6 = 64$ 种；已用 34 条，留出 $64 - 34 = 30$ 种前缀向零地址扩展。",
+        "零地址指令再释放出 6 位地址字段，最多可定义 $30 \\times 2^6 = 1920$ 条！"
+      ],
+      "textbook_ref": "co_yuan_ch04_1",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "co_04_isa_tb02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_04_isa_format",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·4.4 RISC-V RV32I 与 MIPS32 对比】与经典 MIPS32 架构相比，关于 RISC-V（RV32I）32 位基础指令集设计特点的叙述，**错误**的是（ ）。",
+      "options": [
+        "A. RV32I 将 7 位主操作码 `opcode` 固定置于指令最低位 `bit[6:0]`，并配合 `funct3`、`funct7` 分层译码",
+        "B. RV32I 所有带立即数的指令格式均将立即数的符号位固定在最高位 `bit[31]`，便于硬件并行完成符号扩展",
+        "C. RV32I 不设条件码标志寄存器，也不在硬件上检测整数算术溢出并触发溢出异常",
+        "D. RV32I 的目的寄存器字段在 R 型与 I 型指令中位于不同位段，需要与 MIPS 相同的 `RegDst` 多路选择器选通"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "RISC-V 最精妙的硬件极简设计之一：源寄存器 `rs1` 永远固定在 `bit[19:15]`、`rs2` 永远固定在 `bit[24:20]`、目的寄存器 `rd` 永远固定在 `bit[11:7]`（不随 R/I/U/J 型变化），彻底省掉了 MIPS 中用于切换 `rd/rt` 的 `RegDst` 多路选择器！故 D 错误。",
+        "A、B、C 均准确对应袁春风第 3 版 4.4 节原书口径（同时注意 RV32I 分支目标按 `PC + SEXT(imm << 1)` 计算以兼容 16 位压缩扩展 RVC）。"
+      ],
+      "textbook_ref": "co_yuan_ch04_4",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "408_2009_16",
+      "source": "real_408",
+      "year": 2009,
+      "sub_point_id": "co_04_addressing",
+      "q_type": "single_choice",
+      "stem": "【2009·408 第16题】某机器字长为 16 位，主存按字节编址，转移指令采用相对寻址，由两个字节组成，第一字节为操作码字段，第二字节为相对位移量字段。假定取指令时，每取一个字节 `PC` 自动加 1。若某转移指令所在主存地址为 `2000H`，相对位移量字段的内容为 `06H`，则该转移指令成功转移后的目标地址是（ ）。",
+      "options": [
+        "A. `2006H`",
+        "B. `2007H`",
+        "C. `2008H`",
+        "D. `2009H`"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "相对寻址铁律：有效地址 `EA = (PC_取指后) + 偏移量`，**必须先加上本条指令的字节长度**！",
+        "该转移指令位于 `2000H` 且长 2 字节，取指完毕后 `PC` 已自动自增 2 指向下一条指令首址 `2000H + 2 = 2002H`。",
+        "加上相对位移量 `06H` 得目标地址 `EA = 2002H + 06H = 2008H`。选 A（`2006H`）是忘记 `PC` 在取指阶段自动加指令长度的头号坑！"
+      ],
+      "textbook_ref": "co_yuan_ch04_2",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "408_2011_16",
+      "source": "real_408",
+      "year": 2011,
+      "sub_point_id": "co_04_addressing",
+      "q_type": "single_choice",
+      "stem": "【2011·408 第16题】偏移寻址通过将某个寄存器内容与一个形式地址相加而生成有效地址。下列寻址方式中，**不属于**偏移寻址方式的是（ ）。",
+      "options": [
+        "A. 间接寻址",
+        "B. 基址寻址",
+        "C. 相对寻址",
+        "D. 变址寻址"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "三大经典偏移寻址（均形如 `EA = (Reg) + A`）：**基址寻址** `EA = (BR) + A`（面向 OS 重定位）、**变址寻址** `EA = (IX) + A`（面向用户访问数组）、**相对寻址** `EA = (PC) + A`（面向程序浮动与跳转）。",
+        "**间接寻址**的有效地址 `EA = (A)` 直接将形式地址指向的主存单元内容作为有效地址，不涉及寄存器与形式地址相加，故不属于偏移寻址。"
+      ],
+      "textbook_ref": "co_yuan_ch04_2",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "408_2016_17",
+      "source": "real_408",
+      "year": 2016,
+      "sub_point_id": "co_04_addressing",
+      "q_type": "single_choice",
+      "stem": "【2016·408 第17题】某指令格式为 `OP | M | I | D`，其中 `M` 为寻址方式，`I` 为变址寄存器编号，`D` 为形式地址（`(X)` 表示寄存器或主存单元 `X` 中的内容）。若采用**先变址后间址**的寻址方式，则操作数的有效地址 `EA` 是（ ）。",
+      "options": [
+        "A. `I + D`",
+        "B. `(I) + D`",
+        "C. `((I) + D)`",
+        "D. `((I)) + D`"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "复合寻址口诀：**先做的运算写在最内层括号中**。",
+        "**先变址后间址（前变址）**：先将变址寄存器内容 `(I)` 与形式地址 `D` 相加得到中间地址 `(I) + D`，再以此地址访问主存取出其中存放的真正有效地址，即 `EA = ((I) + D)`。",
+        "对比干扰项：B 是单纯变址寻址；若题干问“先间址后变址（后变址）”，则为 `(D) + (I)`。"
+      ],
+      "textbook_ref": "co_yuan_ch04_2",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "408_2018_18",
+      "source": "real_408",
+      "year": 2018,
+      "sub_point_id": "co_04_addressing",
+      "q_type": "single_choice",
+      "stem": "【2018·408 第18题】按字节编址的计算机中，某 `double` 型数组 `A` 的首地址为 `2000H`，使用变址寻址和循环结构访问数组 `A`，保存数组下标的变址寄存器初值为 0，每次循环取一个数组元素，其偏移地址为变址值乘以 `sizeof(double)`，取完后变址寄存器内容自动加 1。若某次循环所取元素的地址为 `2100H`，则进入该次循环时变址寄存器的内容是（ ）。",
+      "options": [
+        "A. 25",
+        "B. 32",
+        "C. 64",
+        "D. 100"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "字节偏移量 $= \\text{2100H} - \\text{2000H} = \\text{100H} = 256$ 字节（注意十六进制 `100H` 等于十进制 256，绝不是十进制 100！）。",
+        "IEEE 754 双精度 `sizeof(double) = 8` 字节，因此进入本次循环时变址寄存器的下标值 $= 256 / 8 = 32$。",
+        "选 C（64）是错把 `sizeof(double)` 当成 4 字节；选 A（25）或 D（100）则是把 `100H` 错当十进制 100 处理！"
+      ],
+      "textbook_ref": "co_yuan_ch04_2",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "co_04_isa_tb03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_04_addressing",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·4.3 MIPS 条件分支按字偏移】在 MIPS32 按字节编址、32 位定长指令字对齐的机器中，一条条件分支指令 `beq` 位于地址 `0x00401000`，其 16 位补码偏移量字段为 `0xFFFC`（十进制 $-4$）。若分支条件成立，则转移目标地址是（ ）。",
+      "options": [
+        "A. `0x00400FF0`",
+        "B. `0x00400FF4`",
+        "C. `0x00400FFC`",
+        "D. `0x00401000`"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "MIPS32 分支相对寻址公式：`Target = (PC + 4) + SEXT(imm16 << 2)`——既要以取指后的下条指令地址 `PC + 4` 为基准，又要将按**字（4B）**计数的补码偏移量左移 2 位（乘以 4）换算为字节偏移！",
+        "代入计算：`next_PC = 0x00401000 + 4 = 0x00401004`；字节偏移 $= (-4) \\times 4 = -16 = -\\text{0x10}$；故 `Target = 0x00401004 - 0x10 = 0x00400FF4`。",
+        "选 A（`0x00400FF0`）忘了先加 4；选 D（`0x00401000`）忘了把按字偏移左移 2 位（乘 4）！"
+      ],
+      "textbook_ref": "co_yuan_ch04_3",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "408_2010_18",
+      "source": "real_408",
+      "year": 2010,
+      "sub_point_id": "co_04_c_asm_stack",
+      "q_type": "single_choice",
+      "stem": "【2010·408 第18题】下列寄存器中，汇编语言程序员可见的是（ ）。",
+      "options": [
+        "A. 存储器地址寄存器（`MAR`）",
+        "B. 程序计数器（`PC`）",
+        "C. 存储器数据寄存器（`MDR`）",
+        "D. 指令寄存器（`IR`）"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "汇编语言程序员可通过转移指令（`jmp`/`call`/`ret`）或相对寻址显式读写或改变 **程序计数器 `PC`**（以及通用寄存器、标志寄存器 PSW、栈指针等），故 `PC` 对汇编程序员**可见**（不透明）。",
+        "`MAR`、`MDR`、`IR` 均为 CPU 内部微体系结构层面的工作寄存器，汇编指令无法直接对其寻址或命名，对汇编语言程序员**透明（不可见）**。"
+      ],
+      "textbook_ref": "co_yuan_ch04_2",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "co_04_isa_tb04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_04_c_asm_stack",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·表 4.1 IA-32 条件转移指令】在 IA-32 架构中，执行比较指令 `cmp A, B`（硬件执行 `A - B` 并置条件码 `CF`、`ZF`、`SF`、`OF`）后紧跟条件转移指令。下列关于条件判据的叙述中，**正确**的是（ ）。",
+      "options": [
+        "A. 带符号比较 `A < B`（`jl`）的转移条件仅需判断 `SF = 1`",
+        "B. 无符号比较 `A < B`（`jb`）的转移条件是 `SF ≠ OF`",
+        "C. 带符号比较 `A < B`（`jl`）的转移条件是 `SF ≠ OF`（即 $\\text{SF} \\oplus \\text{OF} = 1$），带符号 `A > B`（`jg`）的条件是 `SF = OF` 且 `ZF = 0`",
+        "D. 无符号比较 `A >= B`（`jae`）的转移条件是 `CF = 1` 或 `ZF = 1`"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "带符号数减法 `A - B` 若发生溢出（`OF = 1`），结果的符号位 `SF` 会被**翻转**：当真值 $A < B$ 且未溢出时 `SF=1, OF=0`；当真值 $A < B$ 且发生负溢出时 `SF=0, OF=1`，两种情形合并恰为 **`SF ≠ OF`**（即 $\\text{SF} \\oplus \\text{OF} = 1$）！",
+        "同理，带符号 $A > B$ 需 `SF = OF` 且 `ZF = 0`；无符号比较只看 `CF` 和 `ZF`（$A < B$ 为 `CF = 1`，$A \\ge B$ 为 `CF = 0`）。"
+      ],
+      "textbook_ref": "co_yuan_ch04_2",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "co_04_isa_tb05",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_04_c_asm_stack",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·4.3 x86 `call` 相对偏移与小端编码】在 32 位 IA-32 小端计算机中，函数调用指令 `call f1` 采用相对寻址，指令长度 5 字节（第 1 字节为操作码 `E8H`，后 4 字节为 32 位补码相对偏移量）。若该 `call f1` 指令存放在虚拟地址 `0x08048430`，且被调函数 `f1` 的入口地址为 `0x08048400`，则该 `call f1` 指令在内存中的机器码序列（按地址从低到高）是（ ）。",
+      "options": [
+        "A. `E8 CB FF FF FF`",
+        "B. `E8 D0 FF FF FF`",
+        "C. `E8 FF FF FF CB`",
+        "D. `E8 35 00 00 00`"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "第一步算取指后的 `PC`（即下条指令首址）：`next_PC = 0x08048430 + 5 = 0x08048435`。",
+        "第二步算 32 位补码相对偏移：`offset = 目标地址 - next_PC = 0x08048400 - 0x08048435 = -0x35 = -53`，对应 32 位补码为 `0xFFFFFFCB`。",
+        "第三步按 **小端（Little Endian）** 顺序存放后 4 字节：`CB FF FF FF`，连同操作码得 `E8 CB FF FF FF`（选 B 忘了给 PC 加指令长度 5；选 C 错用大端排列；选 D 减反了方向）。"
+      ],
+      "textbook_ref": "co_yuan_ch04_3",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "co_04_isa_tb06",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_04_c_asm_stack",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·4.3.2 过程调用与 IA-32 栈帧布局】关于 C 语言函数调用在 32 位 IA-32 机器上的运行时栈帧与 `call`/`ret` 指令，下列叙述中**错误**的是（ ）。",
+      "options": [
+        "A. 执行 `call` 指令时，硬件自动将下条指令地址（返回地址）压入用户栈，再把被调函数入口地址送入 `PC`",
+        "B. 进入被调函数后，通常执行 `push ebp; mov ebp, esp` 保存调用者帧指针并建立当前函数固定栈帧基址",
+        "C. 在当前函数栈帧中，由调用者传入的实参通常位于高地址侧（如 `[ebp+8]`），本函数局部变量位于低地址侧（如 `[ebp-4]`）",
+        "D. 用户栈从低地址向高地址方向增长，因此每次压栈都会使栈顶指针 `esp` 的值增加 4"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "栈生长方向铁律：在 IA-32、MIPS、RISC-V 等主流体系结构中，**用户栈均从高地址向低地址方向增长**！压栈时 `esp` **减小**（如 `esp -= 4`），出栈时 `esp` 增大（`esp += 4`）；而单个多字节变量内部的各字节仍按从低地址到高地址存放。",
+        "A、B、C 准确描述了 IA-32 栈帧结构：`call` 压返回地址 → 序言压旧 `ebp` 并令 `ebp = esp` → 实参在 `[ebp+8]` 等高址区，局部变量在 `[ebp-4]` 等低址区。"
+      ],
+      "textbook_ref": "co_yuan_ch04_3",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "co_04_isa_tb07",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_04_c_asm_stack",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·4.3.2 例 4.9–4.10 MIPS 过程调用协议】在 MIPS 过程调用约定中，关于寄存器分工与栈帧分配的叙述，下列选项中**正确**的是（ ）。",
+      "options": [
+        "A. 任何被调用函数（包括不再调用其他函数的叶子过程）都必须在栈帧中保存返回地址寄存器 `$ra`",
+        "B. `$a0~$a3` 用于传递前 4 个非浮点参数，`$t0~$t9` 为调用者保存寄存器，`$s0~$s7` 为被调用者保存寄存器；若某叶子过程仅用 `$t0~$t9` 且无局部数组或溢栈变量，则其栈帧可为空",
+        "C. `jal` 指令在跳转前直接将返回地址自动压入主存栈顶，不占用任何通用寄存器",
+        "D. 临时寄存器 `$t0~$t9` 在过程调用前后其值必须由被调用者压栈保存并在返回前恢复"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "MIPS 调用约定（袁春风图 4.9、例 4.9 `swap`）：`$a0~$a3` 传前 4 个参数，`$v0~$v1` 存返回值；`$t0~$t9` 由**调用者保存**（被调用者可自由覆写），`$s0~$s7` 由**被调用者保存**。",
+        "`jal` 将返回地址存入 `$ra`（`$31`）寄存器而非压栈（C 错）；对于不再调用其他函数的**叶子过程**，`$ra` 不会被后续 `jal` 覆盖，因此若未用到 `$s0~$s7` 且无需在栈中放局部数组/溢栈局部变量，其栈帧完全可以为空，结束直接 `jr $ra` 返回（A 错、B 对）！"
+      ],
+      "textbook_ref": "co_yuan_ch04_3",
+      "concept_section": "co-07-isa-c-machine"
+    }
+  ]
+}

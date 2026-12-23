@@ -1,0 +1,313 @@
+{
+  "schema_version": "1.0.0",
+  "chapter_id": "ds_01_intro",
+  "title": "数据结构基本概念与时空复杂度（408真题 + 严蔚敏原教材精选单选）",
+  "questions": [
+    {
+      "q_id": "408_2009_01",
+      "source": "real_408",
+      "year": 2009,
+      "sub_point_id": "ds_01_concept_adt",
+      "q_type": "single_choice",
+      "stem": "【2009·408 第1题】为解决计算机主机与打印机之间速度不匹配问题，通常设置一个打印数据缓冲区，主机将要输出的数据依次写入该缓冲区，而打印机则依次从该缓冲区中取出数据。该缓冲区的**逻辑结构**应该是（ ）。",
+      "options": [
+        "A. 栈",
+        "B. 队列",
+        "C. 树",
+        "D. 图"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "打印任务必须按“先写入先打印”的**先进先出（FIFO）**顺序处理，对应的逻辑结构是**队列**。",
+        "若误选栈（LIFO），最先提交打印的文档反而会排到最后输出，违背缓冲区的顺序服务语义。",
+        "树和图属于非线性逻辑结构，而缓冲区数据严格呈现一对一的线性先后关系。"
+      ],
+      "textbook_ref": "ds_yan_ch01_2",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "ds_01_intro_tb01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_01_concept_adt",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 习题1.5】下列关于数据结构基本概念的叙述中，与数据元素本身的形式、内容、相对位置及个数均**无关**的是数据的（ ）。",
+      "options": [
+        "A. 存储结构",
+        "B. 存储实现",
+        "C. 逻辑结构",
+        "D. 运算实现"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "**逻辑结构**是从具体问题抽象出来的数学模型，只刻画数据元素之间的逻辑关系（集合、线性、树、图），独立于计算机内存布局，与元素内容、存储位置及个数均无关。",
+        "存储结构（顺序、链式、索引、散列）和运算实现则强依赖于元素在内存中的物理表示方式。"
+      ],
+      "textbook_ref": "ds_yan_ch01_2",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "ds_01_intro_tb02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_01_concept_adt",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 1.2–1.3 精选】下列数据结构术语中，完全属于**逻辑结构**而不涉及具体存储实现的一组是（ ）。",
+      "options": [
+        "A. 顺序表、哈希表、单链表",
+        "B. 线性表、栈、队列、二叉树",
+        "C. 循环队列、双向链表、邻接矩阵",
+        "D. 线索二叉树、静态链表、顺序栈"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "线性表、栈、队列、树（含二叉树）和图仅定义了数据元素间的逻辑关系与抽象操作（ADT），与内存映像无关，均属于**逻辑结构**。",
+        "A、C、D 中出现的顺序表、单/双向/静态链表、哈希表、循环队列（用数组实现的队列）、顺序栈、邻接矩阵、线索二叉树均绑定了具体物理存储表示，属于**存储结构**（物理结构）。"
+      ],
+      "textbook_ref": "ds_yan_ch01_2",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "ds_01_intro_tb03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_01_concept_adt",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 1.2 & 1.4 精选】下列关于数据元素、数据项与算法特性的叙述中，**正确**的是（ ）。",
+      "options": [
+        "A. 数据元素是构成数据的不可分割的最小单位，数据项是数据的基本单位",
+        "B. 一个算法必须至少有一个输入和至少一个输出",
+        "C. 操作系统中持续循环监听事件的调度程序满足算法的有穷性，因此是标准算法",
+        "D. 一些表面上很不相同的数据可以具有相同的逻辑结构，同一逻辑结构也可采用不同的存储结构"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "D 正确：逻辑结构独立于具体应用背景与物理存储，不同业务数据可抽象为同一逻辑结构（如线性表），而同一逻辑结构可分别用顺序存储或链式存储实现。",
+        "A 颠倒了定义：**数据元素**是数据的基本单位，**数据项**才是不可分割的最小单位。",
+        "B 错误：算法允许有 **0 个或多个输入**，但必须有 **1 个或多个输出**。",
+        "C 错误：算法必须满足**有穷性**（执行有穷步且每步有穷时间），无限循环运行的操作系统主程序是“程序”而不是“算法”。"
+      ],
+      "textbook_ref": "ds_yan_ch01_4",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "408_2025_01",
+      "source": "real_408",
+      "year": 2025,
+      "sub_point_id": "ds_01_time_complexity",
+      "q_type": "single_choice",
+      "stem": "【2025·408 第1题】设 $n$ 为正整数，下列程序段的时间复杂度是（ ）。\n```c\nint count = 0;\nfor (int i = 1; i * i <= n; i++)\n    for (int j = 1; j <= i; j++)\n        count++;\n```",
+      "options": [
+        "A. $O(\\log_2 n)$",
+        "B. $O(n)$",
+        "C. $O(n\\log_2 n)$",
+        "D. $O(n^2)$"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "外层循环条件 $i^2 \\le n$ 决定 $i$ 从 $1$ 递增到 $m = \\lfloor \\sqrt{n} \\rfloor$；内层循环对每个 $i$ 执行 $i$ 次 `count++`。",
+        "基本语句总执行次数为 $\\sum_{i=1}^{m} i = \\frac{m(m+1)}{2} = \\frac{\\lfloor \\sqrt{n} \\rfloor (\\lfloor \\sqrt{n} \\rfloor + 1)}{2} \\approx \\frac{n}{2}$。",
+        "忽略常数系数 $\\frac{1}{2}$ 与低阶项 $\\frac{\\sqrt{n}}{2}$，渐近时间复杂度为 $O(n)$。常见陷阱是把内层看成 $O(n)$ 误选 $O(n^2)$，或只看外层上限误判。"
+      ],
+      "textbook_ref": "ds_yan_ch01_4",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "408_2022_01",
+      "source": "real_408",
+      "year": 2022,
+      "sub_point_id": "ds_01_time_complexity",
+      "q_type": "single_choice",
+      "stem": "【2022·408 第1题】设 $n$ 为正整数，下列程序段的时间复杂度是（ ）。\n```c\nint sum = 0;\nfor (int i = 1; i < n; i *= 2)\n    for (int j = 0; j < i; j++)\n        sum++;\n```",
+      "options": [
+        "A. $O(\\log_2 n)$",
+        "B. $O(n)$",
+        "C. $O(n\\log_2 n)$",
+        "D. $O(n^2)$"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "外层变量 $i$ 按等比数列依次取 $1, 2, 4, \\dots, 2^k$（其中 $2^k < n \\le 2^{k+1}$），内层循环次数恰好等于当前的 $i$。",
+        "基本语句 `sum++` 总执行次数为等比数列求和：$1 + 2 + 4 + \\dots + 2^k = 2^{k+1} - 1 < 2n$，因此时间复杂度为 $O(n)$。",
+        "最大易错点（选 C）：误以为外层 $O(\\log_2 n)$ 直接乘以内层最坏 $O(n)$，忽略了内层上界随 $i$ 成倍缩小、等比求和由最后一项主导的本质！"
+      ],
+      "textbook_ref": "ds_yan_ch01_4",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "408_2019_01",
+      "source": "real_408",
+      "year": 2019,
+      "sub_point_id": "ds_01_time_complexity",
+      "q_type": "single_choice",
+      "stem": "【2019·408 第1题】设 $n$ 是描述问题规模的非负整数，下列程序段的时间复杂度是（ ）。\n```c\nx = 0;\nwhile (n >= (x + 1) * (x + 1))\n    x = x + 1;\n```",
+      "options": [
+        "A. $O(\\log_2 n)$",
+        "B. $O(n^{1/2})$",
+        "C. $O(n)$",
+        "D. $O(n^2)$"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "设循环体 `x = x + 1` 执行了 $k$ 次后退出循环，此时满足 $k^2 \\le n < (k+1)^2$，即 $k = \\lfloor \\sqrt{n} \\rfloor$。",
+        "故基本语句频度为 $\\lfloor \\sqrt{n} \\rfloor$，渐近时间复杂度为 $O(n^{1/2})$（即 $O(\\sqrt{n})$）。",
+        "解题通法：凡循环条件含非 $+1$ 增长或平方/累加判断，一律设循环执行 $k$ 次，将循环终止条件改写为关于 $k$ 与 $n$ 的方程直接求解 $k$。"
+      ],
+      "textbook_ref": "ds_yan_ch01_4",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "408_2014_01",
+      "source": "real_408",
+      "year": 2014,
+      "sub_point_id": "ds_01_time_complexity",
+      "q_type": "single_choice",
+      "stem": "【2014·408 第1题】下列程序段的时间复杂度是（ ）。\n```c\ncount = 0;\nfor (k = 1; k <= n; k *= 2)\n    for (j = 1; j <= n; j++)\n        count++;\n```",
+      "options": [
+        "A. $O(\\log_2 n)$",
+        "B. $O(n)$",
+        "C. $O(n\\log_2 n)$",
+        "D. $O(n^2)$"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "内层循环上界固定为 $n$，与外层变量 $k$ 无关，每次内层循环严格执行 $n$ 次 `count++`。",
+        "外层变量 $k$ 按 $1, 2, 4, \\dots, 2^t \\le n$ 倍增，共执行 $\\lfloor \\log_2 n \\rfloor + 1$ 轮。",
+        "由乘法规则，总频度为 $n(\\lfloor \\log_2 n \\rfloor + 1) = O(n\\log_2 n)$。注意与 2022 年第 1 题（内层上界为 $i$ 而非 $n$）作对比区分！"
+      ],
+      "textbook_ref": "ds_yan_ch01_4",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "408_2012_01",
+      "source": "real_408",
+      "year": 2012,
+      "sub_point_id": "ds_01_time_complexity",
+      "q_type": "single_choice",
+      "stem": "【2012·408 第1题】求整数 $n$（$n \\ge 0$）阶乘的算法如下，其时间复杂度是（ ）。\n```c\nint fact(int n) {\n    if (n <= 1) return 1;\n    return n * fact(n - 1);\n}\n```",
+      "options": [
+        "A. $O(\\log_2 n)$",
+        "B. $O(n)$",
+        "C. $O(n\\log_2 n)$",
+        "D. $O(n^2)$"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "设执行 `fact(n)` 的时间复杂度为 $T(n)$，递归方程满足 $T(n) = T(n-1) + O(1)$（$n > 1$），边界 $T(1) = O(1)$。",
+        "连续展开共产生 $n$ 次函数调用（执行 $n-1$ 次乘法），因此时间复杂度 $T(n) = O(n)$。",
+        "衍生提醒：该函数同时在系统调用栈上压入 $n$ 层活动记录，其空间复杂度同样为 $S(n) = O(n)$。"
+      ],
+      "textbook_ref": "ds_yan_ch01_4",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "408_2015_01",
+      "source": "real_408",
+      "year": 2015,
+      "sub_point_id": "ds_01_space_complexity",
+      "q_type": "single_choice",
+      "stem": "【2015·408 第1题】已知程序如下：\n```cpp\nint S(int n) {\n    return (n <= 0) ? 0 : S(n - 1) + n;\n}\nvoid main() {\n    cout << S(1);\n}\n```\n程序运行时使用栈来保存调用过程的信息，自**栈底到栈顶**保存的信息依次对应的是（ ）。",
+      "options": [
+        "A. `main()` $\\to$ `S(1)` $\\to$ `S(0)`",
+        "B. `S(0)` $\\to$ `S(1)` $\\to$ `main()`",
+        "C. `main()` $\\to$ `S(0)` $\\to$ `S(1)`",
+        "D. `S(1)` $\\to$ `S(0)` $\\to$ `main()`"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "程序先进入 `main()`，其活动记录最先压入调用栈底部；随后 `main()` 调用 `S(1)` 压栈；`S(1)` 未返回前又递归调用 `S(0)` 压入栈顶。",
+        "因此自栈底向栈顶的栈帧次序为 `main()` $\\to$ `S(1)` $\\to$ `S(0)`，返回时再按后进先出（LIFO）顺序依次弹栈。",
+        "本题揭示了递归空间复杂度的物理根源：虽然代码未申请任何数组，但系统调用栈深度为 $n+1$，故 `S(n)` 的辅助空间复杂度为 $O(n)$。"
+      ],
+      "textbook_ref": "ds_yan_ch01_4",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "ds_01_intro_tb04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_01_space_complexity",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 例1.11 精选】将长度为 $n$ 的数组 `a[0..n-1]` 逆序存放，算法 1 通过首尾双指针与 1 个临时变量 `t` 逐对交换完成，算法 2 额外开辟长度为 $n$ 的辅助数组 `b[0..n-1]` 逆序拷贝后再回写 `a`。关于两者的空间复杂度，下列说法**正确**的是（ ）。",
+      "options": [
+        "A. 算法 1 为 $O(n)$，算法 2 为 $O(2n)$",
+        "B. 算法 1 为 $O(1)$（原地工作），算法 2 为 $O(n)$",
+        "C. 两者均包含输入数组 `a`，故空间复杂度均为 $O(n)$",
+        "D. 两者均未使用递归，故空间复杂度均为 $O(1)$"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "严蔚敏原书明确规定：算法的**空间复杂度 $S(n)$ 只统计除输入数据本身外所需的额外辅助存储空间**。",
+        "算法 1 仅使用常数个辅助变量（临时变量 `t` 与循环下标），$S(n) = O(1)$，称为**原地工作（In-place）**。",
+        "算法 2 额外申请了与规模 $n$ 成正比的数组 `b[n]`，故 $S(n) = O(n)$。选 C 是误将输入数组本身计入了辅助空间。"
+      ],
+      "textbook_ref": "ds_yan_ch01_4",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "ds_01_intro_tb05",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_01_space_complexity",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 1.4.4 递归栈空间】设递归函数 `fib(n)` 定义如下（$n \\ge 1$）：\n```c\nint fib(int n) {\n    if (n <= 2) return 1;\n    return fib(n - 1) + fib(n - 2);\n}\n```\n则调用 `fib(n)` 时的**时间复杂度**和**空间复杂度**分别是（ ）。",
+      "options": [
+        "A. $O(2^n)$，$O(1)$",
+        "B. $O(2^n)$，$O(n)$",
+        "C. $O(2^n)$，$O(2^n)$",
+        "D. $O(n^2)$，$O(n)$"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "递归树总调用次数呈指数级增长（精确为 $\\Theta(\\phi^n)$，粗略上界 $O(2^n)$），故时间复杂度为 $O(2^n)$。",
+        "**超级易错点（选 C 或 A）**：空间复杂度取决于**同一时刻系统调用栈的最大深度**，而非总调用次数！计算 `fib(n-1)` 的左分支彻底返回并释放全部栈帧后，才复原并展开 `fib(n-2)`，任意时刻栈中最多压入 $n-1$ 层活动记录，故空间复杂度为 **$O(n)$**（既不是 $O(2^n)$ 也不是 $O(1)$）！"
+      ],
+      "textbook_ref": "ds_yan_ch01_4",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "ds_01_intro_tb06",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_01_space_complexity",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 1.4.4 & 3.4.3 精选】对长度为 $n$ 的有序顺序表采用**递归方式**实现折半查找（每次将查找区间折半，且函数内仅定义常数个整型局部变量），该算法的时间复杂度与空间复杂度分别是（ ）。",
+      "options": [
+        "A. $O(\\log_2 n)$，$O(1)$",
+        "B. $O(\\log_2 n)$，$O(\\log_2 n)$",
+        "C. $O(n)$，$O(\\log_2 n)$",
+        "D. $O(\\log_2 n)$，$O(n)$"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "折半查找每层递归将区间长度减半，最坏比较次数与递归调用深度均为 $\\lfloor \\log_2 n \\rfloor + 1$。",
+        "因为每层递归调用都要在系统栈保存参数（如 `low, high`）和返回地址，共占 $O(\\log_2 n)$ 栈空间；若改写为非递归 `while` 循环，空间复杂度才可降为 $O(1)$。",
+        "408 第 41 题常见扣分点：看到函数里没开数组就惯性写 $S(n) = O(1)$，漏算递归工作栈深度！"
+      ],
+      "textbook_ref": "ds_yan_ch01_4",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "ds_01_intro_tb07",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_01_space_complexity",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 例1.5 & 1.4.4 精选】下列关于算法时空复杂度判定的叙述中，**错误**的是（ ）。",
+      "options": [
+        "A. 执行语句 `for (int i = 0; i < 100000; i++) x++;` 的时间复杂度为 $O(1)$",
+        "B. 常见渐近增长阶满足 $O(1) < O(\\log_2 n) < O(n) < O(n\\log_2 n) < O(n^2) < O(2^n) < O(n!)$",
+        "C. 只要某算法的代码中没有使用动态内存分配（如 `malloc`）且未声明辅助数组，其空间复杂度就一定为 $O(1)$",
+        "D. 当问题规模 $n$ 很小时，时间复杂度为 $O(n^2)$ 的算法实际运行耗时可能短于 $O(n\\log_2 n)$ 的算法"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "C 错误：即使不申请辅助数组，**递归函数**在运行期会持续向系统调用栈压入栈帧（如递归阶乘/单链表反转占 $O(n)$ 空间，快速排序最坏递归栈占 $O(n)$ 空间），并非 $O(1)$！",
+        "A 正确：循环上限 $100000$ 是与问题规模 $n$ 无关的常数，故渐近时间为 $O(1)$。",
+        "B、D 均正确：大 $O$ 刻画的是 $n \\to \\infty$ 时的渐近增长阶，隐藏了常数因子与低次项，小规模输入下常数小的 $O(n^2)$ 算法（如直接插入排序）完全可能快于 $O(n\\log_2 n)$ 算法。"
+      ],
+      "textbook_ref": "ds_yan_ch01_4",
+      "concept_section": "ds-01-complexity"
+    }
+  ]
+}
