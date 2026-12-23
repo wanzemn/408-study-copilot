@@ -286,4 +286,5 @@ export interface NoteCard {
   created_at: string;
   title: string;
   body: string;
+  images?: ChatImageAttachment[];
 }

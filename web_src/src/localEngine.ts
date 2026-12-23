@@ -359,8 +359,25 @@ async function kvGet<T>(key: string, fallback: T): Promise<T> {
 async function kvSet<T>(key: string, val: T): Promise<void> {
   // Always mirror critical state to localStorage as Layer-1 shadow backup
   try {
-    if (key === 'mastery_state' || key === 'wrong_questions' || key === 'notes' || key === 'llm_config') {
+    if (key === 'mastery_state' || key === 'wrong_questions' || key === 'llm_config') {
       localStorage.setItem(LS_PREFIX + key, JSON.stringify(val));
+    } else if (key === 'notes') {
+      // Strip heavy base64 data_url from note images in the localStorage Layer-1 shadow mirror
+      // so photos never exceed the 5MB localStorage quota (full images stay intact in IndexedDB).
+      const shadowNotes = Array.isArray(val)
+        ? val.map((item: any) => {
+            if (!item || !Array.isArray(item.images) || item.images.length === 0) return item;
+            return {
+              ...item,
+              images: item.images.map((im: any) => {
+                if (!im || typeof im !== 'object') return im;
+                const { data_url: _omitted, ...meta } = im;
+                return meta;
+              }),
+            };
+          })
+        : val;
+      localStorage.setItem(LS_PREFIX + key, JSON.stringify(shadowNotes));
     }
   } catch {
     // ignore quota error
@@ -1791,7 +1808,10 @@ export const localEngine = {
       for (const n of prioritizedNotes.slice(0, 3)) {
         const label = NOTE_TYPE_LABELS[n.type] || n.type_label || '短卡';
         const cleanTitle = stripNoteTitlePrefix(n.title) || label;
-        snapshotLines.push(`- [${label}] ${cleanTitle}：${n.body.replace(/\s+/g, ' ').slice(0, 100)}`);
+        const bodySnippet = (n.body || (n.images?.length ? `[含 ${n.images.length} 张附图]` : ''))
+          .replace(/\s+/g, ' ')
+          .slice(0, 100);
+        snapshotLines.push(`- [${label}] ${cleanTitle}：${bodySnippet}`);
       }
     }
 
@@ -1911,6 +1931,7 @@ ${sections.join('\n\n')}`;
       title?: string;
       body?: string;
       type?: NoteCardType;
+      images?: ChatImageAttachment[];
     }
   ): Promise<{ ok: boolean; note?: NoteCard }> {
     if (payload.action === 'save_anchor') {
@@ -1921,6 +1942,7 @@ ${sections.join('\n\n')}`;
         title: payload.title || NOTE_TYPE_LABELS[payload.type || 'feynman_anchor'],
         body: payload.body || '',
         source: 'user_manual',
+        images: payload.images,
       });
       return { ok: true, note: created.note };
     }
@@ -1935,11 +1957,17 @@ ${sections.join('\n\n')}`;
     const all = await kvGet<NoteCard[]>('notes', []);
     const filtered = all
       .filter((n) => (!chapter || n.chapter_id === chapter) && (!type || n.type === type))
-      .map((n) => ({
-        ...n,
-        type_label: NOTE_TYPE_LABELS[n.type] || n.type_label || '笔记',
-        title: stripNoteTitlePrefix(n.title) || NOTE_TYPE_LABELS[n.type] || n.type_label || '笔记',
-      }));
+      .map((n) => {
+        const validImages = Array.isArray(n.images)
+          ? n.images.filter((im) => Boolean(im && typeof im.data_url === 'string' && im.data_url.trim())).slice(0, 4)
+          : [];
+        return {
+          ...n,
+          type_label: NOTE_TYPE_LABELS[n.type] || n.type_label || '笔记',
+          title: stripNoteTitlePrefix(n.title) || NOTE_TYPE_LABELS[n.type] || n.type_label || '笔记',
+          images: validImages,
+        };
+      });
     filtered.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
     return { notes: filtered };
   },
@@ -1951,9 +1979,13 @@ ${sections.join('\n\n')}`;
     title: string;
     body: string;
     source?: string;
+    images?: ChatImageAttachment[];
   }): Promise<{ ok: boolean; note: NoteCard }> {
     const all = await kvGet<NoteCard[]>('notes', []);
     const label = NOTE_TYPE_LABELS[payload.type] || '一句话总结';
+    const cleanImages = Array.isArray(payload.images)
+      ? payload.images.filter((im) => Boolean(im && typeof im.data_url === 'string' && im.data_url.trim())).slice(0, 4)
+      : [];
     const note: NoteCard = {
       note_id: `note_${Math.random().toString(16).slice(2, 10)}`,
       chapter_id: payload.chapter_id || 'general',
@@ -1963,7 +1995,8 @@ ${sections.join('\n\n')}`;
       source: payload.source || 'user_manual',
       created_at: nowIso(),
       title: stripNoteTitlePrefix(payload.title) || label,
-      body: payload.body.trim(),
+      body: (payload.body || '').trim(),
+      ...(cleanImages.length > 0 ? { images: cleanImages } : {}),
     };
     await kvSet('notes', [note, ...all]);
     return { ok: true, note };
@@ -1971,7 +2004,7 @@ ${sections.join('\n\n')}`;
 
   async updateNote(
     noteId: string,
-    payload: { title?: string; body?: string; type?: NoteCardType }
+    payload: { title?: string; body?: string; type?: NoteCardType; images?: ChatImageAttachment[] }
   ): Promise<{ ok: boolean; note: NoteCard }> {
     const all = await kvGet<NoteCard[]>('notes', []);
     let updated: NoteCard | null = null;
@@ -1983,12 +2016,17 @@ ${sections.join('\n\n')}`;
         payload.title !== undefined
           ? stripNoteTitlePrefix(payload.title) || label
           : stripNoteTitlePrefix(n.title) || label;
+      const nextImages =
+        payload.images !== undefined
+          ? payload.images.filter((im) => Boolean(im && typeof im.data_url === 'string' && im.data_url.trim())).slice(0, 4)
+          : n.images;
       updated = {
         ...n,
         title: nextTitle,
         body: payload.body !== undefined ? payload.body.trim() : n.body,
         type: ntype,
         type_label: label,
+        ...(nextImages && nextImages.length > 0 ? { images: nextImages } : { images: [] }),
       };
       return updated;
     });

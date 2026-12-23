@@ -280,7 +280,7 @@
       ],
       "official_answer": "B",
       "rubric_points": [
-        "折半查找每层递归将区间长度减半，最坏比较次数与递归调用深度均为 $\\lfloor \\log_2 n \\rfloor + 1$。",
+        "折半查找每层递归将区间长度减半，最坏比较次数为 $\\lfloor \\log_2 n \\rfloor + 1$，最大递归调用深度为 $O(\\log_2 n)$（含查找失败时的空区间终止调用至多 $\\lfloor \\log_2 n \\rfloor + 2$ 层）。",
         "因为每层递归调用都要在系统栈保存参数（如 `low, high`）和返回地址，共占 $O(\\log_2 n)$ 栈空间；若改写为非递归 `while` 循环，空间复杂度才可降为 $O(1)$。",
         "408 第 41 题常见扣分点：看到函数里没开数组就惯性写 $S(n) = O(1)$，漏算递归工作栈深度！"
       ],
@@ -510,7 +510,7 @@
       "year": null,
       "sub_point_id": "ds_01_time_complexity",
       "q_type": "single_choice",
-      "stem": "【408 举一反三 · 调和级数嵌套循环】设 $n$ 为正整数，下列程序段的时间复杂度是（ ）。\n```c\nint count = 0;\nfor (int i = 1; i <= n; i++)\n    for (int j = 1; j <= n; j += i)\n        count++;\n```",
+      "stem": "【408 举一反三 · 调和级数嵌套循环】设正整数 $n$ 为问题规模，分析下列采用变步长内层循环的代码片段，其渐近时间复杂度为（ ）。\n```c\nint total = 0;\nfor (int i = 1; i <= n; i++)\n    for (int j = 1; j <= n; j += i)\n        total++;\n```",
       "options": [
         "A. $O(n\\log_2 n)$",
         "B. $O(n^2)$",
@@ -520,7 +520,7 @@
       "official_answer": "A",
       "rubric_points": [
         "当外层变量取定 $i$ 时，内层循环以步长 $i$ 从 $1$ 走到 $n$，执行次数为 $\\lceil n / i \\rceil \\approx \\frac{n}{i}$。",
-        "将所有 $i = 1, 2, \\dots, n$ 的执行次数求和，得调和级数：$n\\left(1 + \\frac{1}{2} + \\frac{1}{3} + \\dots + \\frac{1}{n}\\right) = n(\\ln n + \\gamma) + O(n) = O(n\\log_2 n)$。",
+        "将所有 $i = 1, 2, \\dots, n$ 的执行次数求和，得调和级数：$\\sum_{i=1}^{n}\\lceil n/i \\rceil = n\\left(1 + \\frac{1}{2} + \\frac{1}{3} + \\dots + \\frac{1}{n}\\right) + O(n) = n(\\ln n + \\gamma) + O(n) = O(n\\log_2 n)$。",
         "经典高区分度陷阱（选 B）：只看两层 `for` 循环上限都是 $n$ 就草率相乘判成 $O(n^2)$，忽略了内层步长 `j += i` 随外层 `i` 线性增大！"
       ],
       "textbook_ref": "ds_yan_ch01_4",

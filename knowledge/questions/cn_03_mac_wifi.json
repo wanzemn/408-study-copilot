@@ -673,7 +673,7 @@
       "rubric_points": [
         "由 CTS 携带的 NAV 公式 $\\text{NAV}_{\\text{CTS}} = \\text{SIFS} + T_{\\text{DATA}} + \\text{SIFS} + T_{\\text{ACK}}$，代入已知量：$256 = 16 + T_{\\text{DATA}} + 16 + 24 \\implies T_{\\text{DATA}} = 256 - 56 = 200\\ \\mu\\text{s}$。",
         "逆推数据帧字节长度：$L = \\frac{T_{\\text{DATA}} \\times R}{8} = \\frac{200 \\times 10^{-6}\\text{ s} \\times 54 \\times 10^6\\text{ bit/s}}{8} = \\frac{10{,}800}{8} = 1350\\text{ B}$（选 A）。",
-        "错项定位：选 B（$1458\\text{ B}$）漏扣了 1 个 SIFS（算成 $T_{\\text{DATA}} = 216\\ \\mu\\text{s}$）；选 C 错把 `DIFS` 当成 `SIFS` 代入扣减。"
+        "错项定位：选 B（$1458\\text{ B}$）漏扣了 1 个 SIFS（算成 $T_{\\text{DATA}} = 216\\ \\mu\\text{s}$）；选 C（$1228.5\\text{ B}$）错把其中 1 个 `SIFS` 当成 `DIFS` 代入扣减（$256 - 34 - 16 - 24 = 182\\ \\mu\\text{s}$）。"
       ],
       "textbook_ref": "cn_xie_ch09_1_3",
       "concept_section": "cn-04-mac-eth-wifi"

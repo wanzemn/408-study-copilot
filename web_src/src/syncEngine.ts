@@ -189,7 +189,18 @@ export function buildNotesMarkdown(notes: NoteCard[]): string {
         const cleanTitle = (n.title || '').replace(/^(?:\[[^\]]+\]\s*)+/, '').trim() || label;
         lines.push(`### [${label}] ${cleanTitle}`);
         if (n.sub_point_id) lines.push(`- 微考点：\`${n.sub_point_id}\``);
-        lines.push('', n.body, '');
+        const bodyText = (n.body || '').trim();
+        if (bodyText) {
+          lines.push('', bodyText);
+        }
+        const imgs = (n.images || []).filter((im) => Boolean(im && typeof im.data_url === 'string' && im.data_url.trim()));
+        if (imgs.length > 0) {
+          lines.push('');
+          for (const im of imgs) {
+            lines.push(`![附图](${im.data_url})`);
+          }
+        }
+        lines.push('');
       }
     }
   }

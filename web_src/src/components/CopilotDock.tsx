@@ -38,6 +38,7 @@ import type {
   RuntimeMode,
   SubPointItem,
 } from '../types';
+import { compressImageFile, extractClipboardImageFiles, MAX_NOTE_IMAGES } from '../utils/imageUtils';
 import { MathMarkdown } from './MathMarkdown';
 
 const CHAT_STORAGE_KEY = 'copilot408_chat_by_ch_v1';
@@ -50,46 +51,6 @@ function isLikelyTextOnlyModel(model: string): boolean {
   if (!m) return false;
   if (/(vision|vl|omni|4o|4\.1|gemini|claude|grok-2-vision|pixtral|llava|qvq)/i.test(m)) return false;
   return /(deepseek-chat|deepseek-reasoner|deepseek-v3|deepseek-r1|qwq|llama-3|ernie-4\.5-turbo|moonshot-v1-(8|32|128)k$)/i.test(m);
-}
-
-async function compressImageFile(file: File): Promise<ChatImageAttachment> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('读取图片失败'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('图片格式无法解析'));
-      img.onload = () => {
-        const maxSide = 1280;
-        let { width, height } = img;
-        if (width > maxSide || height > maxSide) {
-          const ratio = Math.min(maxSide / width, maxSide / height);
-          width = Math.max(1, Math.round(width * ratio));
-          height = Math.max(1, Math.round(height * ratio));
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          reject(new Error('画布初始化失败'));
-          return;
-        }
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, width, height);
-        ctx.drawImage(img, 0, 0, width, height);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-        resolve({
-          id: `img_${Date.now()}_${Math.random().toString(16).slice(2, 6)}`,
-          data_url: dataUrl,
-          mime_type: 'image/jpeg',
-          name: file.name || 'image.jpg',
-        });
-      };
-      img.src = String(reader.result || '');
-    };
-    reader.readAsDataURL(file);
-  });
 }
 
 function normalizeUiMode(m: string | null | undefined): ChatMode {
@@ -157,8 +118,12 @@ interface CopilotDockProps {
     type: NoteCardType;
     title: string;
     body: string;
+    images?: ChatImageAttachment[];
   }) => Promise<void>;
-  onUpdateNote: (noteId: string, body: string) => Promise<void>;
+  onUpdateNote: (
+    noteId: string,
+    patch: string | { title?: string; body?: string; type?: NoteCardType; images?: ChatImageAttachment[] }
+  ) => Promise<void>;
   onDeleteNote: (noteId: string) => Promise<void>;
   onStateMutated: () => Promise<void>;
 }
@@ -313,12 +278,27 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
   const [newTitle, setNewTitle] = useState('');
   const [newBody, setNewBody] = useState('');
   const [newType, setNewType] = useState<NoteCardType>('feynman_anchor');
+  const [newNoteImages, setNewNoteImages] = useState<ChatImageAttachment[]>([]);
+  const [newNoteImgNotice, setNewNoteImgNotice] = useState<string | null>(null);
   const [savingQuickNote, setSavingQuickNote] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editBody, setEditBody] = useState('');
+  const [editNoteImages, setEditNoteImages] = useState<ChatImageAttachment[]>([]);
+  const [editNoteImgNotice, setEditNoteImgNotice] = useState<string | null>(null);
   const [savingEditNote, setSavingEditNote] = useState(false);
+  const newNoteImageInputRef = useRef<HTMLInputElement | null>(null);
+  const editNoteImageInputRef = useRef<HTMLInputElement | null>(null);
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!lightboxUrl) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightboxUrl(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lightboxUrl]);
 
   useEffect(() => {
     api
@@ -375,12 +355,12 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
   const addImageFiles = async (files: FileList | File[]) => {
     const imgFiles = Array.from(files).filter((f) => f.type.startsWith('image/'));
     if (imgFiles.length === 0) return;
-    const room = Math.max(0, 4 - pendingImages.length);
+    const room = Math.max(0, MAX_NOTE_IMAGES - pendingImages.length);
     if (room === 0) return;
     setImageNotice(null);
     try {
-      const compressed = await Promise.all(imgFiles.slice(0, room).map(compressImageFile));
-      setPendingImages((prev) => [...prev, ...compressed].slice(0, 4));
+      const compressed = await Promise.all(imgFiles.slice(0, room).map((f) => compressImageFile(f)));
+      setPendingImages((prev) => [...prev, ...compressed].slice(0, MAX_NOTE_IMAGES));
       setTab('chat');
       if (workStyle === 'external') switchWorkStyle('builtin');
     } catch (err: any) {
@@ -390,19 +370,46 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
     }
   };
 
-  const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-    const items = e.clipboardData?.items;
-    if (!items) return;
-    const imgFiles: File[] = [];
-    for (let i = 0; i < items.length; i++) {
-      if (items[i].type.startsWith('image/')) {
-        const f = items[i].getAsFile();
-        if (f) imgFiles.push(f);
-      }
+  const addNoteImageFiles = async (
+    files: FileList | File[],
+    target: 'new' | 'edit'
+  ) => {
+    const imgFiles = Array.from(files).filter((f) => f.type.startsWith('image/'));
+    if (imgFiles.length === 0) return;
+    const curCount = target === 'new' ? newNoteImages.length : editNoteImages.length;
+    const setImages = target === 'new' ? setNewNoteImages : setEditNoteImages;
+    const setNotice = target === 'new' ? setNewNoteImgNotice : setEditNoteImgNotice;
+    const room = Math.max(0, MAX_NOTE_IMAGES - curCount);
+    if (room === 0) {
+      const msg = `每条笔记最多附 ${MAX_NOTE_IMAGES} 张图片`;
+      setNotice(msg);
+      window.setTimeout(() => setNotice((cur) => (cur === msg ? null : cur)), 3000);
+      return;
     }
+    setNotice(null);
+    try {
+      const compressed = await Promise.all(imgFiles.slice(0, room).map((f) => compressImageFile(f)));
+      setImages((prev) => [...prev, ...compressed].slice(0, MAX_NOTE_IMAGES));
+    } catch (err: any) {
+      const msg = `图片添加失败：${err?.message || '格式不受支持，请改用常见 JPG/PNG 截图'}`;
+      setNotice(msg);
+      window.setTimeout(() => setNotice((cur) => (cur === msg ? null : cur)), 4000);
+    }
+  };
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const imgFiles = extractClipboardImageFiles(e);
     if (imgFiles.length > 0) {
       e.preventDefault();
       addImageFiles(imgFiles);
+    }
+  };
+
+  const handleNotePaste = (e: React.ClipboardEvent, target: 'new' | 'edit') => {
+    const imgFiles = extractClipboardImageFiles(e);
+    if (imgFiles.length > 0) {
+      e.preventDefault();
+      addNoteImageFiles(imgFiles, target);
     }
   };
 
@@ -468,7 +475,11 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       const hasImg = Array.from(e.dataTransfer.files).some((f) => f.type.startsWith('image/'));
       if (hasImg) {
-        addImageFiles(e.dataTransfer.files);
+        if (tab === 'notes') {
+          addNoteImageFiles(e.dataTransfer.files, editingId ? 'edit' : 'new');
+        } else {
+          addImageFiles(e.dataTransfer.files);
+        }
         return;
       }
     }
@@ -637,6 +648,8 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
       .trim();
     setNewTitle('');
     setNewBody(clean.slice(0, 140));
+    setNewNoteImages([]);
+    setNewNoteImgNotice(null);
     setNewType(mode === 'feynman' ? 'feynman_anchor' : 'pitfall_refute');
     setTab('notes');
   };
@@ -1587,10 +1600,19 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
           onClick={() => setLightboxUrl(null)}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
         >
+          <button
+            type="button"
+            onClick={() => setLightboxUrl(null)}
+            className="absolute right-4 top-4 rounded-full bg-black/55 p-2 text-white hover:bg-black/80"
+            title="关闭预览 (Esc)"
+          >
+            <X className="h-5 w-5" />
+          </button>
           <img
             src={lightboxUrl}
             alt="放大预览"
-            className="max-h-[88vh] max-w-[92vw] rounded-xl border border-white/20 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[88vh] max-w-[92vw] rounded-xl border border-white/20 bg-white shadow-2xl"
           />
         </div>
       )}
@@ -1624,10 +1646,22 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
           </div>
 
           <div className="rounded-xl border border-[#ddd6cc] bg-[#faf8f4] p-2.5 space-y-1.5">
+            <input
+              ref={newNoteImageInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                if (e.target.files) addNoteImageFiles(e.target.files, 'new');
+                e.target.value = '';
+              }}
+            />
             <div className="flex items-center justify-between gap-1">
               <input
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
+                onPaste={(e) => handleNotePaste(e, 'new')}
                 placeholder="标题（如：读缺失也会写回脏块）"
                 className="flex-1 bg-transparent text-xs text-[#2b2523] placeholder-[#9c9288] outline-none"
               />
@@ -1645,33 +1679,77 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
             <textarea
               value={newBody}
               onChange={(e) => setNewBody(e.target.value)}
+              onPaste={(e) => handleNotePaste(e, 'new')}
               rows={2}
-              placeholder="用 1～2 句大白话记下你的理解或错题避坑点..."
+              placeholder="用 1～2 句大白话记下要点（支持 Ctrl+V 贴截图或点传图）..."
               className="w-full resize-none rounded-lg border border-[#e2dbd1] bg-[#f4f1ea] p-2 text-xs text-[#2b2523] placeholder-[#9c9288] outline-none focus:border-[#2f8f63]"
             />
-            <button
-              disabled={!newBody.trim() || savingQuickNote}
-              onClick={async () => {
-                if (!newBody.trim() || savingQuickNote) return;
-                setSavingQuickNote(true);
-                try {
-                  await onCreateNote({
-                    chapter_id: effectiveChapterId || 'general',
-                    type: newType,
-                    title: newTitle.trim() || NOTE_BADGE[newType].label,
-                    body: newBody.trim(),
-                  });
-                  setNewTitle('');
-                  setNewBody('');
-                } finally {
-                  setSavingQuickNote(false);
-                }
-              }}
-              className="flex w-full items-center justify-center gap-1 rounded-lg bg-[#2f8f63] py-1.5 text-xs font-medium text-white hover:bg-[#247550] disabled:opacity-45 transition"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              {savingQuickNote ? '保存中...' : '保存笔记'}
-            </button>
+            {newNoteImages.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {newNoteImages.map((im) => (
+                  <div
+                    key={im.id}
+                    className="relative h-12 w-12 overflow-hidden rounded-lg border border-[#aed9c5] bg-white"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setLightboxUrl(im.data_url)}
+                      className="h-full w-full"
+                      title="点击查看大图"
+                    >
+                      <img src={im.data_url} alt={im.name || '附图'} className="h-full w-full object-cover" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNewNoteImages((prev) => prev.filter((x) => x.id !== im.id))}
+                      className="absolute right-0.5 top-0.5 rounded-full bg-[#2b2523]/75 p-0.5 text-white hover:bg-[#c8373b]"
+                      title="移除图片"
+                    >
+                      <X className="h-2.5 w-2.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            {newNoteImgNotice && <div className="text-[10.5px] text-[#c8373b]">{newNoteImgNotice}</div>}
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => newNoteImageInputRef.current?.click()}
+                disabled={newNoteImages.length >= MAX_NOTE_IMAGES}
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#d8d0c5] bg-[#f4f1ea] px-2 py-1.5 text-[11px] text-[#5c534b] hover:bg-[#e6dfd6] disabled:opacity-45 transition"
+                title="上传截图或拍照（支持 Ctrl+V 贴图，最多 4 张）"
+              >
+                <ImagePlus className="h-3.5 w-3.5 text-[#7e4b8e]" />
+                传图{newNoteImages.length > 0 ? ` (${newNoteImages.length}/${MAX_NOTE_IMAGES})` : ''}
+              </button>
+              <button
+                disabled={(!newBody.trim() && newNoteImages.length === 0) || savingQuickNote}
+                onClick={async () => {
+                  if ((!newBody.trim() && newNoteImages.length === 0) || savingQuickNote) return;
+                  setSavingQuickNote(true);
+                  try {
+                    await onCreateNote({
+                      chapter_id: effectiveChapterId || 'general',
+                      type: newType,
+                      title: newTitle.trim() || NOTE_BADGE[newType].label,
+                      body: newBody.trim(),
+                      ...(newNoteImages.length > 0 ? { images: newNoteImages } : {}),
+                    });
+                    setNewTitle('');
+                    setNewBody('');
+                    setNewNoteImages([]);
+                    setNewNoteImgNotice(null);
+                  } finally {
+                    setSavingQuickNote(false);
+                  }
+                }}
+                className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-[#2f8f63] py-1.5 text-xs font-medium text-white hover:bg-[#247550] disabled:opacity-45 transition"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                {savingQuickNote ? '保存中...' : '保存笔记'}
+              </button>
+            </div>
           </div>
 
           <div className="flex-1 space-y-2 overflow-y-auto pr-0.5">
@@ -1707,6 +1785,8 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
                         onClick={() => {
                           setEditingId(n.note_id);
                           setEditBody(n.body);
+                          setEditNoteImages(n.images ? [...n.images] : []);
+                          setEditNoteImgNotice(null);
                         }}
                         className="text-[#958b81] hover:text-[#4a7091]"
                         title="编辑笔记"
@@ -1725,42 +1805,128 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
 
                   {editingId === n.note_id ? (
                     <div className="space-y-1.5">
+                      <input
+                        ref={editNoteImageInputRef}
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        className="hidden"
+                        onChange={(e) => {
+                          if (e.target.files) addNoteImageFiles(e.target.files, 'edit');
+                          e.target.value = '';
+                        }}
+                      />
                       <textarea
                         value={editBody}
                         onChange={(e) => setEditBody(e.target.value)}
+                        onPaste={(e) => handleNotePaste(e, 'edit')}
                         rows={3}
+                        placeholder="编辑内容（支持 Ctrl+V 贴图）..."
                         className="w-full rounded-lg border border-[#7e4b8e] bg-[#f4f1ea] p-2 text-xs text-[#2b2523] outline-none"
                       />
-                      <div className="flex justify-end gap-1.5">
+                      {editNoteImages.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {editNoteImages.map((im) => (
+                            <div
+                              key={im.id}
+                              className="relative h-12 w-12 overflow-hidden rounded-lg border border-[#d6bddf] bg-white"
+                            >
+                              <button
+                                type="button"
+                                onClick={() => setLightboxUrl(im.data_url)}
+                                className="h-full w-full"
+                                title="点击查看大图"
+                              >
+                                <img src={im.data_url} alt={im.name || '附图'} className="h-full w-full object-cover" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditNoteImages((prev) => prev.filter((x) => x.id !== im.id))}
+                                className="absolute right-0.5 top-0.5 rounded-full bg-[#2b2523]/75 p-0.5 text-white hover:bg-[#c8373b]"
+                                title="移除图片"
+                              >
+                                <X className="h-2.5 w-2.5" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {editNoteImgNotice && <div className="text-[10.5px] text-[#c8373b]">{editNoteImgNotice}</div>}
+                      <div className="flex items-center justify-between gap-1.5">
                         <button
-                          onClick={() => setEditingId(null)}
-                          className="rounded px-2 py-0.5 text-[11px] text-[#6f665e] hover:bg-[#ebe5dc]"
+                          type="button"
+                          onClick={() => editNoteImageInputRef.current?.click()}
+                          disabled={editNoteImages.length >= MAX_NOTE_IMAGES}
+                          className="inline-flex items-center gap-1 rounded border border-[#d8d0c5] bg-[#f4f1ea] px-1.5 py-0.5 text-[10.5px] text-[#5c534b] hover:bg-[#e6dfd6] disabled:opacity-45"
+                          title="添加附图或拍照（支持 Ctrl+V 贴图，最多 4 张）"
                         >
-                          取消
+                          <ImagePlus className="h-3 w-3 text-[#7e4b8e]" />
+                          传图{editNoteImages.length > 0 ? ` (${editNoteImages.length}/${MAX_NOTE_IMAGES})` : ''}
                         </button>
-                        <button
-                          disabled={!editBody.trim() || savingEditNote}
-                          onClick={async () => {
-                            const trimmed = editBody.trim();
-                            if (!trimmed || savingEditNote) return;
-                            setSavingEditNote(true);
-                            try {
-                              await onUpdateNote(n.note_id, trimmed);
+                        <div className="flex justify-end gap-1.5">
+                          <button
+                            onClick={() => {
                               setEditingId(null);
-                            } finally {
-                              setSavingEditNote(false);
-                            }
-                          }}
-                          className="rounded bg-[#7e4b8e] px-2.5 py-0.5 text-[11px] text-white hover:bg-[#6a3d78] disabled:opacity-45"
-                        >
-                          {savingEditNote ? '保存中...' : '保存'}
-                        </button>
+                              setEditNoteImages([]);
+                              setEditNoteImgNotice(null);
+                            }}
+                            className="rounded px-2 py-0.5 text-[11px] text-[#6f665e] hover:bg-[#ebe5dc]"
+                          >
+                            取消
+                          </button>
+                          <button
+                            disabled={(!editBody.trim() && editNoteImages.length === 0) || savingEditNote}
+                            onClick={async () => {
+                              const trimmed = editBody.trim();
+                              if ((!trimmed && editNoteImages.length === 0) || savingEditNote) return;
+                              setSavingEditNote(true);
+                              try {
+                                await onUpdateNote(n.note_id, {
+                                  body: trimmed,
+                                  images: editNoteImages,
+                                });
+                                setEditingId(null);
+                                setEditNoteImages([]);
+                                setEditNoteImgNotice(null);
+                              } finally {
+                                setSavingEditNote(false);
+                              }
+                            }}
+                            className="rounded bg-[#7e4b8e] px-2.5 py-0.5 text-[11px] text-white hover:bg-[#6a3d78] disabled:opacity-45"
+                          >
+                            {savingEditNote ? '保存中...' : '保存'}
+                          </button>
+                        </div>
                       </div>
                     </div>
                   ) : (
-                    <div className="leading-relaxed text-[#4f4740]">
-                      <MathMarkdown text={n.body} />
-                    </div>
+                    <>
+                      {n.body?.trim() && (
+                        <div className="leading-relaxed text-[#4f4740]">
+                          <MathMarkdown text={n.body} />
+                        </div>
+                      )}
+                      {n.images && n.images.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-0.5">
+                          {n.images.map((im) => (
+                            <button
+                              key={im.id}
+                              type="button"
+                              onClick={() => setLightboxUrl(im.data_url)}
+                              className="overflow-hidden rounded-lg border border-[#d6cfc5] bg-white hover:border-[#7e4b8e] transition"
+                              title="点击查看大图"
+                            >
+                              <img
+                                src={im.data_url}
+                                alt={im.name || '笔记附图'}
+                                loading="lazy"
+                                className="h-16 w-16 object-cover"
+                              />
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </>
                   )}
 
                   <div className="flex items-center justify-between text-[10px] text-[#958b81]">

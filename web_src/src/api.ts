@@ -203,6 +203,7 @@ export const api = {
       title?: string;
       body?: string;
       type?: NoteCardType;
+      images?: ChatImageAttachment[];
     }
   ): Promise<{ ok: boolean; note?: NoteCard }> {
     if ((await detectRuntimeMode()) === 'standalone_pwa') {
@@ -231,6 +232,7 @@ export const api = {
     type: NoteCardType;
     title: string;
     body: string;
+    images?: ChatImageAttachment[];
   }): Promise<{ ok: boolean; note: NoteCard }> {
     if ((await detectRuntimeMode()) === 'standalone_pwa') {
       return localEngine.createNote(payload);
@@ -241,7 +243,10 @@ export const api = {
     });
   },
 
-  async updateNote(noteId: string, payload: { title?: string; body?: string; type?: NoteCardType }): Promise<{ ok: boolean; note: NoteCard }> {
+  async updateNote(
+    noteId: string,
+    payload: { title?: string; body?: string; type?: NoteCardType; images?: ChatImageAttachment[] }
+  ): Promise<{ ok: boolean; note: NoteCard }> {
     if ((await detectRuntimeMode()) === 'standalone_pwa') {
       return localEngine.updateNote(noteId, payload);
     }

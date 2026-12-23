@@ -1,9 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BookMarked,
   Download,
   Edit3,
+  ImagePlus,
   Play,
   Plus,
   Printer,
@@ -13,11 +14,13 @@ import {
 } from 'lucide-react';
 import type {
   ChapterItem,
+  ChatImageAttachment,
   NoteCard,
   NoteCardType,
   SubjectCode,
   SubjectInfo,
 } from '../types';
+import { compressImageFile, extractClipboardImageFiles, MAX_NOTE_IMAGES } from '../utils/imageUtils';
 import { MathMarkdown } from './MathMarkdown';
 
 interface NotesHandbookViewProps {
@@ -33,10 +36,11 @@ interface NotesHandbookViewProps {
     type: NoteCardType;
     title: string;
     body: string;
+    images?: ChatImageAttachment[];
   }) => Promise<void>;
   onUpdateNote: (
     noteId: string,
-    patch: { title?: string; body?: string; type?: NoteCardType }
+    patch: { title?: string; body?: string; type?: NoteCardType; images?: ChatImageAttachment[] }
   ) => Promise<void>;
   onDeleteNote: (noteId: string) => Promise<void>;
   onExportMarkdown: () => void;
@@ -98,14 +102,74 @@ export const NotesHandbookView: React.FC<NotesHandbookViewProps> = ({
   const [newType, setNewType] = useState<NoteCardType>('feynman_anchor');
   const [newTitle, setNewTitle] = useState('');
   const [newBody, setNewBody] = useState('');
+  const [newImages, setNewImages] = useState<ChatImageAttachment[]>([]);
+  const [newImageNotice, setNewImageNotice] = useState<string | null>(null);
   const [savingNew, setSavingNew] = useState(false);
+  const newFileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Inline note editing
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editType, setEditType] = useState<NoteCardType>('feynman_anchor');
   const [editBody, setEditBody] = useState('');
+  const [editImages, setEditImages] = useState<ChatImageAttachment[]>([]);
+  const [editImageNotice, setEditImageNotice] = useState<string | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
+  const editFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Fullscreen image lightbox
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!lightboxUrl) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightboxUrl(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lightboxUrl]);
+
+  const addImagesToList = async (
+    files: FileList | File[],
+    currentCount: number,
+    setter: React.Dispatch<React.SetStateAction<ChatImageAttachment[]>>,
+    setNotice: React.Dispatch<React.SetStateAction<string | null>>
+  ) => {
+    const imgFiles = Array.from(files).filter((f) => f.type.startsWith('image/'));
+    if (imgFiles.length === 0) return;
+    const room = Math.max(0, MAX_NOTE_IMAGES - currentCount);
+    if (room === 0) {
+      const msg = `每条笔记最多附 ${MAX_NOTE_IMAGES} 张图片`;
+      setNotice(msg);
+      window.setTimeout(() => setNotice((cur) => (cur === msg ? null : cur)), 3000);
+      return;
+    }
+    setNotice(null);
+    try {
+      const compressed = await Promise.all(imgFiles.slice(0, room).map((f) => compressImageFile(f)));
+      setter((prev) => [...prev, ...compressed].slice(0, MAX_NOTE_IMAGES));
+    } catch (err: any) {
+      const msg = `图片添加失败：${err?.message || '请改用常见 JPG/PNG 截图'}`;
+      setNotice(msg);
+      window.setTimeout(() => setNotice((cur) => (cur === msg ? null : cur)), 4000);
+    }
+  };
+
+  const handleNewPaste = (e: React.ClipboardEvent) => {
+    const imgFiles = extractClipboardImageFiles(e);
+    if (imgFiles.length > 0) {
+      e.preventDefault();
+      addImagesToList(imgFiles, newImages.length, setNewImages, setNewImageNotice);
+    }
+  };
+
+  const handleEditPaste = (e: React.ClipboardEvent) => {
+    const imgFiles = extractClipboardImageFiles(e);
+    if (imgFiles.length > 0) {
+      e.preventDefault();
+      addImagesToList(imgFiles, editImages.length, setEditImages, setEditImageNotice);
+    }
+  };
 
   const chapterMap = useMemo(() => {
     const m = new Map<string, ChapterItem>();
@@ -226,7 +290,7 @@ export const NotesHandbookView: React.FC<NotesHandbookViewProps> = ({
   const selectedComposerChapter = chapterMap.get(newChapterId);
 
   const handleSaveNew = async () => {
-    if (!newBody.trim() || savingNew) return;
+    if ((!newBody.trim() && newImages.length === 0) || savingNew) return;
     setSavingNew(true);
     try {
       await onCreateNote({
@@ -235,10 +299,13 @@ export const NotesHandbookView: React.FC<NotesHandbookViewProps> = ({
         type: newType,
         title: newTitle.trim() || TYPE_META[newType].label,
         body: newBody.trim(),
+        ...(newImages.length > 0 ? { images: newImages } : {}),
       });
       setNewTitle('');
       setNewBody('');
       setNewSubPointId('');
+      setNewImages([]);
+      setNewImageNotice(null);
       setShowComposer(false);
     } finally {
       setSavingNew(false);
@@ -363,30 +430,91 @@ export const NotesHandbookView: React.FC<NotesHandbookViewProps> = ({
           <input
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
+            onPaste={handleNewPaste}
             placeholder="标题（如：读缺失换出脏块同样必须写回主存）"
             className="w-full rounded-lg border border-[#cfe0d7] bg-[#faf8f4] px-3 py-2 text-xs text-[#2b2523] placeholder-[#9a9288] outline-none focus:border-[#2f8f63]"
           />
           <textarea
             value={newBody}
             onChange={(e) => setNewBody(e.target.value)}
+            onPaste={handleNewPaste}
             rows={3}
-            placeholder="用 1～3 句大白话写清关键因果或避坑判断条件..."
+            placeholder="用 1～3 句大白话写清关键因果或避坑判断条件（支持 Ctrl+V 贴截图或下方传图/拍照）..."
             className="w-full resize-y rounded-lg border border-[#cfe0d7] bg-[#faf8f4] p-3 text-xs leading-relaxed text-[#2b2523] placeholder-[#9a9288] outline-none focus:border-[#2f8f63]"
           />
-          <div className="flex justify-end gap-2">
-            <button
-              onClick={() => setShowComposer(false)}
-              className="rounded-lg px-3 py-1.5 text-xs text-[#6f665e] hover:bg-[#e5eee9]"
-            >
-              取消
-            </button>
-            <button
-              onClick={handleSaveNew}
-              disabled={!newBody.trim() || savingNew}
-              className="rounded-lg bg-[#2f8f63] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#247550] disabled:opacity-45"
-            >
-              {savingNew ? '保存中...' : '保存笔记'}
-            </button>
+          <input
+            ref={newFileInputRef}
+            type="file"
+            accept="image/*"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              if (e.target.files) {
+                addImagesToList(e.target.files, newImages.length, setNewImages, setNewImageNotice);
+              }
+              e.target.value = '';
+            }}
+          />
+          {newImages.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {newImages.map((im) => (
+                <div
+                  key={im.id}
+                  className="group relative h-16 w-16 overflow-hidden rounded-lg border border-[#aed9c5] bg-white"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setLightboxUrl(im.data_url)}
+                    className="h-full w-full"
+                    title="点击查看大图"
+                  >
+                    <img src={im.data_url} alt={im.name || '附图'} className="h-full w-full object-cover" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNewImages((prev) => prev.filter((x) => x.id !== im.id))}
+                    className="absolute right-0.5 top-0.5 rounded-full bg-[#2b2523]/75 p-0.5 text-white hover:bg-[#c8373b]"
+                    title="移除图片"
+                  >
+                    <X className="h-2.5 w-2.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          {newImageNotice && <div className="text-[11px] text-[#c8373b]">{newImageNotice}</div>}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => newFileInputRef.current?.click()}
+                disabled={newImages.length >= MAX_NOTE_IMAGES}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#b9d9c8] bg-[#faf8f4] px-2.5 py-1.5 text-xs font-medium text-[#1d6444] hover:bg-[#e5f2eb] disabled:opacity-45 transition"
+                title="上传图片或拍照（支持 Ctrl+V 粘贴截图，最多 4 张）"
+              >
+                <ImagePlus className="h-3.5 w-3.5" />
+                传图{newImages.length > 0 ? ` (${newImages.length}/${MAX_NOTE_IMAGES})` : ''}
+              </button>
+              <span className="text-[11px] text-[#6d7d74]">支持 Ctrl+V 贴图 / 拍照（最多 4 张）</span>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => {
+                  setShowComposer(false);
+                  setNewImageNotice(null);
+                }}
+                className="rounded-lg px-3 py-1.5 text-xs text-[#6f665e] hover:bg-[#e5eee9]"
+              >
+                取消
+              </button>
+              <button
+                onClick={handleSaveNew}
+                disabled={(!newBody.trim() && newImages.length === 0) || savingNew}
+                className="rounded-lg bg-[#2f8f63] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#247550] disabled:opacity-45"
+              >
+                {savingNew ? '保存中...' : '保存笔记'}
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -574,6 +702,7 @@ export const NotesHandbookView: React.FC<NotesHandbookViewProps> = ({
                                   <input
                                     value={editTitle}
                                     onChange={(e) => setEditTitle(e.target.value)}
+                                    onPaste={handleEditPaste}
                                     className="min-w-0 flex-1 rounded-lg border border-[#7e4b8e] bg-[#f4f1ea] px-2.5 py-1.5 text-xs font-semibold text-[#2b2523] outline-none"
                                   />
                                   <select
@@ -589,37 +718,99 @@ export const NotesHandbookView: React.FC<NotesHandbookViewProps> = ({
                                 <textarea
                                   value={editBody}
                                   onChange={(e) => setEditBody(e.target.value)}
+                                  onPaste={handleEditPaste}
                                   rows={3}
+                                  placeholder="编辑正文，支持 Ctrl+V 粘贴图片..."
                                   className="w-full rounded-lg border border-[#7e4b8e] bg-[#f4f1ea] p-2.5 text-xs leading-relaxed text-[#2b2523] outline-none"
                                 />
-                                <div className="flex justify-end gap-2">
+                                <input
+                                  ref={editFileInputRef}
+                                  type="file"
+                                  accept="image/*"
+                                  multiple
+                                  className="hidden"
+                                  onChange={(e) => {
+                                    if (e.target.files) {
+                                      addImagesToList(e.target.files, editImages.length, setEditImages, setEditImageNotice);
+                                    }
+                                    e.target.value = '';
+                                  }}
+                                />
+                                {editImages.length > 0 && (
+                                  <div className="flex flex-wrap gap-2">
+                                    {editImages.map((im) => (
+                                      <div
+                                        key={im.id}
+                                        className="group relative h-16 w-16 overflow-hidden rounded-lg border border-[#d6bddf] bg-white"
+                                      >
+                                        <button
+                                          type="button"
+                                          onClick={() => setLightboxUrl(im.data_url)}
+                                          className="h-full w-full"
+                                          title="点击查看大图"
+                                        >
+                                          <img src={im.data_url} alt={im.name || '附图'} className="h-full w-full object-cover" />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => setEditImages((prev) => prev.filter((x) => x.id !== im.id))}
+                                          className="absolute right-0.5 top-0.5 rounded-full bg-[#2b2523]/75 p-0.5 text-white hover:bg-[#c8373b]"
+                                          title="移除图片"
+                                        >
+                                          <X className="h-2.5 w-2.5" />
+                                        </button>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                                {editImageNotice && <div className="text-[11px] text-[#c8373b]">{editImageNotice}</div>}
+                                <div className="flex flex-wrap items-center justify-between gap-2">
                                   <button
-                                    onClick={() => setEditingId(null)}
-                                    className="rounded-lg px-3 py-1 text-xs text-[#6f665e] hover:bg-[#ebe5dc]"
+                                    type="button"
+                                    onClick={() => editFileInputRef.current?.click()}
+                                    disabled={editImages.length >= MAX_NOTE_IMAGES}
+                                    className="inline-flex items-center gap-1 rounded-lg border border-[#d6cfc5] bg-[#f4f1ea] px-2.5 py-1 text-xs font-medium text-[#5c534b] hover:bg-[#eae3d9] disabled:opacity-45 transition"
+                                    title="添加附图或拍照（支持 Ctrl+V 贴图，最多 4 张）"
                                   >
-                                    取消
+                                    <ImagePlus className="h-3.5 w-3.5 text-[#7e4b8e]" />
+                                    传图{editImages.length > 0 ? ` (${editImages.length}/${MAX_NOTE_IMAGES})` : ''}
                                   </button>
-                                  <button
-                                    disabled={!editBody.trim() || savingEdit}
-                                    onClick={async () => {
-                                      const trimmedBody = editBody.trim();
-                                      if (!trimmedBody || savingEdit) return;
-                                      setSavingEdit(true);
-                                      try {
-                                        await onUpdateNote(n.note_id, {
-                                          title: editTitle.trim() || TYPE_META[editType].label,
-                                          type: editType,
-                                          body: trimmedBody,
-                                        });
+                                  <div className="flex justify-end gap-2">
+                                    <button
+                                      onClick={() => {
                                         setEditingId(null);
-                                      } finally {
-                                        setSavingEdit(false);
-                                      }
-                                    }}
-                                    className="rounded-lg bg-[#7e4b8e] px-3.5 py-1 text-xs font-semibold text-white hover:bg-[#6a3d78] disabled:opacity-45"
-                                  >
-                                    {savingEdit ? '保存中...' : '保存修改'}
-                                  </button>
+                                        setEditImages([]);
+                                        setEditImageNotice(null);
+                                      }}
+                                      className="rounded-lg px-3 py-1 text-xs text-[#6f665e] hover:bg-[#ebe5dc]"
+                                    >
+                                      取消
+                                    </button>
+                                    <button
+                                      disabled={(!editBody.trim() && editImages.length === 0) || savingEdit}
+                                      onClick={async () => {
+                                        const trimmedBody = editBody.trim();
+                                        if ((!trimmedBody && editImages.length === 0) || savingEdit) return;
+                                        setSavingEdit(true);
+                                        try {
+                                          await onUpdateNote(n.note_id, {
+                                            title: editTitle.trim() || TYPE_META[editType].label,
+                                            type: editType,
+                                            body: trimmedBody,
+                                            images: editImages,
+                                          });
+                                          setEditingId(null);
+                                          setEditImages([]);
+                                          setEditImageNotice(null);
+                                        } finally {
+                                          setSavingEdit(false);
+                                        }
+                                      }}
+                                      className="rounded-lg bg-[#7e4b8e] px-3.5 py-1 text-xs font-semibold text-white hover:bg-[#6a3d78] disabled:opacity-45"
+                                    >
+                                      {savingEdit ? '保存中...' : '保存修改'}
+                                    </button>
+                                  </div>
                                 </div>
                               </div>
                             ) : (
@@ -651,6 +842,8 @@ export const NotesHandbookView: React.FC<NotesHandbookViewProps> = ({
                                         setEditTitle(n.title.replace(/^\[[^\]]+\]\s*/, ''));
                                         setEditType(n.type);
                                         setEditBody(n.body);
+                                        setEditImages(n.images ? [...n.images] : []);
+                                        setEditImageNotice(null);
                                       }}
                                       className="rounded p-1 text-[#8d8379] hover:bg-[#ece6dd] hover:text-[#4a7091]"
                                       title="编辑笔记"
@@ -667,9 +860,32 @@ export const NotesHandbookView: React.FC<NotesHandbookViewProps> = ({
                                   </div>
                                 </div>
 
-                                <div className="text-[13px] leading-relaxed text-[#3e3633]">
-                                  <MathMarkdown text={n.body} />
-                                </div>
+                                {n.body?.trim() && (
+                                  <div className="text-[13px] leading-relaxed text-[#3e3633]">
+                                    <MathMarkdown text={n.body} />
+                                  </div>
+                                )}
+
+                                {n.images && n.images.length > 0 && (
+                                  <div className="mt-2 flex flex-wrap gap-2 print:mt-2 print:gap-3">
+                                    {n.images.map((im) => (
+                                      <button
+                                        key={im.id}
+                                        type="button"
+                                        onClick={() => setLightboxUrl(im.data_url)}
+                                        className="group overflow-hidden rounded-xl border border-[#ddd6cc] bg-white p-0.5 shadow-2xs transition hover:border-[#7e4b8e] print:rounded-none print:border-[#ccc] print:p-0 print:shadow-none"
+                                        title="点击放大查看原图"
+                                      >
+                                        <img
+                                          src={im.data_url}
+                                          alt={im.name || '笔记附图'}
+                                          loading="lazy"
+                                          className="note-print-img h-24 w-24 rounded-[10px] object-cover transition group-hover:scale-[1.03] print:h-auto print:w-auto print:max-h-72 print:max-w-full print:rounded-none print:object-contain"
+                                        />
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
                               </>
                             )}
                           </article>
@@ -681,6 +897,29 @@ export const NotesHandbookView: React.FC<NotesHandbookViewProps> = ({
               </div>
             </section>
           ))}
+        </div>
+      )}
+
+      {/* Fullscreen Image Lightbox Preview */}
+      {lightboxUrl && (
+        <div
+          onClick={() => setLightboxUrl(null)}
+          className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxUrl(null)}
+            className="absolute right-4 top-4 rounded-full bg-black/55 p-2 text-white hover:bg-black/80"
+            title="关闭预览 (Esc)"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <img
+            src={lightboxUrl}
+            alt="放大预览"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[88vh] max-w-[92vw] rounded-xl border border-white/20 bg-white shadow-2xl"
+          />
         </div>
       )}
     </div>

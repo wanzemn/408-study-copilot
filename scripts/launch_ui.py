@@ -8,6 +8,7 @@ to access from an iPad in 3:1 landscape split-screen mode on the same Wi-Fi.
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import mimetypes
 import socket
@@ -19,7 +20,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
@@ -73,6 +74,11 @@ EXTRA_MIME_TYPES = {
     ".woff": "font/woff",
     ".ttf": "font/ttf",
     ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
+    ".bmp": "image/bmp",
     ".ico": "image/x-icon",
 }
 
@@ -493,8 +499,9 @@ def handle_node_patch(paths: DataPaths, sub_point_id: str, body: dict[str, Any])
     action = str(body.get("action") or "").strip()
     if action == "save_anchor":
         note_body = str(body.get("body") or "").strip()
-        if not note_body:
-            raise ValueError("Anchor note body cannot be empty")
+        images = body.get("images") if isinstance(body.get("images"), list) else None
+        if not note_body and not images:
+            raise ValueError("Anchor note body or images cannot both be empty")
         chapter_id = str(body.get("chapter_id") or "").strip()
         title = str(body.get("title") or "一句话总结").strip()
         note_type = str(body.get("type") or "feynman_anchor").strip()
@@ -507,6 +514,7 @@ def handle_node_patch(paths: DataPaths, sub_point_id: str, body: dict[str, Any])
                 body=note_body,
                 sub_point_id=sub_point_id,
                 source="user_manual",
+                images=images,
             )
         return {"ok": True, "note": note}
 
@@ -518,6 +526,91 @@ def handle_node_patch(paths: DataPaths, sub_point_id: str, body: dict[str, Any])
         mastery["updated_at"] = now_iso()
         write_json_atomic(paths.mastery_state, mastery)
     return {"ok": True, "sub_point": updated}
+
+
+def handle_backup_export(paths: DataPaths) -> dict[str, Any]:
+    assets_dir = (paths.feynman_notes_dir / "assets").resolve()
+    exported_notes: list[dict[str, Any]] = []
+    for n in list_notes(paths):
+        note_copy = dict(n)
+        out_images: list[dict[str, Any]] = []
+        for im in n.get("images") or []:
+            if not isinstance(im, dict):
+                continue
+            im_copy = dict(im)
+            url = str(im_copy.get("data_url") or "").strip()
+            if url.startswith(("./api/notes/assets/", "/api/notes/assets/", "assets/")):
+                fname = url.rsplit("/", 1)[-1]
+                if fname and Path(fname).name == fname and "/" not in fname and "\\" not in fname:
+                    target = (assets_dir / fname).resolve()
+                    try:
+                        target.relative_to(assets_dir)
+                        if target.is_file():
+                            raw_bytes = target.read_bytes()
+                            mime = (
+                                str(im_copy.get("mime_type") or "").strip()
+                                or EXTRA_MIME_TYPES.get(target.suffix.lower())
+                                or mimetypes.guess_type(str(target))[0]
+                                or "image/jpeg"
+                            )
+                            b64 = base64.b64encode(raw_bytes).decode("ascii")
+                            im_copy["data_url"] = f"data:{mime};base64,{b64}"
+                            im_copy["mime_type"] = mime
+                            out_images.append(im_copy)
+                            continue
+                    except ValueError:
+                        continue
+            elif url.startswith("data:image/"):
+                out_images.append(im_copy)
+        note_copy["images"] = out_images
+        exported_notes.append(note_copy)
+
+    return {
+        "schema_version": "1.0.0",
+        "exported_at": now_iso(),
+        "source": "local_server",
+        "mastery_state": read_json(paths.mastery_state, default=default_mastery_state()),
+        "wrong_questions": read_json(paths.wrong_questions, default=default_wrong_questions()),
+        "notes": exported_notes,
+    }
+
+
+def handle_backup_import(paths: DataPaths, body: dict[str, Any]) -> dict[str, Any]:
+    with STATE_LOCK:
+        sp_count = 0
+        note_count = 0
+        if isinstance(body.get("mastery_state"), dict):
+            write_json_atomic(paths.mastery_state, body["mastery_state"])
+            sp_count = len((body["mastery_state"].get("sub_points") or {}))
+        if isinstance(body.get("wrong_questions"), dict):
+            write_json_atomic(paths.wrong_questions, body["wrong_questions"])
+        if isinstance(body.get("notes"), list):
+            existing_ids = {n["note_id"] for n in list_notes(paths)}
+            for nt in body["notes"]:
+                if not isinstance(nt, dict):
+                    continue
+                raw_id = str(nt.get("note_id") or "").strip()
+                if raw_id and raw_id in existing_ids:
+                    continue
+                body_txt = str(nt.get("body") or "").strip()
+                nt_images = nt.get("images") if isinstance(nt.get("images"), list) else None
+                if not body_txt and not nt_images:
+                    continue
+                created = append_note(
+                    paths,
+                    chapter_id=str(nt.get("chapter_id") or "co_03_cache"),
+                    note_type=str(nt.get("type") or "feynman_anchor"),
+                    title=str(nt.get("title") or "导入短卡"),
+                    body=body_txt,
+                    sub_point_id=str(nt.get("sub_point_id") or ""),
+                    source=str(nt.get("source") or "backup_import"),
+                    images=nt_images,
+                    note_id=raw_id or None,
+                    created_at=str(nt.get("created_at") or "").strip() or None,
+                )
+                existing_ids.add(created["note_id"])
+                note_count += 1
+    return {"ok": True, "imported_sub_points": sp_count, "imported_notes": note_count}
 
 
 def make_handler(paths: DataPaths, ui_dir: Path):
@@ -611,6 +704,41 @@ def make_handler(paths: DataPaths, ui_dir: Path):
                         else:
                             self._send_json(res)
                         return
+                if path.startswith("/api/notes/assets/"):
+                    raw_name = unquote(path[len("/api/notes/assets/") :])
+                    if (
+                        not raw_name
+                        or "/" in raw_name
+                        or "\\" in raw_name
+                        or raw_name in (".", "..")
+                        or Path(raw_name).name != raw_name
+                    ):
+                        self._send_json({"error": "Forbidden"}, HTTPStatus.FORBIDDEN)
+                        return
+                    assets_dir = (paths.feynman_notes_dir / "assets").resolve()
+                    target = (assets_dir / raw_name).resolve()
+                    try:
+                        target.relative_to(assets_dir)
+                    except ValueError:
+                        self._send_json({"error": "Forbidden"}, HTTPStatus.FORBIDDEN)
+                        return
+                    if not target.is_file():
+                        self._send_json({"error": f"Asset not found: {raw_name}"}, HTTPStatus.NOT_FOUND)
+                        return
+                    data = target.read_bytes()
+                    ctype = (
+                        EXTRA_MIME_TYPES.get(target.suffix.lower())
+                        or mimetypes.guess_type(str(target))[0]
+                        or "application/octet-stream"
+                    )
+                    self.send_response(HTTPStatus.OK)
+                    self.send_header("Content-Type", ctype)
+                    self.send_header("Content-Length", str(len(data)))
+                    self.send_header("Cache-Control", "private, max-age=3600")
+                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.end_headers()
+                    self.wfile.write(data)
+                    return
                 if path == "/api/notes":
                     ch_id = (qs.get("chapter") or [""])[0] or None
                     ntype = (qs.get("type") or [""])[0] or None
@@ -620,16 +748,7 @@ def make_handler(paths: DataPaths, ui_dir: Path):
                     self._send_json(public_llm_config(paths))
                     return
                 if path == "/api/backup/export":
-                    self._send_json(
-                        {
-                            "schema_version": "1.0.0",
-                            "exported_at": now_iso(),
-                            "source": "local_server",
-                            "mastery_state": read_json(paths.mastery_state, default=default_mastery_state()),
-                            "wrong_questions": read_json(paths.wrong_questions, default=default_wrong_questions()),
-                            "notes": list_notes(paths),
-                        }
-                    )
+                    self._send_json(handle_backup_export(paths))
                     return
                 if path == "/api/slice":
                     ref = (qs.get("ref") or [""])[0]
@@ -669,37 +788,10 @@ def make_handler(paths: DataPaths, ui_dir: Path):
                     self._send_json(handle_chat_turn(paths, body, state_lock=STATE_LOCK))
                     return
                 if path == "/api/backup/import":
-                    with STATE_LOCK:
-                        sp_count = 0
-                        note_count = 0
-                        if isinstance(body.get("mastery_state"), dict):
-                            write_json_atomic(paths.mastery_state, body["mastery_state"])
-                            sp_count = len((body["mastery_state"].get("sub_points") or {}))
-                        if isinstance(body.get("wrong_questions"), dict):
-                            write_json_atomic(paths.wrong_questions, body["wrong_questions"])
-                        if isinstance(body.get("notes"), list):
-                            existing_ids = {n["note_id"] for n in list_notes(paths)}
-                            for nt in body["notes"]:
-                                if not isinstance(nt, dict):
-                                    continue
-                                if nt.get("note_id") and nt["note_id"] in existing_ids:
-                                    continue
-                                body_txt = str(nt.get("body") or "").strip()
-                                if not body_txt:
-                                    continue
-                                append_note(
-                                    paths,
-                                    chapter_id=str(nt.get("chapter_id") or "co_03_cache"),
-                                    note_type=str(nt.get("type") or "feynman_anchor"),
-                                    title=str(nt.get("title") or "导入短卡"),
-                                    body=body_txt,
-                                    sub_point_id=str(nt.get("sub_point_id") or ""),
-                                    source=str(nt.get("source") or "backup_import"),
-                                )
-                                note_count += 1
-                    self._send_json({"ok": True, "imported_sub_points": sp_count, "imported_notes": note_count})
+                    self._send_json(handle_backup_import(paths, body))
                     return
                 if path == "/api/notes":
+                    images = body.get("images") if isinstance(body.get("images"), list) else None
                     with STATE_LOCK:
                         note = append_note(
                             paths,
@@ -709,6 +801,7 @@ def make_handler(paths: DataPaths, ui_dir: Path):
                             body=str(body.get("body") or ""),
                             sub_point_id=str(body.get("sub_point_id") or ""),
                             source=str(body.get("source") or "user_manual"),
+                            images=images,
                         )
                     self._send_json({"ok": True, "note": note}, HTTPStatus.CREATED)
                     return
@@ -727,8 +820,13 @@ def make_handler(paths: DataPaths, ui_dir: Path):
                     sp_id = path[len("/api/node/") :].strip("/")
                     self._send_json(handle_node_patch(paths, sp_id, body))
                     return
-                if path.startswith("/api/notes/"):
+                if path.startswith("/api/notes/") and not path.startswith("/api/notes/assets/"):
                     note_id = path[len("/api/notes/") :].strip("/")
+                    images = (
+                        body.get("images")
+                        if ("images" in body and isinstance(body.get("images"), list))
+                        else None
+                    )
                     with STATE_LOCK:
                         updated = update_note(
                             paths,
@@ -736,6 +834,7 @@ def make_handler(paths: DataPaths, ui_dir: Path):
                             title=body.get("title"),
                             body=body.get("body"),
                             note_type=body.get("type"),
+                            images=images,
                         )
                     if updated is None:
                         self._send_json({"error": f"Note not found: {note_id}"}, HTTPStatus.NOT_FOUND)
@@ -752,7 +851,7 @@ def make_handler(paths: DataPaths, ui_dir: Path):
             parsed = urlparse(self.path)
             path = parsed.path
             try:
-                if path.startswith("/api/notes/"):
+                if path.startswith("/api/notes/") and not path.startswith("/api/notes/assets/"):
                     note_id = path[len("/api/notes/") :].strip("/")
                     with STATE_LOCK:
                         ok = delete_note(paths, note_id)

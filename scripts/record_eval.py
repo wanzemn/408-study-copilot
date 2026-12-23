@@ -13,6 +13,7 @@ Used by SKILL.md (via CLI) and launch_ui.py (via import) to:
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import re
 import sys
@@ -42,11 +43,179 @@ NOTE_TYPES = {
     "extension_insight": "拓展补充",
 }
 
+MAX_NOTE_IMAGES = 4
+
+MIME_TO_EXT = {
+    "image/jpeg": ".jpg",
+    "image/jpg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+    "image/gif": ".gif",
+    "image/bmp": ".bmp",
+}
+
+EXT_TO_MIME = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
+    ".bmp": "image/bmp",
+}
+
 TITLE_PREFIX_RE = re.compile(r"^(?:\[[^\]]+\]\s*)+")
+NOTE_IMAGE_LINE_RE = re.compile(r"^!\[[^\]]*\]\(assets/([^/\s\\)]+)\)\s*$")
+LOCAL_ASSET_URL_RE = re.compile(r"^(?:\.?/api/notes/assets/|assets/)([^/\s\\?#]+)$")
+DATA_URL_RE = re.compile(r"^data:(image/[a-zA-Z0-9.+-]+);base64,(.+)$", re.DOTALL)
+SAFE_NOTE_ID_RE = re.compile(r"[^a-zA-Z0-9_-]")
 
 
 def strip_title_prefix(title: str) -> str:
     return TITLE_PREFIX_RE.sub("", (title or "").strip()).strip()
+
+
+def _is_safe_asset_name(name: str) -> bool:
+    if not name or "/" in name or "\\" in name or name in (".", ".."):
+        return False
+    return Path(name).name == name
+
+
+def _mime_for_filename(filename: str) -> str:
+    return EXT_TO_MIME.get(Path(filename).suffix.lower(), "image/jpeg")
+
+
+def _asset_record(filename: str) -> dict[str, str]:
+    return {
+        "id": f"asset_{filename}",
+        "data_url": f"./api/notes/assets/{filename}",
+        "mime_type": _mime_for_filename(filename),
+        "name": filename,
+    }
+
+
+def _extract_local_asset_name(img: dict[str, Any]) -> str | None:
+    if not isinstance(img, dict):
+        return None
+    url = str(img.get("data_url") or "").strip()
+    m = LOCAL_ASSET_URL_RE.match(url)
+    if m:
+        fname = m.group(1).strip()
+        if _is_safe_asset_name(fname):
+            return fname
+    return None
+
+
+def _get_notes_assets_dir(paths: DataPaths) -> Path:
+    return paths.feynman_notes_dir / "assets"
+
+
+def _persist_note_images(
+    paths: DataPaths,
+    note_id: str,
+    images: list[dict[str, Any]] | None,
+    existing_images: list[dict[str, Any]] | None = None,
+) -> list[dict[str, str]]:
+    if not images:
+        return []
+    assets_dir = _get_notes_assets_dir(paths)
+    assets_dir_resolved = assets_dir.resolve()
+    safe_id = SAFE_NOTE_ID_RE.sub("", note_id) or f"n_{uuid.uuid4().hex[:10]}"
+
+    # Determine next monotonically increasing slot index so replaced images never collide with cached filenames
+    idx_re = re.compile(rf"^{re.escape(safe_id)}_(\d+)\.")
+    next_idx = 0
+    for old_im in existing_images or []:
+        old_name = str(old_im.get("name") or "") or (_extract_local_asset_name(old_im) or "")
+        m_idx = idx_re.match(old_name)
+        if m_idx:
+            next_idx = max(next_idx, int(m_idx.group(1)) + 1)
+
+    saved: list[dict[str, str]] = []
+    used_names: set[str] = set()
+
+    for raw in images[:MAX_NOTE_IMAGES]:
+        if not isinstance(raw, dict):
+            continue
+        url = str(raw.get("data_url") or "").strip()
+        if not url:
+            continue
+
+        # Case 1: Keep an existing local asset reference
+        local_name = _extract_local_asset_name(raw)
+        if local_name:
+            target = (assets_dir / local_name).resolve()
+            try:
+                target.relative_to(assets_dir_resolved)
+            except ValueError:
+                continue
+            if target.is_file() and local_name not in used_names:
+                used_names.add(local_name)
+                saved.append(_asset_record(local_name))
+            continue
+
+        # Case 2: Decode and persist a base64 data URL image
+        m_data = DATA_URL_RE.match(url)
+        if not m_data:
+            continue
+        mime = m_data.group(1).lower()
+        b64_payload = re.sub(r"\s+", "", m_data.group(2))
+        if not b64_payload:
+            continue
+        try:
+            raw_bytes = base64.b64decode(b64_payload, validate=True)
+        except Exception:
+            try:
+                raw_bytes = base64.b64decode(b64_payload)
+            except Exception:
+                continue
+        if not raw_bytes:
+            continue
+
+        ext = MIME_TO_EXT.get(mime, ".jpg")
+        assets_dir.mkdir(parents=True, exist_ok=True)
+        while True:
+            fname = f"{safe_id}_{next_idx}{ext}"
+            next_idx += 1
+            if fname not in used_names:
+                break
+        target = (assets_dir / fname).resolve()
+        try:
+            target.relative_to(assets_dir_resolved)
+        except ValueError:
+            continue
+        target.write_bytes(raw_bytes)
+        used_names.add(fname)
+        saved.append(_asset_record(fname))
+
+    return saved
+
+
+def _cleanup_orphan_assets(paths: DataPaths, candidate_filenames: set[str]) -> None:
+    if not candidate_filenames:
+        return
+    assets_dir = _get_notes_assets_dir(paths)
+    if not assets_dir.exists():
+        return
+    assets_dir_resolved = assets_dir.resolve()
+
+    # Collect all asset filenames still referenced by any note across all chapters
+    still_referenced: set[str] = set()
+    for md_path in paths.feynman_notes_dir.glob("*.md"):
+        for item in parse_notes_file(md_path):
+            for im in item.get("images") or []:
+                fname = str(im.get("name") or "") or (_extract_local_asset_name(im) or "")
+                if fname:
+                    still_referenced.add(fname)
+
+    for fname in candidate_filenames - still_referenced:
+        if not _is_safe_asset_name(fname):
+            continue
+        target = (assets_dir / fname).resolve()
+        try:
+            target.relative_to(assets_dir_resolved)
+        except ValueError:
+            continue
+        target.unlink(missing_ok=True)
 
 CARD_HEADER_RE = re.compile(
     r"^<!--\s*note_id:\s*([^|\s]+)\s*\|\s*type:\s*([^|\s]+)\s*\|\s*sub_point:\s*([^|]*)\|\s*source:\s*([^|\s]+)\s*\|\s*created:\s*([^>\s]+)\s*-->\s*$"
@@ -83,8 +252,20 @@ def parse_notes_file(md_path: Path) -> list[dict[str, Any]]:
                 text = rest.strip()
             else:
                 title = strip_title_prefix(title)
+
+            # Extract Obsidian-compatible local asset links ![...](assets/<filename>) into images[]
+            images: list[dict[str, str]] = []
+            clean_lines: list[str] = []
+            for raw_line in text.splitlines():
+                m_img = NOTE_IMAGE_LINE_RE.match(raw_line.strip())
+                if m_img and _is_safe_asset_name(m_img.group(1)):
+                    images.append(_asset_record(m_img.group(1)))
+                else:
+                    clean_lines.append(raw_line)
+
             cur["title"] = title
-            cur["body"] = text
+            cur["body"] = "\n".join(clean_lines).strip()
+            cur["images"] = images
             notes.append(cur)
         cur = None
         body_lines = []
@@ -103,6 +284,7 @@ def parse_notes_file(md_path: Path) -> list[dict[str, Any]]:
                 "created_at": m.group(5).strip(),
                 "title": "",
                 "body": "",
+                "images": [],
             }
             continue
         if cur is not None:
@@ -128,7 +310,18 @@ def serialize_notes_file(chapter_id: str, notes: list[dict[str, Any]]) -> str:
         )
         blocks.append(header)
         blocks.append(heading)
-        blocks.append((n.get("body") or "").strip())
+        body_text = (n.get("body") or "").strip()
+        if body_text:
+            blocks.append(body_text)
+        img_lines: list[str] = []
+        for im in n.get("images") or []:
+            fname = _extract_local_asset_name(im) or str(im.get("name") or "").strip()
+            if _is_safe_asset_name(fname):
+                img_lines.append(f"![附图](assets/{fname})")
+        if img_lines:
+            if body_text:
+                blocks.append("")
+            blocks.extend(img_lines)
         blocks.append("")
         blocks.append("---")
         blocks.append("")
@@ -168,6 +361,9 @@ def append_note(
     body: str,
     sub_point_id: str = "",
     source: str = "skill_auto",
+    images: list[dict[str, Any]] | None = None,
+    note_id: str | None = None,
+    created_at: str | None = None,
 ) -> dict[str, Any]:
     if note_type not in NOTE_TYPES:
         raise ValueError(f"Invalid note_type '{note_type}'. Must be one of {sorted(NOTE_TYPES)}")
@@ -177,20 +373,23 @@ def append_note(
 
     md_path = paths.feynman_notes_dir / f"{chapter_id}.md"
     existing = parse_notes_file(md_path)
-    note_id = f"n_{uuid.uuid4().hex[:10]}"
+    clean_note_id = SAFE_NOTE_ID_RE.sub("", (note_id or "").strip())
+    final_note_id = clean_note_id or f"n_{uuid.uuid4().hex[:10]}"
     clean_title = strip_title_prefix(title)
     label = NOTE_TYPES[note_type]
+    saved_images = _persist_note_images(paths, final_note_id, images)
 
     item = {
-        "note_id": note_id,
+        "note_id": final_note_id,
         "chapter_id": chapter_id,
         "type": note_type,
         "type_label": label,
         "sub_point_id": sub_point_id.strip(),
         "source": source.strip() or "skill_auto",
-        "created_at": now_iso(),
+        "created_at": (created_at or "").strip() or now_iso(),
         "title": clean_title or label,
         "body": body.strip(),
+        "images": saved_images,
     }
     existing.append(item)
     _write_notes_file(md_path, chapter_id, existing)
@@ -203,6 +402,7 @@ def update_note(
     title: str | None = None,
     body: str | None = None,
     note_type: str | None = None,
+    images: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any] | None:
     for md_path in sorted(paths.feynman_notes_dir.glob("*.md")):
         notes = parse_notes_file(md_path)
@@ -218,8 +418,22 @@ def update_note(
                     item["title"] = strip_title_prefix(item.get("title") or "") or label
                 if body is not None:
                     item["body"] = body.strip()
+                removed_assets: set[str] = set()
+                if images is not None:
+                    old_images = item.get("images") or []
+                    old_names = {
+                        str(im.get("name") or "") or (_extract_local_asset_name(im) or "")
+                        for im in old_images
+                    }
+                    old_names.discard("")
+                    saved_images = _persist_note_images(paths, note_id, images, existing_images=old_images)
+                    new_names = {im["name"] for im in saved_images if im.get("name")}
+                    item["images"] = saved_images
+                    removed_assets = old_names - new_names
                 notes[idx] = item
                 _write_notes_file(md_path, md_path.stem, notes)
+                if removed_assets:
+                    _cleanup_orphan_assets(paths, removed_assets)
                 return item
     return None
 
@@ -227,12 +441,21 @@ def update_note(
 def delete_note(paths: DataPaths, note_id: str) -> bool:
     for md_path in sorted(paths.feynman_notes_dir.glob("*.md")):
         notes = parse_notes_file(md_path)
-        new_notes = [n for n in notes if n["note_id"] != note_id]
-        if len(new_notes) != len(notes):
+        removed_notes = [n for n in notes if n["note_id"] == note_id]
+        if removed_notes:
+            new_notes = [n for n in notes if n["note_id"] != note_id]
+            orphan_candidates: set[str] = set()
+            for rn in removed_notes:
+                for im in rn.get("images") or []:
+                    fname = str(im.get("name") or "") or (_extract_local_asset_name(im) or "")
+                    if fname:
+                        orphan_candidates.add(fname)
             if new_notes:
                 _write_notes_file(md_path, md_path.stem, new_notes)
             else:
                 md_path.unlink(missing_ok=True)
+            if orphan_candidates:
+                _cleanup_orphan_assets(paths, orphan_candidates)
             return True
     return False
 

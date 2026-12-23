@@ -304,7 +304,7 @@
       "official_answer": "A",
       "rubric_points": [
         "步骤① 更新平滑往返时间：$\\text{RTT}_S^{\\text{new}} = \\frac{7}{8} \\times 40 + \\frac{1}{8} \\times 72 = 35 + 9 = \\mathbf{44\\text{ ms}}$（选 C 错用算术平均 $(40+72)/2=56$）。",
-        "步骤② 更新偏差加权平均：$|\\text{RTT}_S^{\\text{new}} - \\text{RTT}_{\\text{sample}}| = |44 - 72| = 28\\text{ ms}$，故 $\\text{RTT}_D^{\\text{new}} = \\frac{3}{4} \\times 8 + \\frac{1}{4} \\times 28 = 6 + 7 = \\mathbf{13\\text{ ms}}$（选 B 是用旧的 $\\text{RTT}_S=40$ 算 $|40-72|=32$ 得 14 ms）。",
+        "步骤② 更新偏差加权平均：$|\\text{RTT}_S^{\\text{new}} - \\text{RTT}_{\\text{sample}}| = |44 - 72| = 28\\text{ ms}$，故 $\\text{RTT}_D^{\\text{new}} = \\frac{3}{4} \\times 8 + \\frac{1}{4} \\times 28 = 6 + 7 = \\mathbf{13\\text{ ms}}$（选 B 是用旧的 $\\text{RTT}_S=40$ 算 $|40-72|=32$ 得 14 ms；注：本题与谢希仁第 8 版式(5-6)均明确代入新 $\\text{RTT}_S$，而 RFC 6298 原文实现先用旧 $\\text{RTT}_S$ 更新偏差再更新 $\\text{RTT}_S$，考场务必严格按题干给定公式计算）。",
         "步骤③ 计算 RTO：$\\text{RTO} = 44 + 4 \\times 13 = 44 + 52 = \\mathbf{96\\text{ ms}}$（选 D 漏乘了偏差系数 4）。"
       ],
       "textbook_ref": "cn_xie_ch05_6_2",
@@ -576,7 +576,7 @@
       "year": null,
       "sub_point_id": "cn_05_tcp_cong",
       "q_type": "single_choice",
-      "stem": "【谢希仁第8版·5.8.2 AIMD 锯齿周期离散吞吐率精算】某 TCP 连接处于稳态拥塞避免（AIMD 锯齿）循环中，最大段长 $\\text{MSS} = 1000\\text{ B}$，往返时间 $\\text{RTT} = 100\\text{ ms}$，接收窗口足够大。每个稳态周期包含 8 个连续 RTT，发送方依次以 `cwnd = 8, 9, 10, 11, 12, 13, 14, 15 MSS` 发送数据；在第 8 个 RTT 增至 `16 MSS` 瞬间触发 3 个重复 ACK，经 Reno 快恢复回到 `8 MSS` 开启下一周期。则该连接在一个稳态周期内发送的总报文段数及平均有效吞吐率分别是（ ）。",
+      "stem": "【谢希仁第8版·5.8.2 AIMD 锯齿周期离散吞吐率精算】某 TCP 连接处于稳态拥塞避免（AIMD 锯齿）循环中，最大段长 $\\text{MSS} = 1000\\text{ B}$，往返时间 $\\text{RTT} = 100\\text{ ms}$，接收窗口足够大。每个稳态周期包含 8 个连续 RTT，发送方依次以 `cwnd = 8, 9, 10, 11, 12, 13, 14, 15 MSS` 发送数据（均成功送达）；在第 8 个 RTT 末 `cwnd` 刚增至 `16 MSS` 时收到路由器显式拥塞通告（ECN，无丢包轻度拥塞指示），按 Reno 乘性减规则立即减半置 `cwnd = 8 MSS` 开启下一周期（不发送 `16 MSS` 轮次）。则该连接在一个稳态周期内发送的总报文段数及平均有效吞吐率分别是（ ）。",
       "options": [
         "A. 92 个，115 kbps",
         "B. 92 个，920 kbps",

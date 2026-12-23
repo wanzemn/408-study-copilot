@@ -39,6 +39,7 @@ import {
 import type {
   BackupPackage,
   ChapterQuizPayload,
+  ChatImageAttachment,
   CloudSyncConfig,
   DashboardPayload,
   NoteCard,
@@ -282,11 +283,24 @@ export default function App() {
     }
   };
 
-  const handleExportMarkdown = () => {
-    const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-    triggerDownload(`408-feynman-notes-${stamp}.md`, buildNotesMarkdown(notes), 'text/markdown;charset=utf-8');
-    setShowSyncModal(false);
-    showToast('已导出 Obsidian 兼容 Markdown 短卡集');
+  const handleExportMarkdown = async () => {
+    try {
+      const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      let exportNotes = notes;
+      if (runtimeMode === 'local_server' && notes.some((n) => n.images && n.images.length > 0)) {
+        try {
+          const pkg = await api.exportBackup();
+          if (Array.isArray(pkg.notes)) exportNotes = pkg.notes;
+        } catch {
+          // fall back to current notes state
+        }
+      }
+      triggerDownload(`408-feynman-notes-${stamp}.md`, buildNotesMarkdown(exportNotes), 'text/markdown;charset=utf-8');
+      setShowSyncModal(false);
+      showToast('已导出 Obsidian 兼容 Markdown 短卡集');
+    } catch (err: any) {
+      showToast(`导出失败：${err?.message || '未知错误'}`);
+    }
   };
 
   const handleImportJsonFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -440,13 +454,19 @@ export default function App() {
     showToast('已就绪「费曼检验」，可随时开始 60 秒闭卷口述');
   };
 
-  const handleSaveAnchor = async (spId: string, title: string, body: string) => {
+  const handleSaveAnchor = async (
+    spId: string,
+    title: string,
+    body: string,
+    images?: ChatImageAttachment[]
+  ) => {
     await api.patchNode(spId, {
       action: 'save_anchor',
       chapter_id: submitResult?.chapter_id || chapterQuiz?.chapter.id || 'co_03_cache',
       title,
       body,
       type: 'feynman_anchor',
+      ...(images && images.length > 0 ? { images } : {}),
     });
     await refreshAll();
     scheduleAutoSync();
@@ -459,6 +479,7 @@ export default function App() {
     type: NoteCardType;
     title: string;
     body: string;
+    images?: ChatImageAttachment[];
   }) => {
     await api.createNote(payload);
     await refreshAll();
@@ -473,7 +494,7 @@ export default function App() {
 
   const handleUpdateNote = async (
     noteId: string,
-    patch: string | { title?: string; body?: string; type?: NoteCardType }
+    patch: string | { title?: string; body?: string; type?: NoteCardType; images?: ChatImageAttachment[] }
   ) => {
     await api.updateNote(noteId, typeof patch === 'string' ? { body: patch } : patch);
     await refreshAll();

@@ -1,15 +1,18 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
   Flame,
   GripVertical,
+  ImagePlus,
   Plus,
   Save,
   Sparkles,
+  X,
   XCircle,
 } from 'lucide-react';
-import type { MasteryStatus, PinnedQuestion, QuizSubmitResponse } from '../types';
+import type { ChatImageAttachment, MasteryStatus, PinnedQuestion, QuizSubmitResponse } from '../types';
+import { compressImageFile, extractClipboardImageFiles, MAX_NOTE_IMAGES } from '../utils/imageUtils';
 import { MathMarkdown } from './MathMarkdown';
 
 interface ResultWallViewProps {
@@ -18,7 +21,7 @@ interface ResultWallViewProps {
   onRetryBlind: () => void;
   onTriggerFeynman: (spId: string) => void;
   onPinQuestion: (q: PinnedQuestion) => void;
-  onSaveAnchor: (spId: string, title: string, body: string) => Promise<void>;
+  onSaveAnchor: (spId: string, title: string, body: string, images?: ChatImageAttachment[]) => Promise<void>;
 }
 
 const STATUS_STYLE: Record<MasteryStatus, { label: string; badge: string; bar: string }> = {
@@ -41,15 +44,70 @@ export const ResultWallView: React.FC<ResultWallViewProps> = ({
   const [anchorSp, setAnchorSp] = useState(sub_point_results[0]?.sub_point_id || '');
   const [anchorTitle, setAnchorTitle] = useState('');
   const [anchorBody, setAnchorBody] = useState('');
+  const [anchorImages, setAnchorImages] = useState<ChatImageAttachment[]>([]);
+  const [anchorImgNotice, setAnchorImgNotice] = useState<string | null>(null);
+  const [savingAnchor, setSavingAnchor] = useState(false);
   const [savedOk, setSavedOk] = useState(false);
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const anchorFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!lightboxUrl) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightboxUrl(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lightboxUrl]);
+
+  const addAnchorImageFiles = async (files: FileList | File[]) => {
+    const imgFiles = Array.from(files).filter((f) => f.type.startsWith('image/'));
+    if (imgFiles.length === 0) return;
+    const room = Math.max(0, MAX_NOTE_IMAGES - anchorImages.length);
+    if (room === 0) {
+      const msg = `每条笔记最多附 ${MAX_NOTE_IMAGES} 张图片`;
+      setAnchorImgNotice(msg);
+      window.setTimeout(() => setAnchorImgNotice((cur) => (cur === msg ? null : cur)), 3000);
+      return;
+    }
+    setAnchorImgNotice(null);
+    try {
+      const compressed = await Promise.all(imgFiles.slice(0, room).map((f) => compressImageFile(f)));
+      setAnchorImages((prev) => [...prev, ...compressed].slice(0, MAX_NOTE_IMAGES));
+    } catch (err: any) {
+      const msg = `图片添加失败：${err?.message || '请改用常见 JPG/PNG 截图'}`;
+      setAnchorImgNotice(msg);
+      window.setTimeout(() => setAnchorImgNotice((cur) => (cur === msg ? null : cur)), 4000);
+    }
+  };
+
+  const handleAnchorPaste = (e: React.ClipboardEvent) => {
+    const imgFiles = extractClipboardImageFiles(e);
+    if (imgFiles.length > 0) {
+      e.preventDefault();
+      addAnchorImageFiles(imgFiles);
+    }
+  };
 
   const handleSave = async () => {
-    if (!anchorBody.trim() || !anchorSp) return;
-    await onSaveAnchor(anchorSp, anchorTitle.trim() || '本章避坑白话锚点', anchorBody.trim());
-    setAnchorTitle('');
-    setAnchorBody('');
-    setSavedOk(true);
-    window.setTimeout(() => setSavedOk(false), 2000);
+    if ((!anchorBody.trim() && anchorImages.length === 0) || !anchorSp || savingAnchor) return;
+    setSavingAnchor(true);
+    try {
+      await onSaveAnchor(
+        anchorSp,
+        anchorTitle.trim() || '本章避坑白话锚点',
+        anchorBody.trim(),
+        anchorImages.length > 0 ? anchorImages : undefined
+      );
+      setAnchorTitle('');
+      setAnchorBody('');
+      setAnchorImages([]);
+      setAnchorImgNotice(null);
+      setSavedOk(true);
+      window.setTimeout(() => setSavedOk(false), 2000);
+    } finally {
+      setSavingAnchor(false);
+    }
   };
 
   return (
@@ -292,6 +350,7 @@ export const ResultWallView: React.FC<ResultWallViewProps> = ({
           <input
             value={anchorTitle}
             onChange={(e) => setAnchorTitle(e.target.value)}
+            onPaste={handleAnchorPaste}
             placeholder="一句话标题（如：a[k]=a[k]+32 每元素访存 2 次！）"
             className="rounded-lg border border-[#cfe0d7] bg-[#faf8f4] px-3 py-2 text-xs text-[#2b2523] placeholder-[#9a9288] outline-none focus:border-[#2f8f63]"
           />
@@ -299,20 +358,97 @@ export const ResultWallView: React.FC<ResultWallViewProps> = ({
         <textarea
           value={anchorBody}
           onChange={(e) => setAnchorBody(e.target.value)}
+          onPaste={handleAnchorPaste}
           rows={2}
-          placeholder="用最狠的大白话写清你刚才为什么踩坑、下次怎么一眼避开..."
+          placeholder="用最狠的大白话写清你刚才为什么踩坑、下次怎么一眼避开（支持 Ctrl+V 贴图或点传图）..."
           className="w-full resize-none rounded-lg border border-[#cfe0d7] bg-[#faf8f4] p-3 text-xs text-[#2b2523] placeholder-[#9a9288] outline-none focus:border-[#2f8f63]"
         />
-        <div className="flex justify-end">
+        <input
+          ref={anchorFileInputRef}
+          type="file"
+          accept="image/*"
+          multiple
+          className="hidden"
+          onChange={(e) => {
+            if (e.target.files) addAnchorImageFiles(e.target.files);
+            e.target.value = '';
+          }}
+        />
+        {anchorImages.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {anchorImages.map((im) => (
+              <div
+                key={im.id}
+                className="relative h-14 w-14 overflow-hidden rounded-lg border border-[#aed9c5] bg-white"
+              >
+                <button
+                  type="button"
+                  onClick={() => setLightboxUrl(im.data_url)}
+                  className="h-full w-full"
+                  title="点击查看大图"
+                >
+                  <img src={im.data_url} alt={im.name || '附图'} className="h-full w-full object-cover" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAnchorImages((prev) => prev.filter((x) => x.id !== im.id))}
+                  className="absolute right-0.5 top-0.5 rounded-full bg-[#2b2523]/75 p-0.5 text-white hover:bg-[#c8373b]"
+                  title="移除图片"
+                >
+                  <X className="h-2.5 w-2.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        {anchorImgNotice && <div className="text-[11px] text-[#c8373b]">{anchorImgNotice}</div>}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => anchorFileInputRef.current?.click()}
+              disabled={anchorImages.length >= MAX_NOTE_IMAGES}
+              className="inline-flex items-center gap-1 rounded-lg border border-[#b9d9c8] bg-[#faf8f4] px-2.5 py-1.5 text-xs font-medium text-[#1d6444] hover:bg-[#e5f2eb] disabled:opacity-45 transition"
+              title="上传截图或拍照（支持 Ctrl+V 贴图，最多 4 张）"
+            >
+              <ImagePlus className="h-3.5 w-3.5" />
+              传图{anchorImages.length > 0 ? ` (${anchorImages.length}/${MAX_NOTE_IMAGES})` : ''}
+            </button>
+            <span className="text-[11px] text-[#5e6e66]">支持 Ctrl+V 贴图 / 拍照（最多 4 张）</span>
+          </div>
           <button
             onClick={handleSave}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#2f8f63] px-4 py-2 text-xs font-semibold text-white hover:bg-[#247550] transition"
+            disabled={(!anchorBody.trim() && anchorImages.length === 0) || !anchorSp || savingAnchor}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#2f8f63] px-4 py-2 text-xs font-semibold text-white hover:bg-[#247550] disabled:opacity-45 transition"
           >
             <Save className="h-3.5 w-3.5" />
-            {savedOk ? '已保存到「我的笔记」！' : '保存到我的笔记'}
+            {savingAnchor ? '保存中...' : savedOk ? '已保存到「我的笔记」！' : '保存到我的笔记'}
           </button>
         </div>
       </div>
+
+      {/* Fullscreen Image Lightbox Preview */}
+      {lightboxUrl && (
+        <div
+          onClick={() => setLightboxUrl(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxUrl(null)}
+            className="absolute right-4 top-4 rounded-full bg-black/55 p-2 text-white hover:bg-black/80"
+            title="关闭预览 (Esc)"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <img
+            src={lightboxUrl}
+            alt="放大预览"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[88vh] max-w-[92vw] rounded-xl border border-white/20 bg-white shadow-2xl"
+          />
+        </div>
+      )}
     </div>
   );
 };

@@ -6,10 +6,14 @@ interface MathMarkdownProps {
   className?: string;
 }
 
-function renderInline(line: string): React.ReactNode[] {
+function renderInline(line: string, noBold = false): React.ReactNode[] {
   const tokens: React.ReactNode[] = [];
-  // Match inline code BEFORE $...$ so MIPS/x86 registers like `$t0~$t9` stay literal code
-  const pattern = /(`[^`\n]+?`|\$\$[\s\S]+?\$\$|\$[^$\n]+?\$|\*\*[^*\n]+?\*\*)/g;
+  // Match inline code BEFORE $...$ so MIPS/x86 registers like `$t0~$t9` stay literal code.
+  // Bold spans allow single `*` inside (e.g. `**`a*b`**`) without backtracking, and recursively
+  // parse nested inline code / KaTeX with `noBold=true` to guarantee bounded depth (max 1).
+  const pattern = noBold
+    ? /(`[^`\n]+?`|\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g
+    : /(`[^`\n]+?`|\$\$[\s\S]+?\$\$|\$[^$\n]+?\$|\*\*(?:[^*\n]|\*(?!\*))+?\*\*)/g;
   let last = 0;
   let match: RegExpExecArray | null;
   let key = 0;
@@ -44,10 +48,10 @@ function renderInline(line: string): React.ReactNode[] {
           {raw.slice(1, -1)}
         </code>
       );
-    } else if (raw.startsWith('**') && raw.endsWith('**')) {
+    } else if (!noBold && raw.startsWith('**') && raw.endsWith('**')) {
       tokens.push(
         <strong key={key++} className="font-semibold text-[#1f1a18]">
-          {raw.slice(2, -2)}
+          {renderInline(raw.slice(2, -2), true)}
         </strong>
       );
     }
