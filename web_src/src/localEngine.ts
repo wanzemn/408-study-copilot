@@ -347,6 +347,14 @@ async function kvGet<T>(key: string, fallback: T): Promise<T> {
 }
 
 async function kvSet<T>(key: string, val: T): Promise<void> {
+  // Always mirror critical state to localStorage as Layer-1 shadow backup
+  try {
+    if (key === 'mastery_state' || key === 'wrong_questions' || key === 'notes' || key === 'llm_config') {
+      localStorage.setItem(LS_PREFIX + key, JSON.stringify(val));
+    }
+  } catch {
+    // ignore quota error
+  }
   const db = await openDB();
   if (db) {
     try {
@@ -358,13 +366,8 @@ async function kvSet<T>(key: string, val: T): Promise<void> {
       });
       return;
     } catch {
-      // fall through to localStorage
+      // shadow mirror already written above
     }
-  }
-  try {
-    localStorage.setItem(LS_PREFIX + key, JSON.stringify(val));
-  } catch {
-    // ignore quota error
   }
 }
 

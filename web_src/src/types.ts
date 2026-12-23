@@ -241,6 +241,20 @@ export interface QuizSubmitResponse {
 export type NoteCardType = 'feynman_anchor' | 'pitfall_refute' | 'extension_insight';
 
 export type RuntimeMode = 'local_server' | 'standalone_pwa';
+export type CloudSyncProvider = 'github' | 'gitee';
+
+export interface CloudSyncConfig {
+  enabled: boolean;
+  provider: CloudSyncProvider;
+  owner: string;
+  repo: string;
+  branch: string;
+  token: string;
+  auto_push: boolean;
+  last_sync_at: string | null;
+  last_sync_direction: 'push' | 'pull' | null;
+  last_error: string | null;
+}
 
 export interface BackupPackage {
   schema_version: string;

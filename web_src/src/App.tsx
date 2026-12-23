@@ -1,16 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Clock,
+  Cloud,
   Cpu,
   Database,
-  Download,
-  FileText,
   HardDrive,
   PanelRightClose,
   PanelRightOpen,
   RefreshCw,
   Smartphone,
-  Upload,
 } from 'lucide-react';
 import { api } from './api';
 import { BriefingView } from './components/BriefingView';
@@ -18,9 +16,29 @@ import { CopilotDock } from './components/CopilotDock';
 import { Galaxy3D } from './components/Galaxy3D';
 import { QuizView } from './components/QuizView';
 import { ResultWallView } from './components/ResultWallView';
+import { SyncModal } from './components/SyncModal';
+import {
+  type BackupMeta,
+  buildNotesMarkdown,
+  checkRemoteNewer,
+  clearLocalDirectory,
+  loadBackupMeta,
+  loadCloudSyncConfig,
+  markBackupFresh,
+  needsBackupReminder,
+  pickLocalDirectory,
+  pullBackupFromCloud,
+  pushBackupToCloud,
+  recordProgressMutation,
+  requestPersistentStorage,
+  restoreSavedDirHandle,
+  saveCloudSyncConfig,
+  writeBackupToLocalDirectory,
+} from './syncEngine';
 import type {
   BackupPackage,
   ChapterQuizPayload,
+  CloudSyncConfig,
   DashboardPayload,
   NoteCard,
   NoteCardType,
@@ -43,13 +61,34 @@ export default function App() {
   const [wakePrompt, setWakePrompt] = useState('');
   const [dockOpen, setDockOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 1024 : true));
   const [runtimeMode, setRuntimeMode] = useState<RuntimeMode>('local_server');
-  const [showBackupMenu, setShowBackupMenu] = useState(false);
+  const [showSyncModal, setShowSyncModal] = useState(false);
+  const [storagePersisted, setStoragePersisted] = useState(false);
+  const [syncCfg, setSyncCfg] = useState<CloudSyncConfig>(() => loadCloudSyncConfig());
+  const [backupMeta, setBackupMeta] = useState<BackupMeta>(() => loadBackupMeta());
+  const [syncing, setSyncing] = useState(false);
+  const [remoteNewerAt, setRemoteNewerAt] = useState<string | null>(null);
+  const [boundDirName, setBoundDirName] = useState<string | null>(null);
   const [installPromptEvent, setInstallPromptEvent] = useState<any>(null);
   const [isStandalone, setIsStandalone] = useState(false);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const autoSyncTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    // Layer 1: request OS-level persistent storage lock + restore desktop dir handle + check cloud updates
+    requestPersistentStorage().then((r) => setStoragePersisted(r.persisted));
+    restoreSavedDirHandle().then((name) => {
+      if (name) setBoundDirName(name);
+    });
+    const curSync = loadCloudSyncConfig();
+    if (curSync.enabled) {
+      checkRemoteNewer(curSync).then((ts) => {
+        if (ts) setRemoteNewerAt(ts);
+      });
+    }
+  }, []);
 
   useEffect(() => {
     const standalone =
@@ -111,12 +150,130 @@ export default function App() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  const scheduleAutoSync = useCallback(() => {
+    const nextMeta = recordProgressMutation();
+    setBackupMeta(nextMeta);
+    if (autoSyncTimerRef.current) {
+      window.clearTimeout(autoSyncTimerRef.current);
+    }
+    autoSyncTimerRef.current = window.setTimeout(async () => {
+      try {
+        const pkg = await api.exportBackup();
+        // Layer 3: Desktop local folder silent write (if bound & already permitted)
+        const wroteLocal = await writeBackupToLocalDirectory(pkg, false);
+        if (wroteLocal) {
+          setBackupMeta(loadBackupMeta());
+        }
+        // Layer 2: Cloud private repo silent push (if enabled & auto_push on)
+        const cfg = loadCloudSyncConfig();
+        if (cfg.enabled && cfg.auto_push && cfg.owner && cfg.repo && cfg.token) {
+          setSyncing(true);
+          try {
+            await pushBackupToCloud(cfg, pkg);
+            setSyncCfg(loadCloudSyncConfig());
+            setBackupMeta(loadBackupMeta());
+            setRemoteNewerAt(null);
+          } catch (err: any) {
+            const failed: CloudSyncConfig = { ...cfg, last_error: err?.message || '网络异常' };
+            saveCloudSyncConfig(failed);
+            setSyncCfg(failed);
+          } finally {
+            setSyncing(false);
+          }
+        }
+      } catch {
+        // ignore silent background sync errors
+      }
+    }, 2000);
+  }, []);
+
+  const handleSaveSyncConfig = (next: CloudSyncConfig) => {
+    saveCloudSyncConfig(next);
+    setSyncCfg(next);
+    if (next.enabled) {
+      showToast(`已启用 ${next.provider === 'gitee' ? 'Gitee' : 'GitHub'} 私有仓库自动同步`);
+    }
+  };
+
+  const handlePushCloud = async (cfgOverride: CloudSyncConfig) => {
+    setSyncing(true);
+    try {
+      const pkg = await api.exportBackup();
+      await pushBackupToCloud(cfgOverride, pkg);
+      setSyncCfg(loadCloudSyncConfig());
+      setBackupMeta(loadBackupMeta());
+      setRemoteNewerAt(null);
+      showToast(`已成功推送到 ${cfgOverride.provider === 'gitee' ? 'Gitee' : 'GitHub'} 私有仓库`);
+    } catch (err: any) {
+      const failed: CloudSyncConfig = { ...cfgOverride, last_error: err?.message || '推送失败' };
+      saveCloudSyncConfig(failed);
+      setSyncCfg(failed);
+      showToast(`推送失败：${err.message}`);
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const handlePullCloud = async (cfgOverride: CloudSyncConfig) => {
+    setSyncing(true);
+    try {
+      const pkg = await pullBackupFromCloud(cfgOverride);
+      const res = await api.importBackup(pkg);
+      await refreshAll();
+      setSyncCfg(loadCloudSyncConfig());
+      setBackupMeta(loadBackupMeta());
+      setRemoteNewerAt(null);
+      showToast(`已从云端恢复 ${res.imported_sub_points} 个节点进度与 ${res.imported_notes} 张短卡`);
+    } catch (err: any) {
+      showToast(`拉取失败：${err.message}`);
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const handleBindLocalDir = async () => {
+    try {
+      const name = await pickLocalDirectory();
+      setBoundDirName(name);
+      const pkg = await api.exportBackup();
+      const ok = await writeBackupToLocalDirectory(pkg, true);
+      if (ok) {
+        setBackupMeta(loadBackupMeta());
+        showToast(`已绑定本机目录「${name}」并完成首次写入`);
+      }
+    } catch (err: any) {
+      if (err?.name !== 'AbortError') showToast(`绑定失败：${err.message}`);
+    }
+  };
+
+  const handleWriteLocalDirNow = async () => {
+    try {
+      const pkg = await api.exportBackup();
+      const ok = await writeBackupToLocalDirectory(pkg, true);
+      if (ok) {
+        setBackupMeta(loadBackupMeta());
+        showToast('已将最新进度与短卡写入本机目录');
+      } else {
+        showToast('未获得目录写入权限，请重新绑定');
+      }
+    } catch (err: any) {
+      showToast(`写入失败：${err.message}`);
+    }
+  };
+
+  const handleClearLocalDir = async () => {
+    await clearLocalDirectory();
+    setBoundDirName(null);
+    showToast('已解绑本机目录');
+  };
+
   const handleExportJson = async () => {
     try {
       const pkg = await api.exportBackup();
       const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
       triggerDownload(`408-progress-${stamp}.json`, JSON.stringify(pkg, null, 2), 'application/json');
-      setShowBackupMenu(false);
+      setBackupMeta(markBackupFresh());
+      setShowSyncModal(false);
       showToast('已导出本地进度备份包（支持电脑与平板互通）');
     } catch (err: any) {
       showToast(`导出失败：${err.message}`);
@@ -125,32 +282,8 @@ export default function App() {
 
   const handleExportMarkdown = () => {
     const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-    const grouped = new Map<string, NoteCard[]>();
-    notes.forEach((n) => {
-      const list = grouped.get(n.chapter_id) || [];
-      list.push(n);
-      grouped.set(n.chapter_id, list);
-    });
-    const lines: string[] = [
-      '# 408 Study Copilot · 个人考前冲刺短卡集',
-      '',
-      `> 导出日期：${new Date().toISOString().slice(0, 10)} · 共 ${notes.length} 张短卡`,
-      '',
-    ];
-    if (notes.length === 0) {
-      lines.push('暂无已沉淀的高价值短卡。');
-    } else {
-      for (const [chId, list] of grouped.entries()) {
-        lines.push(`## ${chId}`, '');
-        for (const n of list) {
-          lines.push(`### [${n.type_label}] ${n.title}`);
-          if (n.sub_point_id) lines.push(`- 微考点：\`${n.sub_point_id}\``);
-          lines.push('', n.body, '');
-        }
-      }
-    }
-    triggerDownload(`408-feynman-notes-${stamp}.md`, lines.join('\n'), 'text/markdown;charset=utf-8');
-    setShowBackupMenu(false);
+    triggerDownload(`408-feynman-notes-${stamp}.md`, buildNotesMarkdown(notes), 'text/markdown;charset=utf-8');
+    setShowSyncModal(false);
     showToast('已导出 Obsidian 兼容 Markdown 短卡集');
   };
 
@@ -163,7 +296,8 @@ export default function App() {
       const pkg = JSON.parse(text) as BackupPackage;
       const res = await api.importBackup(pkg);
       await refreshAll();
-      setShowBackupMenu(false);
+      setBackupMeta(markBackupFresh());
+      setShowSyncModal(false);
       showToast(`已导入 ${res.imported_sub_points} 个节点进度与 ${res.imported_notes} 张短卡`);
     } catch (err: any) {
       showToast(`导入失败：${err.message}`);
@@ -214,7 +348,8 @@ export default function App() {
     setSubmitResult(res);
     setView('result');
     await refreshAll();
-    showToast(`判卷完成：错 ${res.summary.wrong} / 蒙 ${res.summary.guessed_correct}，已更新 3D 星图`);
+    scheduleAutoSync();
+    showToast(`判卷完成：错 ${res.summary.wrong} / 蒙 ${res.summary.guessed_correct}，已更新认知图谱`);
   };
 
   const syncIntent = async (payload: {
@@ -283,6 +418,7 @@ export default function App() {
   ) => {
     await api.patchNode(spId, { action });
     await refreshAll();
+    scheduleAutoSync();
     showToast(action === 'ignore_false_positive' ? '已忽略误判（恢复浅绿）' : '已手动标记为深绿攻克');
   };
 
@@ -306,6 +442,7 @@ export default function App() {
       type: 'feynman_anchor',
     });
     await refreshAll();
+    scheduleAutoSync();
     showToast('个人白话锚点已存入本地 feynman_notes/');
   };
 
@@ -318,18 +455,21 @@ export default function App() {
   }) => {
     await api.createNote(payload);
     await refreshAll();
+    scheduleAutoSync();
     showToast('高价值短卡已保存');
   };
 
   const handleUpdateNote = async (noteId: string, body: string) => {
     await api.updateNote(noteId, { body });
     await refreshAll();
+    scheduleAutoSync();
     showToast('短卡已更新');
   };
 
   const handleDeleteNote = async (noteId: string) => {
     await api.deleteNote(noteId);
     await refreshAll();
+    scheduleAutoSync();
     showToast('短卡已删除');
   };
 
@@ -344,6 +484,7 @@ export default function App() {
   const sc = dashboard.summary.status_counts;
   const activeChapterId = chapterQuiz?.chapter.id || submitResult?.chapter_id || 'co_03_cache';
   const pending: PendingSession = dashboard.pending_session;
+  const backupReminder = needsBackupReminder(syncCfg, backupMeta);
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-[#f4f1ea] text-[#2b2523]">
@@ -440,52 +581,28 @@ export default function App() {
 
           <div className="relative">
             <button
-              onClick={() => setShowBackupMenu((v) => !v)}
-              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs transition ${
-                showBackupMenu
+              onClick={() => setShowSyncModal(true)}
+              className={`relative inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs transition ${
+                showSyncModal
                   ? 'border-[#7e4b8e] bg-[#f3eaf6] text-[#6d3b7d]'
+                  : syncCfg.enabled && !syncCfg.last_error
+                  ? 'border-[#aed9c5] bg-[#eef8f3] text-[#1d6444] hover:bg-[#e1f3ea]'
                   : 'border-[#dad3c8] bg-[#faf8f4] text-[#4f4740] hover:bg-[#e4ddd4]'
               }`}
-              title="本地进度备份与跨设备同步（电脑 / iPad / 安卓互通）"
+              title="长周期防丢与多端同步（Gitee / GitHub 私有仓库 + 本地目录 + JSON/MD 备份）"
             >
-              <HardDrive className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">备份同步</span>
+              {syncCfg.enabled ? <Cloud className="h-3.5 w-3.5" /> : <HardDrive className="h-3.5 w-3.5" />}
+              <span className="hidden sm:inline">
+                {syncing ? '同步中...' : syncCfg.enabled ? '云同步' : '备份同步'}
+              </span>
+              {(backupReminder.needed || remoteNewerAt || syncCfg.last_error) && (
+                <span
+                  className={`absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full ring-2 ring-[#ece7e1] ${
+                    syncCfg.last_error ? 'bg-[#c8373b]' : remoteNewerAt ? 'bg-[#7e4b8e]' : 'bg-[#c27803]'
+                  }`}
+                />
+              )}
             </button>
-
-            {showBackupMenu && (
-              <>
-                <div className="fixed inset-0 z-30" onClick={() => setShowBackupMenu(false)} />
-                <div className="absolute right-0 top-10 z-40 w-60 space-y-1.5 rounded-xl border border-[#d6cfc5] bg-[#faf8f4] p-2.5 text-xs shadow-lg">
-                  <div className="px-1 text-[10.5px] font-semibold text-[#5c534b]">
-                    本地数据主权 · 跨设备互通
-                  </div>
-                  <button
-                    onClick={handleExportJson}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[#2b2523] hover:bg-[#ece6dd]"
-                  >
-                    <Download className="h-3.5 w-3.5 text-[#7e4b8e]" />
-                    <span>导出进度包 (.json)</span>
-                  </button>
-                  <button
-                    onClick={() => fileInputRef.current?.click()}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[#2b2523] hover:bg-[#ece6dd]"
-                  >
-                    <Upload className="h-3.5 w-3.5 text-[#2f8f63]" />
-                    <span>导入进度包 (.json)</span>
-                  </button>
-                  <button
-                    onClick={handleExportMarkdown}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[#2b2523] hover:bg-[#ece6dd]"
-                  >
-                    <FileText className="h-3.5 w-3.5 text-[#4a7091]" />
-                    <span>导出短卡笔记 (.md)</span>
-                  </button>
-                  <div className="border-t border-[#e5dfd6] px-1 pt-1.5 text-[10px] leading-relaxed text-[#857b71]">
-                    数据全部存在本设备本地，零云端账号。iPad / 安卓可点浏览器「添加到主屏幕」离线秒开。
-                  </div>
-                </div>
-              </>
-            )}
             <input
               ref={fileInputRef}
               type="file"
@@ -580,12 +697,36 @@ export default function App() {
                 onCreateNote={handleCreateNote}
                 onUpdateNote={handleUpdateNote}
                 onDeleteNote={handleDeleteNote}
-                onStateMutated={refreshAll}
+                onStateMutated={async () => {
+                  await refreshAll();
+                  scheduleAutoSync();
+                }}
               />
             </div>
           </>
         )}
       </div>
+
+      {/* 4-Layer Durability & Cloud Sync Modal */}
+      <SyncModal
+        open={showSyncModal}
+        onClose={() => setShowSyncModal(false)}
+        storagePersisted={storagePersisted}
+        syncCfg={syncCfg}
+        backupMeta={backupMeta}
+        syncing={syncing}
+        remoteNewerAt={remoteNewerAt}
+        boundDirName={boundDirName}
+        onSaveSyncConfig={handleSaveSyncConfig}
+        onPushCloud={handlePushCloud}
+        onPullCloud={handlePullCloud}
+        onExportJson={handleExportJson}
+        onImportJsonClick={() => fileInputRef.current?.click()}
+        onExportMarkdown={handleExportMarkdown}
+        onBindLocalDir={handleBindLocalDir}
+        onWriteLocalDirNow={handleWriteLocalDirNow}
+        onClearLocalDir={handleClearLocalDir}
+      />
 
       {/* Quiet Obsidian Floating Toast */}
       {toast && (
