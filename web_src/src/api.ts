@@ -3,6 +3,7 @@ import type {
   BackupPackage,
   ChapterQuizPayload,
   DashboardPayload,
+  LegacyChatMode,
   LLMConfigPublic,
   LLMModelsResult,
   LLMProtocol,
@@ -101,7 +102,7 @@ export const api = {
 
   async postFeynmanIntent(payload: {
     chapter_id?: string;
-    trigger_mode?: 'quiz_review' | 'feynman_prep' | 'variant_drill' | 'free_qa';
+    trigger_mode?: LegacyChatMode;
     target_sub_points?: string[];
     pinned_questions?: PinnedQuestion[];
     feynman_draft?: string;
@@ -173,7 +174,7 @@ export const api = {
 
   async sendChat(payload: {
     chapter_id: string;
-    trigger_mode: 'quiz_review' | 'feynman_prep' | 'variant_drill' | 'free_qa';
+    trigger_mode: LegacyChatMode;
     target_sub_points: string[];
     pinned_questions: PinnedQuestion[];
     messages: Array<{ role: 'user' | 'assistant'; content: string }>;

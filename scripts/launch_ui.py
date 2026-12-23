@@ -365,27 +365,17 @@ def handle_quiz_submit(paths: DataPaths, body: dict[str, Any]) -> dict[str, Any]
         write_json_atomic(paths.mastery_state, mastery)
         write_json_atomic(paths.wrong_questions, wrong_q)
 
-        # Auto-create pending_session.json handoff slip
+        # Learner-controlled handoff: NEVER auto-stuff wrong questions into the AI chat dock.
+        # Submitting a quiz strictly updates sub-point mastery & FSRS; the learner decides what to ask.
         session_id = f"sess_{uuid.uuid4().hex[:10]}"
         pending_payload = {
             "schema_version": "1.0.0",
             "session_id": session_id,
-            "status": "pending" if problem_wall or target_sps else "idle",
-            "trigger_mode": "quiz_review" if problem_wall else "feynman_prep",
+            "status": "idle",
+            "trigger_mode": "qa",
             "chapter_id": chapter_id,
-            "target_sub_points": [r["sub_point_id"] for r in sub_point_results if r["new_status"] in ("red", "yellow")] or target_sps[:2],
-            "pinned_questions": [
-                {
-                    "q_id": p["q_id"],
-                    "sub_point_id": p["sub_point_id"],
-                    "selected": p["selected"],
-                    "official_answer": p["official_answer"],
-                    "guessed": p["guessed"],
-                    "is_correct": p["is_correct"],
-                    "textbook_ref": p["textbook_ref"],
-                }
-                for p in problem_wall
-            ],
+            "target_sub_points": [],
+            "pinned_questions": [],
             "feynman_draft": "",
             "created_at": now_iso(),
             "updated_at": now_iso(),
@@ -416,7 +406,8 @@ def handle_feynman_intent(paths: DataPaths, body: dict[str, Any]) -> dict[str, A
     with STATE_LOCK:
         prev = read_json(paths.pending_session, default=default_pending_session())
         chapter_id = body.get("chapter_id") or prev.get("chapter_id") or "co_03_cache"
-        trigger_mode = body.get("trigger_mode") or "feynman_prep"
+        raw_mode = str(body.get("trigger_mode") or prev.get("trigger_mode") or "qa").strip().lower()
+        trigger_mode = "feynman" if raw_mode in ("feynman", "feynman_prep", "variant_drill") else "qa"
         target_sps = body.get("target_sub_points")
         if target_sps is None:
             target_sps = prev.get("target_sub_points", [])
@@ -428,10 +419,11 @@ def handle_feynman_intent(paths: DataPaths, body: dict[str, Any]) -> dict[str, A
             draft = prev.get("feynman_draft", "")
 
         session_id = prev.get("session_id") or f"sess_{uuid.uuid4().hex[:10]}"
+        is_active = bool(target_sps or pinned_qs or str(draft).strip())
         payload = {
             "schema_version": "1.0.0",
             "session_id": session_id,
-            "status": "pending",
+            "status": "pending" if is_active else "idle",
             "trigger_mode": trigger_mode,
             "chapter_id": chapter_id,
             "target_sub_points": list(dict.fromkeys(target_sps)),
@@ -445,14 +437,15 @@ def handle_feynman_intent(paths: DataPaths, body: dict[str, Any]) -> dict[str, A
     # Compose crisp wake prompt for Agent handoff
     sp_text = "、".join(payload["target_sub_points"]) if payload["target_sub_points"] else chapter_id
     q_count = len(payload["pinned_questions"])
-    if trigger_mode == "variant_drill":
-        wake_cmd = f"按 408-study-copilot 交接单对 {sp_text} 的 {q_count} 道历史错题进行隐选项改条件变式抽查。"
-    elif payload["feynman_draft"]:
-        wake_cmd = f"读取 408-study-copilot 交接单，针对 {sp_text} 审查我在预备舱写的 60 秒闭卷费曼草稿并反黑话追问。"
+    if trigger_mode == "feynman":
+        if payload["feynman_draft"]:
+            wake_cmd = f"读取 408-study-copilot 交接单，针对 {sp_text} 审查我在预备舱写的 60 秒闭卷费曼草稿并反黑话追问。"
+        else:
+            wake_cmd = f"读取 408-study-copilot 交接单，对微考点 {sp_text} 启动 60 秒闭卷费曼检验（或隐选项变式追问）。"
     elif q_count > 0:
-        wake_cmd = f"读取 408-study-copilot 交接单，复盘我刚放入交接篮的 {q_count} 道题（考点：{sp_text}）并启动闭卷费曼。"
+        wake_cmd = f"读取 408-study-copilot 交接单，拆解我主动挂入的 {q_count} 道题（考点：{sp_text}），聚焦底层原理与干扰项陷阱（不改动掌握度）。"
     else:
-        wake_cmd = f"读取 408-study-copilot 交接单，对微考点 {sp_text} 启动 60 秒闭卷费曼输出与反黑话追问。"
+        wake_cmd = f"读取 408-study-copilot 交接单，针对 {sp_text} 进行 408 底层原理答疑（不改动掌握度）。"
 
     return {"pending_session": payload, "wake_prompt": wake_cmd}
 

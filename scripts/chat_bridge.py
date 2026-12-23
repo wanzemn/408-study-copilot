@@ -31,14 +31,31 @@ from scripts.config import (
     DataPaths,
     QUESTIONS_DIR,
     SYLLABUS_FILE,
+    default_mastery_state,
     now_iso,
     read_json,
     write_json_atomic,
 )
-from scripts.record_eval import append_note, record_evaluation
+from scripts.record_eval import list_notes, record_evaluation
 from scripts.slice_textbook import slice_knowledge
 
 ACTIONS_RE = re.compile(r"<copilot_actions>\s*([\s\S]*?)\s*</copilot_actions>", re.IGNORECASE)
+
+STATUS_ZH = {
+    "unlearned": "未学",
+    "red": "红(盲区)",
+    "yellow": "黄(蒙对)",
+    "light_green": "浅绿(刷通待费曼)",
+    "dark_green": "深绿(已讲透)",
+}
+
+
+def normalize_chat_mode(mode: str | None) -> str:
+    """Collapse legacy 4-mode names cleanly into the streamlined 2-mode contract: qa | feynman."""
+    m = (mode or "qa").strip().lower()
+    if m in ("feynman", "feynman_prep", "variant_drill"):
+        return "feynman"
+    return "qa"
 
 PROVIDER_PRESETS: dict[str, dict[str, Any]] = {
     # --- 国内主流 ---
@@ -554,6 +571,67 @@ def test_llm_connection(paths: DataPaths, override: dict[str, Any] | None = None
         return {"ok": False, "latency_ms": ms, "error": str(exc)}
 
 
+def _build_learner_snapshot(
+    paths: DataPaths,
+    ch_map: dict[str, dict[str, Any]],
+    chapter_id: str,
+    target_sub_points: list[str],
+) -> str:
+    """Build a compact snapshot of the learner's current mastery & saved short cards (read-only context)."""
+    mastery = read_json(paths.mastery_state, default=default_mastery_state())
+    sp_states = mastery.get("sub_points", {})
+    sp_name_map: dict[str, str] = {}
+    for ch in ch_map.values():
+        for sp in ch.get("sub_points", []):
+            sp_name_map[sp["id"]] = sp["name"]
+
+    lines: list[str] = []
+    focus_sps = list(dict.fromkeys([sp for sp in target_sub_points if sp]))
+    if focus_sps:
+        for spid in focus_sps[:6]:
+            st = sp_states.get(spid) or {}
+            status = STATUS_ZH.get(st.get("status", "unlearned"), "未学")
+            wrong = int(st.get("wrong_count", 0))
+            guessed = int(st.get("guessed_count", 0))
+            next_rev = (st.get("fsrs") or {}).get("next_review") or "-"
+            lines.append(
+                f"- {sp_name_map.get(spid, spid)} (`{spid}`): {status} | 累计错 {wrong} · 蒙 {guessed} · 下次复习 {next_rev}"
+            )
+    elif chapter_id in ch_map:
+        ch_sps = ch_map[chapter_id].get("sub_points", [])
+        weak_lines = []
+        counts = {"red": 0, "yellow": 0, "light_green": 0, "dark_green": 0}
+        for sp in ch_sps:
+            st = sp_states.get(sp["id"]) or {}
+            code = st.get("status", "unlearned")
+            if code in counts:
+                counts[code] += 1
+            if code in ("red", "yellow"):
+                weak_lines.append(
+                    f"- {sp['name']} (`{sp['id']}`): {STATUS_ZH[code]}（错 {st.get('wrong_count', 0)} / 蒙 {st.get('guessed_count', 0)}）"
+                )
+        lines.append(
+            f"本章掌握度统计：红 {counts['red']} · 黄 {counts['yellow']} · 浅绿 {counts['light_green']} · 深绿 {counts['dark_green']} / 共 {len(ch_sps)} 考点"
+        )
+        lines.extend(weak_lines[:5])
+
+    notes = list_notes(paths, chapter_id=chapter_id) if chapter_id else []
+    if focus_sps and notes:
+        focus_set = set(focus_sps)
+        prioritized = [n for n in notes if n.get("sub_point_id") in focus_set] + [
+            n for n in notes if n.get("sub_point_id") not in focus_set
+        ]
+    else:
+        prioritized = notes
+    if prioritized:
+        lines.append("学者已记录短卡（已内化要点，无需重复灌输）：")
+        for n in prioritized[:3]:
+            snippet = (n.get("body") or "").strip().replace("\n", " ")[:100]
+            lines.append(f"- [{n.get('type_label', '短卡')}] {n.get('title', '')}：{snippet}")
+
+    return "\n".join(lines).strip()
+
+
 def _gather_context(
     paths: DataPaths,
     chapter_id: str,
@@ -567,9 +645,12 @@ def _gather_context(
         for sp in c.get("sub_points", []):
             sp_to_ch[sp["id"]] = c["id"]
 
+    # Always include the most recently pinned 6 questions in full detail; disclose any earlier omitted IDs
     q_blocks: list[str] = []
     q_cache: dict[str, dict[str, Any]] = {}
-    for pq in pinned_questions[:6]:
+    recent_pinned = pinned_questions[-6:]
+    omitted_ids = [str(pq.get("q_id") or "") for pq in pinned_questions[:-6] if pq.get("q_id")]
+    for pq in recent_pinned:
         qid = str(pq.get("q_id") or "")
         spid = str(pq.get("sub_point_id") or "")
         cid = sp_to_ch.get(spid) or chapter_id
@@ -591,13 +672,33 @@ def _gather_context(
                 f"官方标准答案：{full_q['official_answer']} | 用户作答：{pq.get('selected') or '未答'} | 蒙的：{pq.get('guessed', False)}\n"
                 f"官方采分与排错依据：{rubric_str}"
             )
+    if omitted_ids:
+        q_blocks.append(f"（另有 {len(omitted_ids)} 道较早挂入题目未展开全文：{', '.join(omitted_ids[:12])}）")
 
+    # Slice relevant textbook / concept patches with strict deduplication
     slice_sources: list[dict[str, Any]] = []
     slice_blocks: list[str] = []
-    refs = list(dict.fromkeys([sp for sp in target_sub_points if sp] + ([chapter_id] if not target_sub_points and chapter_id else [])))
+    seen_slices: set[tuple[str, str, int, int]] = set()
+    inferred_sps = [str(pq.get("sub_point_id") or "") for pq in recent_pinned if pq.get("sub_point_id")]
+    refs = list(
+        dict.fromkeys(
+            [sp for sp in target_sub_points if sp]
+            + inferred_sps
+            + ([chapter_id] if not target_sub_points and not inferred_sps and chapter_id else [])
+        )
+    )
     for ref in refs[:3]:
         sl = slice_knowledge(ref, data_dir=paths.root, max_lines=75)
         if sl.get("found"):
+            dedup_key = (
+                str(sl["source_mode"]),
+                str(sl.get("file", "")),
+                int(sl.get("start_line", 1)),
+                int(sl.get("end_line", 1)),
+            )
+            if dedup_key in seen_slices:
+                continue
+            seen_slices.add(dedup_key)
             slice_sources.append(
                 {
                     "ref": ref,
@@ -617,42 +718,42 @@ def _gather_context(
         if ch_info
         else f"当前章节：{chapter_id or '通用 408'}"
     )
+    snapshot = _build_learner_snapshot(paths, ch_map, chapter_id, target_sub_points or inferred_sps)
+
     sections = [header]
+    if snapshot:
+        sections.append("## 学者当前掌握度与已有短卡（仅作背景参考）\n" + snapshot)
     if q_blocks:
-        sections.append("## 用户拖入的题目与确定性官方答案（严禁编造或推翻确定答案）\n" + "\n\n".join(q_blocks))
+        sections.append("## 学者主动挂入的题目与确定性官方答案（严禁编造或推翻确定答案）\n" + "\n\n".join(q_blocks))
     if slice_blocks:
         sections.append("## 原教材/考官内参切片（仅作纠偏依据，绝不整篇照搬甩给用户）\n" + "\n\n".join(slice_blocks))
     return "\n\n".join(sections), slice_sources
 
 
 def build_system_prompt(mode: str, context_text: str) -> str:
-    mode_rules = {
-        "quiz_review": "当前处于【错题复盘模式】：聚焦拆解用户错选原因、干扰项陷阱与底层机制，再抛 1 个短追问确认用户真懂；允许在确认讲透后输出 eval。",
-        "feynman_prep": "当前处于【费曼输出模式】：化身较真小白，用户未闭卷口述前绝不剧透答案；拦截一切“硬件自动处理/内部机制/保存现场”类黑话，最多追问 2~3 轮防疲劳熔断；讲透则输出 eval=pass 升深绿。",
-        "variant_drill": "当前处于【变式抽查模式】：严禁贴出原题 ABCD 选项！隐去选项直接提问，或改写 1 个前置条件（如直接映射改 2 路组相联、按字节改按字编址、写直达改回写）考变式；答对则输出 eval=pass 或 yellow，错则 red。",
-        "free_qa": "当前处于【自由延伸提问模式】：畅所欲言解答 408 原理与跨科拓展。严禁输出任何 eval（永不把探索提问标红标黄），有高价值洞察时可输出 extension_insight 短卡。",
-    }.get(mode, "当前处于【错题复盘模式】。")
+    norm = normalize_chat_mode(mode)
+    if norm == "feynman":
+        mode_rule = (
+            "当前处于【费曼检验模式】（学者主动发起的闭卷自测 / 变式抽查）：\n"
+            "- 化身较真小白，学者未先闭卷口述或作答前绝不剧透完整机制；若做变式抽查，严禁贴出原题 ABCD 选项，改为隐选项提问或改写 1 个前置条件（如路数/编址单位/写策略）。\n"
+            "- 严厉拦截“硬件自动处理/内部机制/保存现场”类黑话，最多追问 2~3 轮防疲劳熔断。\n"
+            "- 仅当确认学者真正讲透（pass）或暴露明确因果断层（yellow/red）时，在回复**最末尾**附加掌握度更新标签（系统会自动解析并从正文隐藏；不要自动塞笔记，短卡由学者自己决定是否保存）：\n"
+            '<copilot_actions>\n{"evals": [{"sub_point_id": "微考点ID", "result": "pass|yellow|red"}]}\n</copilot_actions>\n'
+            "- 若本轮还在追问中、尚未结案，**不要**输出 `<copilot_actions>`。"
+        )
+    else:
+        mode_rule = (
+            "当前处于【答疑复盘模式】（自由提问与主动错题拆解合一）：\n"
+            "- 直接响应学者的提问：若学者主动挂入了某道题，聚焦拆解其卡点、干扰项陷阱与软硬件底层因果；若是自由概念/跨科提问，精准剖析原理与 408 口径差异。\n"
+            "- 主动权完全归学者：**严禁输出任何 `<copilot_actions>` 标签**，绝不擅自改动掌握度热力图，也绝不替学者自动塞短卡。"
+        )
 
-    return f"""你是 408 Study Copilot 的严苛考官与认知编译器，服务于目标 115~135+ 的计算机考研 408 考生。
+    return f"""你是 408 Study Copilot 的精准考官与底层原理解析助手，服务于目标 115~135+ 的计算机考研 408 考生。
 
 核心红线：
 1. 绝不生成“本章完美总结 / 万字笔记”，回复保持精准克制、直击软硬件底层因果，可用 LaTeX 公式（$...$）和简短代码块。
-2. 严禁盲信或编造教材结论，严格依据下方给出的原教材切片与确定性官方采分点作答。
-3. {mode_rules}
-4. 自主识别高价值短卡与掌握度更新协议：
-   - 当本轮对话中出现真正值得考前 10 秒唤醒的精华（用户自己说出的高光白话 -> feynman_anchor；实际踩坑驳斥 -> pitfall_refute；跨科延伸洞察 -> extension_insight），或在非 free_qa 模式下可以判定微考点掌握度时，请在回复**最末尾**附加如下结构化标签（系统会自动解析落盘并从正文中隐藏，不要在正文里重复解释此标签）：
-<copilot_actions>
-{{
-  "evals": [
-    {{"sub_point_id": "微考点ID", "result": "pass|yellow|red"}}
-  ],
-  "notes": [
-    {{"chapter_id": "章节ID", "sub_point_id": "微考点ID", "type": "feynman_anchor|pitfall_refute|extension_insight", "title": "10字内短标题", "body": "1到2句精炼大白话，白话锚点优先提炼用户原话", "source": "auto_user_quote|skill_auto"}}
-  ]
-}}
-</copilot_actions>
-   - 如果本轮只是普通追问、没有新短卡也没到结案判定时机，**不要**输出 `<copilot_actions>` 块。
-   - 在 `free_qa` 模式下，`evals` 必须为空数组 `[]`。
+2. 严禁编造教材结论或推翻确定性官方答案，严格依据下方原教材切片与采分点作答。
+3. {mode_rule}
 
 ---
 {context_text}
@@ -666,7 +767,6 @@ def parse_and_apply_actions(
     default_chapter: str,
 ) -> tuple[str, dict[str, Any]]:
     applied_evals: list[dict[str, Any]] = []
-    applied_notes: list[dict[str, Any]] = []
     receipts: list[str] = []
 
     match = ACTIONS_RE.search(raw_reply)
@@ -679,7 +779,10 @@ def parse_and_apply_actions(
     except json.JSONDecodeError:
         return clean_reply, {"evals": [], "notes": [], "receipts": []}
 
-    if mode != "free_qa":
+    # Strictly honor learner sovereignty:
+    # 1. Only explicit 'feynman' self-check mode can mutate mastery_state.json.
+    # 2. Never auto-insert notes behind the learner's back (UI provides 1-click "存为短卡").
+    if normalize_chat_mode(mode) == "feynman":
         for ev in data.get("evals") or []:
             spid = str(ev.get("sub_point_id") or "").strip()
             res = str(ev.get("result") or "").strip()
@@ -688,38 +791,39 @@ def parse_and_apply_actions(
                     paths,
                     sub_point_id=spid,
                     result=res,
-                    mode="feynman" if mode == "feynman_prep" else ("variant" if mode == "variant_drill" else "review"),
+                    mode="feynman",
                     resolve_session=(res == "pass"),
                 )
                 applied_evals.append(rec)
                 receipts.append(f"节点 `{spid}`: {rec['old_status']} → {rec['new_status']} (FSRS {rec['next_review']})")
 
-    for nt in data.get("notes") or []:
-        body = str(nt.get("body") or "").strip()
-        ntype = str(nt.get("type") or "feynman_anchor").strip()
-        if not body or ntype not in ("feynman_anchor", "pitfall_refute", "extension_insight"):
-            continue
-        ch_id = str(nt.get("chapter_id") or default_chapter or "co_03_cache").strip()
-        spid = str(nt.get("sub_point_id") or "").strip()
-        title = str(nt.get("title") or "高价值短卡").strip()
-        src = str(nt.get("source") or ("auto_user_quote" if ntype == "feynman_anchor" else "skill_auto")).strip()
-        saved = append_note(
-            paths,
-            chapter_id=ch_id,
-            note_type=ntype,
-            title=title,
-            body=body,
-            sub_point_id=spid,
-            source=src,
-        )
-        applied_notes.append(saved)
-        receipts.append(f"已自主沉淀 [{saved['type_label']}] {title}")
-
     return clean_reply, {
         "evals": applied_evals,
-        "notes": applied_notes,
+        "notes": [],
         "receipts": receipts,
     }
+
+
+def _compact_history(raw_messages: list[dict[str, Any]], max_recent: int = 14) -> list[dict[str, str]]:
+    clean: list[dict[str, str]] = []
+    for m in raw_messages:
+        role = m.get("role")
+        content = str(m.get("content") or "").strip()
+        if role in ("user", "assistant") and content:
+            clean.append({"role": role, "content": content})
+    if len(clean) <= max_recent:
+        return clean
+    # Preserve the initial user premise so long deep-dives never lose their starting goal
+    first_user = next((m for m in clean if m["role"] == "user"), None)
+    tail = clean[-(max_recent - 2) :]
+    if first_user and first_user is not tail[0]:
+        omitted = len(clean) - len(tail) - 1
+        return [
+            first_user,
+            {"role": "assistant", "content": f"（以上为本话题首轮前提，中间已折叠 {max(1, omitted)} 条较早对话）"},
+            *tail,
+        ]
+    return clean[-max_recent:]
 
 
 def handle_chat_turn(paths: DataPaths, body: dict[str, Any]) -> dict[str, Any]:
@@ -732,7 +836,7 @@ def handle_chat_turn(paths: DataPaths, body: dict[str, Any]) -> dict[str, Any]:
             "actions_applied": {"evals": [], "notes": [], "receipts": []},
         }
 
-    mode = str(body.get("trigger_mode") or "feynman_prep").strip()
+    mode = normalize_chat_mode(str(body.get("trigger_mode") or "qa"))
     chapter_id = str(body.get("chapter_id") or "co_03_cache").strip()
     target_sps = [str(x) for x in (body.get("target_sub_points") or []) if x]
     pinned_qs = list(body.get("pinned_questions") or [])
@@ -740,13 +844,7 @@ def handle_chat_turn(paths: DataPaths, body: dict[str, Any]) -> dict[str, Any]:
 
     context_text, slice_sources = _gather_context(paths, chapter_id, target_sps, pinned_qs)
     sys_prompt = build_system_prompt(mode, context_text)
-
-    clean_history = []
-    for m in user_messages[-14:]:
-        role = m.get("role")
-        content = str(m.get("content") or "").strip()
-        if role in ("user", "assistant") and content:
-            clean_history.append({"role": role, "content": content})
+    clean_history = _compact_history(user_messages, max_recent=14)
 
     raw_reply = call_llm(
         protocol=cfg["protocol"],

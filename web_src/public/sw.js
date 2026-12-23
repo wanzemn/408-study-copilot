@@ -1,4 +1,4 @@
-const CACHE_NAME = 'copilot-408-pwa-v4';
+const CACHE_NAME = 'copilot-408-pwa-v5';
 const CORE_ASSETS = [
   './',
   './index.html',

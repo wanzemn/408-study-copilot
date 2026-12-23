@@ -354,7 +354,7 @@ export default function App() {
 
   const syncIntent = async (payload: {
     chapter_id?: string;
-    trigger_mode?: 'quiz_review' | 'feynman_prep' | 'variant_drill' | 'free_qa';
+    trigger_mode?: 'qa' | 'feynman';
     target_sub_points?: string[];
     pinned_questions?: PinnedQuestion[];
     feynman_draft?: string;
@@ -372,26 +372,24 @@ export default function App() {
     const nextQs = exists ? cur.pinned_questions : [...cur.pinned_questions, q];
     const nextSps = Array.from(new Set([...cur.target_sub_points, q.sub_point_id]));
     await syncIntent({
-      chapter_id: chapterQuiz?.chapter.id || cur.chapter_id || 'co_03_cache',
-      trigger_mode: cur.trigger_mode || 'quiz_review',
+      chapter_id: chapterQuiz?.chapter.id || submitResult?.chapter_id || cur.chapter_id || 'co_03_cache',
+      trigger_mode: 'qa',
       target_sub_points: nextSps,
       pinned_questions: nextQs,
     });
-    showToast(`已将 ${q.q_id} 加入右侧交接舱`);
+    showToast(`已将 ${q.q_id} 挂入右侧「答疑复盘」`);
   };
 
   const handlePinSubPoint = async (sp: SubPointItem) => {
     if (!dashboard) return;
     setDockOpen(true);
-    const cur = dashboard.pending_session;
-    const nextSps = Array.from(new Set([...cur.target_sub_points, sp.id]));
     await syncIntent({
       chapter_id: sp.chapter_id,
-      trigger_mode: 'feynman_prep',
-      target_sub_points: nextSps,
-      pinned_questions: cur.pinned_questions,
+      trigger_mode: 'feynman',
+      target_sub_points: [sp.id],
+      pinned_questions: [],
     });
-    showToast(`已将「${sp.name}」送入右侧费曼预备舱`);
+    showToast(`已选中「${sp.name}」进入「费曼检验」`);
   };
 
   const handlePinSubPointById = async (spId: string) => {
@@ -422,15 +420,15 @@ export default function App() {
     showToast(action === 'ignore_false_positive' ? '已忽略误判（恢复浅绿）' : '已手动标记为深绿攻克');
   };
 
-  const handleTriggerFeynman = async (spIds: string[], qs: PinnedQuestion[]) => {
+  const handleTriggerFeynman = async (spId: string) => {
     setDockOpen(true);
     await syncIntent({
       chapter_id: submitResult?.chapter_id || chapterQuiz?.chapter.id || 'co_03_cache',
-      trigger_mode: qs.length > 0 ? 'quiz_review' : 'feynman_prep',
-      target_sub_points: spIds,
-      pinned_questions: qs,
+      trigger_mode: 'feynman',
+      target_sub_points: [spId],
+      pinned_questions: [],
     });
-    showToast('交接单已写入右侧费曼舱，可点击复制口令切回 Agent 对话框');
+    showToast('已就绪「费曼检验」，可随时开始 60 秒闭卷口述');
   };
 
   const handleSaveAnchor = async (spId: string, title: string, body: string) => {

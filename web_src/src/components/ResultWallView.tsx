@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   Flame,
   GripVertical,
-  Mic,
   Plus,
   Save,
   Sparkles,
@@ -17,7 +16,7 @@ interface ResultWallViewProps {
   result: QuizSubmitResponse;
   onBackToGalaxy: () => void;
   onRetryBlind: () => void;
-  onTriggerFeynman: (spIds: string[], questions: PinnedQuestion[]) => void;
+  onTriggerFeynman: (spId: string) => void;
   onPinQuestion: (q: PinnedQuestion) => void;
   onSaveAnchor: (spId: string, title: string, body: string) => Promise<void>;
 }
@@ -73,29 +72,6 @@ export const ResultWallView: React.FC<ResultWallViewProps> = ({
               盲刷这 {problem_wall.length} 道问题题
             </button>
           )}
-          <button
-            onClick={() =>
-              onTriggerFeynman(
-                sub_point_results
-                  .filter((r) => r.new_status === 'red' || r.new_status === 'yellow' || r.feynman_worthy)
-                  .map((r) => r.sub_point_id),
-                problem_wall.map((p) => ({
-                  q_id: p.q_id,
-                  sub_point_id: p.sub_point_id,
-                  sub_point_name: p.sub_point_name,
-                  selected: p.selected,
-                  official_answer: p.official_answer,
-                  guessed: p.guessed,
-                  is_correct: p.is_correct,
-                  textbook_ref: p.textbook_ref,
-                }))
-              )
-            }
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#7e4b8e] px-4 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-[#6a3d78]"
-          >
-            <Mic className="h-3.5 w-3.5" />
-            一键打包全部盲区进右侧费曼舱
-          </button>
         </div>
       </div>
 
@@ -123,12 +99,12 @@ export const ResultWallView: React.FC<ResultWallViewProps> = ({
 
       {/* Sub-Point Density Bar Chart + Feynman Trigger */}
       <div className="rounded-2xl border border-[#ddd6cc] bg-[#faf8f4] p-5">
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-1.5 text-sm font-semibold text-[#2b2523]">
             <Flame className="h-4 w-4 text-[#c8373b]" />
-            ③ 微考点盲区密度与定色结果（刷题最高封顶浅绿，通过费曼方升深绿）
+            ③ 错题已归纳至微考点掌握度（刷题封顶浅绿，主动费曼方升深绿）
           </h2>
-          <span className="text-[11px] text-[#8d8379]">已自动写入 mastery_state.json & pending_session.json</span>
+          <span className="text-[11px] text-[#8d8379]">已自动更新图谱掌握度与 FSRS 排期（不打扰右侧对话框）</span>
         </div>
 
         <div className="space-y-3">
@@ -156,23 +132,7 @@ export const ResultWallView: React.FC<ResultWallViewProps> = ({
                   </div>
                   {showFeynmanBtn && (
                     <button
-                      onClick={() =>
-                        onTriggerFeynman(
-                          [r.sub_point_id],
-                          problem_wall
-                            .filter((p) => p.sub_point_id === r.sub_point_id)
-                            .map((p) => ({
-                              q_id: p.q_id,
-                              sub_point_id: p.sub_point_id,
-                              sub_point_name: p.sub_point_name,
-                              selected: p.selected,
-                              official_answer: p.official_answer,
-                              guessed: p.guessed,
-                              is_correct: p.is_correct,
-                              textbook_ref: p.textbook_ref,
-                            }))
-                        )
-                      }
+                      onClick={() => onTriggerFeynman(r.sub_point_id)}
                       className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
                         r.new_status === 'red'
                           ? 'bg-[#c8373b] text-white hover:bg-[#ae2b2f]'
@@ -182,7 +142,7 @@ export const ResultWallView: React.FC<ResultWallViewProps> = ({
                       }`}
                     >
                       <Sparkles className="h-3 w-3" />
-                      {r.new_status === 'light_green' ? '启动费曼冲深绿' : '启动费曼 / AI 深度复盘'}
+                      {r.new_status === 'light_green' ? '费曼冲深绿' : '闭卷费曼检验'}
                     </button>
                   )}
                 </div>
@@ -203,7 +163,7 @@ export const ResultWallView: React.FC<ResultWallViewProps> = ({
       <div className="space-y-3">
         <h2 className="flex items-center gap-1.5 text-sm font-semibold text-[#2b2523]">
           <XCircle className="h-4 w-4 text-[#c8373b]" />
-          ④ 本章问题墙（钉住全部做错与蒙对题目 · 可直接拖入右侧交接舱）
+          ④ 本章错题与蒙题解析（看解析懂了即可略过；仍不解再点「+ 问 AI」）
         </h2>
 
         {problem_wall.length === 0 ? (
@@ -258,9 +218,10 @@ export const ResultWallView: React.FC<ResultWallViewProps> = ({
                   <button
                     onClick={() => onPinQuestion(pinItem)}
                     className="inline-flex items-center gap-1 rounded-lg border border-[#d6bddf] bg-[#f3eaf6] px-2.5 py-1 text-xs text-[#6d3b7d] hover:bg-[#e9d8ef]"
+                    title="看解析仍有疑问？手动挂入右侧对话框追问"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    送入右侧精讲
+                    问 AI
                   </button>
                 </div>
 

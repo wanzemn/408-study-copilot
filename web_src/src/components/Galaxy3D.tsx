@@ -1191,7 +1191,7 @@ export const Galaxy3D: React.FC<Galaxy3DProps> = ({
               className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#aed9c5] bg-[#e3f4ec] px-3 py-1.5 text-xs font-medium text-[#1d6444] hover:bg-[#d4eddf] transition"
             >
               <Plus className="h-3.5 w-3.5" />
-              送入右侧交接舱 · 启动费曼输出
+              发起闭卷费曼检验（冲深绿）
             </button>
 
             {(selectedNode.sp.status === 'red' || selectedNode.sp.status === 'yellow') && (

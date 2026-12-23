@@ -78,7 +78,54 @@ class TestDualTrackSlicer(unittest.TestCase):
             res = slice_knowledge("co_03_cache_write", data_dir=tmp)
             self.assertTrue(res["found"])
             self.assertEqual(res["source_mode"], "distilled_patch")
-            self.assertIn("Cache", res["content"])
+            self.assertIn("写", res["content"])
+
+            res_map = slice_knowledge("co_03_cache_map", data_dir=tmp)
+            self.assertTrue(res_map["found"])
+            # Sub-point heading matcher should locate distinct sections rather than duplicating L1-75
+            self.assertNotEqual(
+                (res["start_line"], res["end_line"]),
+                (res_map["start_line"], res_map["end_line"]),
+            )
+
+    def test_context_dedup_snapshot_and_history_compaction(self) -> None:
+        from scripts.chat_bridge import _compact_history, _gather_context
+
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = ensure_data_dir(tmp)
+            record_evaluation(paths, "co_03_cache_write", "red", mode="feynman")
+            append_note(
+                paths,
+                chapter_id="co_03_cache",
+                note_type="pitfall_refute",
+                title="读缺失也写回",
+                body="替换脏块时无论读写缺失都必须写回主存。",
+                sub_point_id="co_03_cache_write",
+                source="user_manual",
+            )
+            # Duplicate refs + 8 pinned questions -> deduplicated slices & transparent >6 notice
+            pinned = [
+                {"q_id": f"q_{i}", "sub_point_id": "co_03_cache_write"}
+                for i in range(8)
+            ]
+            ctx, sources = _gather_context(
+                paths,
+                "co_03_cache",
+                ["co_03_cache_write", "co_03_cache_write"],
+                pinned,
+            )
+            self.assertEqual(len(sources), 1)
+            self.assertIn("学者当前掌握度与已有短卡", ctx)
+            self.assertIn("读缺失也写回", ctx)
+            self.assertIn("较早挂入题目未展开全文", ctx)
+
+            # Long history >14 preserves 1st user premise + recent 12 turns
+            msgs = [{"role": "user" if i % 2 == 0 else "assistant", "content": f"turn-{i}"} for i in range(20)]
+            compacted = _compact_history(msgs, max_recent=14)
+            self.assertEqual(len(compacted), 14)
+            self.assertEqual(compacted[0]["content"], "turn-0")
+            self.assertIn("已折叠", compacted[1]["content"])
+            self.assertEqual(compacted[-1]["content"], "turn-19")
 
     def test_raw_textbook_hit_on_local_private_dir(self) -> None:
         local_priv = get_data_paths().root
@@ -140,6 +187,10 @@ class TestLocalAPIEndToEnd(unittest.TestCase):
         self.assertEqual(sp_res["co_03_cache_map"], "yellow")
         self.assertEqual(sp_res["co_03_cache_locality"], "light_green")
         self.assertEqual(len(sub["problem_wall"]), 2)
+        # Learner sovereignty: quiz submit must NOT auto-stuff wrong questions into pending_session
+        self.assertEqual(sub["pending_session"]["pinned_questions"], [])
+        self.assertEqual(sub["pending_session"]["target_sub_points"], [])
+        self.assertEqual(sub["pending_session"]["status"], "idle")
 
         # 4. Blind retest recommendation surfaces on previously wrong/guessed questions
         rev_quiz = self._req("GET", "/api/chapter/co_03_cache/quiz?mode=review")
@@ -246,22 +297,22 @@ class TestLocalAPIEndToEnd(unittest.TestCase):
         self.assertEqual(cfg_after["protocol"], "gemini")
         self.assertEqual(cfg_after["proxy_url"], "http://127.0.0.1:7890")
 
-        # free_qa MUST ignore evals (never pollute mastery) while still saving extension_insight note
+        # qa / legacy free_qa MUST ignore evals and NEVER auto-insert notes behind learner's back
         sample_reply = (
             '很好的延伸问题！\n<copilot_actions>{"evals":[{"sub_point_id":"co_03_cache_locality","result":"red"}],'
             '"notes":[{"chapter_id":"co_03_cache","sub_point_id":"co_03_cache_locality","type":"extension_insight",'
             '"title":"VIPT并行索引条件","body":"仅当Cache Index+Offset<=页内偏移时可与TLB并行。","source":"skill_auto"}]}</copilot_actions>'
         )
-        cleaned, applied = parse_and_apply_actions(self.paths, sample_reply, mode="free_qa", default_chapter="co_03_cache")
+        cleaned, applied = parse_and_apply_actions(self.paths, sample_reply, mode="qa", default_chapter="co_03_cache")
         self.assertEqual(cleaned, "很好的延伸问题！")
         self.assertEqual(len(applied["evals"]), 0)
-        self.assertEqual(len(applied["notes"]), 1)
+        self.assertEqual(len(applied["notes"]), 0)
 
-        # feynman_prep DOES apply evals and upgrades mastery to dark_green
+        # feynman (and legacy feynman_prep) DOES apply evals and upgrades mastery to dark_green
         feynman_reply = (
             '讲透了！\n<copilot_actions>{"evals":[{"sub_point_id":"co_03_cache_locality","result":"pass"}],"notes":[]}</copilot_actions>'
         )
-        cleaned2, applied2 = parse_and_apply_actions(self.paths, feynman_reply, mode="feynman_prep", default_chapter="co_03_cache")
+        cleaned2, applied2 = parse_and_apply_actions(self.paths, feynman_reply, mode="feynman", default_chapter="co_03_cache")
         self.assertEqual(cleaned2, "讲透了！")
         self.assertEqual(applied2["evals"][0]["new_status"], "dark_green")
 

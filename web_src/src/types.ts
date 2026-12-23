@@ -87,10 +87,13 @@ export interface PinnedQuestion {
   textbook_ref?: string;
 }
 
+export type ChatMode = 'qa' | 'feynman';
+export type LegacyChatMode = ChatMode | 'quiz_review' | 'feynman_prep' | 'variant_drill' | 'free_qa';
+
 export interface PendingSession {
   session_id: string | null;
   status: 'idle' | 'pending' | 'resolved';
-  trigger_mode: 'quiz_review' | 'feynman_prep' | 'variant_drill' | 'free_qa' | null;
+  trigger_mode: LegacyChatMode | null;
   chapter_id: string | null;
   target_sub_points: string[];
   pinned_questions: PinnedQuestion[];

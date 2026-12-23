@@ -24,6 +24,7 @@ import {
 import { api } from '../api';
 import type {
   ChatMessageItem,
+  ChatMode,
   LLMConfigPublic,
   LLMProtocol,
   LLMProviderGroup,
@@ -37,7 +38,41 @@ import type {
 } from '../types';
 import { MathMarkdown } from './MathMarkdown';
 
-type ChatMode = 'quiz_review' | 'feynman_prep' | 'variant_drill' | 'free_qa';
+const CHAT_STORAGE_KEY = 'copilot408_chat_by_ch_v1';
+
+function normalizeUiMode(m: string | null | undefined): ChatMode {
+  return m === 'feynman' || m === 'feynman_prep' || m === 'variant_drill' ? 'feynman' : 'qa';
+}
+
+function loadChapterMessages(chapterKey: string): ChatMessageItem[] {
+  try {
+    const raw = localStorage.getItem(CHAT_STORAGE_KEY);
+    if (!raw) return [];
+    const map = JSON.parse(raw) as Record<string, ChatMessageItem[]>;
+    return Array.isArray(map[chapterKey]) ? map[chapterKey] : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveChapterMessages(chapterKey: string, list: ChatMessageItem[]): void {
+  try {
+    const raw = localStorage.getItem(CHAT_STORAGE_KEY);
+    const map = raw ? (JSON.parse(raw) as Record<string, ChatMessageItem[]>) : {};
+    if (list.length === 0) {
+      delete map[chapterKey];
+    } else {
+      map[chapterKey] = list.slice(-20);
+    }
+    const keys = Object.keys(map);
+    if (keys.length > 48) {
+      for (const k of keys.slice(0, keys.length - 48)) delete map[k];
+    }
+    localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 interface CopilotDockProps {
   pending: PendingSession;
@@ -81,10 +116,8 @@ const NOTE_BADGE: Record<NoteCardType, { label: string; cls: string }> = {
 };
 
 const MODE_LABELS: Record<ChatMode, string> = {
-  quiz_review: '错题复盘',
-  feynman_prep: '费曼输出',
-  variant_drill: '变式抽查',
-  free_qa: '自由提问',
+  qa: '答疑复盘',
+  feynman: '费曼检验',
 };
 
 const PROVIDER_GROUPS: Array<{ id: LLMProviderGroup; label: string }> = [
@@ -116,8 +149,9 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
   const [showSettings, setShowSettings] = useState(false);
   const [dragOver, setDragOver] = useState(false);
 
-  const [mode, setMode] = useState<ChatMode>((pending.trigger_mode as ChatMode) || 'feynman_prep');
-  const [messages, setMessages] = useState<ChatMessageItem[]>([]);
+  const chatChapterKey = activeChapterId || pending.chapter_id || '_global';
+  const [mode, setMode] = useState<ChatMode>(normalizeUiMode(pending.trigger_mode));
+  const [messages, setMessages] = useState<ChatMessageItem[]>(() => loadChapterMessages(chatChapterKey));
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -170,10 +204,22 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
   }, []);
 
   useEffect(() => {
+    setMessages(loadChapterMessages(chatChapterKey));
+  }, [chatChapterKey]);
+
+  useEffect(() => {
     if (pending.trigger_mode) {
-      setMode(pending.trigger_mode as ChatMode);
+      setMode(normalizeUiMode(pending.trigger_mode));
     }
   }, [pending.trigger_mode]);
+
+  const updateMessages = (updater: ChatMessageItem[] | ((prev: ChatMessageItem[]) => ChatMessageItem[])) => {
+    setMessages((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      saveChapterMessages(chatChapterKey, next);
+      return next;
+    });
+  };
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -289,23 +335,23 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
       content,
     };
     const nextHistory = [...messages, userMsg];
-    setMessages(nextHistory);
+    updateMessages(nextHistory);
     if (!textOverride) setInput('');
     setTimerRunning(false);
     setSending(true);
 
     // Sync pending_session draft too so external Skill always has latest context
     onSyncIntent({
-      chapter_id: pending.chapter_id || activeChapterId || 'co_03_cache',
+      chapter_id: activeChapterId || pending.chapter_id || 'co_03_cache',
       trigger_mode: activeMode,
       target_sub_points: pending.target_sub_points,
       pinned_questions: pending.pinned_questions,
-      feynman_draft: activeMode === 'feynman_prep' ? content : pending.feynman_draft,
+      feynman_draft: activeMode === 'feynman' ? content : pending.feynman_draft,
     }).catch(() => {});
 
     try {
       const res = await api.sendChat({
-        chapter_id: pending.chapter_id || activeChapterId || 'co_03_cache',
+        chapter_id: activeChapterId || pending.chapter_id || 'co_03_cache',
         trigger_mode: activeMode,
         target_sub_points: pending.target_sub_points,
         pinned_questions: pending.pinned_questions,
@@ -319,15 +365,15 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
         receipts: res.actions_applied?.receipts || [],
         needs_config: res.needs_config,
       };
-      setMessages((prev) => [...prev, aiMsg]);
+      updateMessages((prev) => [...prev, aiMsg]);
       if (res.needs_config) {
         setShowSettings(true);
       }
-      if ((res.actions_applied?.evals?.length || 0) > 0 || (res.actions_applied?.notes?.length || 0) > 0) {
+      if ((res.actions_applied?.evals?.length || 0) > 0) {
         await onStateMutated();
       }
     } catch (err: any) {
-      setMessages((prev) => [
+      updateMessages((prev) => [
         ...prev,
         {
           id: `e_${Date.now()}`,
@@ -338,6 +384,18 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
     } finally {
       setSending(false);
     }
+  };
+
+  const handleDraftCardFromReply = (replyText: string) => {
+    const clean = replyText
+      .replace(/```[\s\S]*?```/g, '')
+      .replace(/[#>*`]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    setNewTitle('');
+    setNewBody(clean.slice(0, 140));
+    setNewType(mode === 'feynman' ? 'feynman_anchor' : 'pitfall_refute');
+    setTab('notes');
   };
 
   const handleCopyExternalPrompt = async () => {
@@ -718,9 +776,9 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
         <div className="flex min-h-0 flex-1 flex-col">
           {/* Compact Context Attachment Strip (Drop Target) */}
           <div className="shrink-0 space-y-1.5 border-b border-[#ded7cd] bg-[#f1ece4]/80 px-3 py-2">
-            {/* Mode Switcher */}
-            <div className="grid grid-cols-4 gap-1 rounded-lg border border-[#ddd6cc] bg-[#e6dfd7] p-0.5 text-[10.5px]">
-              {(['quiz_review', 'feynman_prep', 'variant_drill', 'free_qa'] as ChatMode[]).map((m) => (
+            {/* Streamlined 2-Mode Switcher */}
+            <div className="grid grid-cols-2 gap-1 rounded-lg border border-[#ddd6cc] bg-[#e6dfd7] p-0.5 text-[11px]">
+              {(['qa', 'feynman'] as ChatMode[]).map((m) => (
                 <button
                   key={m}
                   onClick={() => {
@@ -734,11 +792,14 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
                   }`}
                 >
                   {MODE_LABELS[m]}
+                  <span className="ml-1 text-[9.5px] opacity-65">
+                    {m === 'qa' ? '不改掌握度' : '冲深绿'}
+                  </span>
                 </button>
               ))}
             </div>
 
-            {/* Pinned Questions & Sub-Points Chips (bounded height so chat & input NEVER get pushed off-screen) */}
+            {/* Pinned Questions & Sub-Points Chips (learner-chosen only; bounded height) */}
             {attachCount === 0 ? (
               <div
                 className={`rounded-lg border border-dashed px-2.5 py-1.5 text-center text-[10.5px] transition ${
@@ -747,7 +808,7 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
                     : 'border-[#d3cbc0] text-[#857b71]'
                 }`}
               >
-                {dragOver ? '松手添加到对话上下文' : '拖拽左侧题目 / 点「+」即可挂进本对话框'}
+                {dragOver ? '松手挂入本次对话' : '直接提问，或点左侧「+ 问 AI」主动挂入具体题目'}
               </div>
             ) : (
               <div className="space-y-1">
@@ -816,8 +877,9 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
                     408 严苛考官已就位
                   </div>
                   <p className="mt-1.5 text-[11.5px] text-[#6f665e]">
-                    把左侧任意题目或节点拖进来即可直接开聊。自动加载原教材切片，反黑话追问，高价值白话自动记入短卡；
-                    <strong className="text-[#2b2523]">「自由提问」永不误标红</strong>。
+                    交卷只把错题归纳到左侧掌握度图谱，不会擅自塞题或改笔记。
+                    <strong className="text-[#2b2523]">「答疑复盘」</strong>随时自由问或挂题拆解（永不误标红）；
+                    想冲深绿再手动切<strong className="text-[#2b2523]">「费曼检验」</strong>。
                   </p>
                   {llmCfg?.configured ? (
                     <div className="mt-2 flex items-center justify-between rounded-lg border border-[#e3ddd3] bg-[#f4f1ea] px-2.5 py-1 text-[10.5px] text-[#5c534b]">
@@ -844,42 +906,60 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
 
                 {/* Quick Action Starters */}
                 <div className="space-y-1.5">
-                  <div className="text-[10.5px] font-medium text-[#8d8379]">一键发起：</div>
-                  <button
-                    onClick={() =>
-                      sendMessage(
-                        pending.pinned_questions.length > 0
-                          ? '请结合原教材底层原理拆解我挂进来的这几道题，重点指出干扰项陷阱，然后追问我一个核心问题。'
-                          : '请先结合原教材给我出一个直击 Cache 底层因果的闭卷费曼提问，先别剧透答案。',
-                        pending.pinned_questions.length > 0 ? 'quiz_review' : 'feynman_prep'
-                      )
-                    }
-                    className="block w-full rounded-xl border border-[#ddd6cc] bg-[#faf8f4] px-3 py-2 text-left text-xs text-[#3b3330] hover:border-[#7e4b8e]/60 hover:bg-[#f6f1f8] transition"
-                  >
-                    🎯 {pending.pinned_questions.length > 0 ? '精讲挂入的题目与干扰项陷阱' : '出题考我 60 秒闭卷费曼'}
-                  </button>
-                  <button
-                    onClick={() =>
-                      sendMessage(
-                        '请对我当前挂入的微考点/历史错题，隐去 ABCD 选项，改写一个前置条件（如路数/编址单位/写策略）出 1 道变式题考我。',
-                        'variant_drill'
-                      )
-                    }
-                    className="block w-full rounded-xl border border-[#ddd6cc] bg-[#faf8f4] px-3 py-2 text-left text-xs text-[#3b3330] hover:border-[#7e4b8e]/60 hover:bg-[#f6f1f8] transition"
-                  >
-                    🔀 隐选项 + 改条件考我一道变式题
-                  </button>
-                  <button
-                    onClick={() =>
-                      sendMessage(
-                        '自由延伸提问（不计掌握度）：请帮我从硬件电路和 OS 协同角度对比一下 Cache 写回脏位和虚拟内存页面修改位的异同。',
-                        'free_qa'
-                      )
-                    }
-                    className="block w-full rounded-xl border border-[#ddd6cc] bg-[#faf8f4] px-3 py-2 text-left text-xs text-[#3b3330] hover:border-[#7e4b8e]/60 hover:bg-[#f6f1f8] transition"
-                  >
-                    🔭 自由跨科延伸提问（永不标红）
-                  </button>
+                  <div className="text-[10.5px] font-medium text-[#8d8379]">按需发起：</div>
+                  {mode === 'qa' ? (
+                    <>
+                      <button
+                        onClick={() =>
+                          sendMessage(
+                            pending.pinned_questions.length > 0
+                              ? '请结合原教材底层原理拆解我挂进来的题目，重点指出干扰项陷阱与关键判断依据。'
+                              : '结合我本章目前的薄弱考点，帮我梳理一下最容易混淆的核心底层原理与 408 口径差异。',
+                            'qa'
+                          )
+                        }
+                        className="block w-full rounded-xl border border-[#ddd6cc] bg-[#faf8f4] px-3 py-2 text-left text-xs text-[#3b3330] hover:border-[#7e4b8e]/60 hover:bg-[#f6f1f8] transition"
+                      >
+                        🎯 {pending.pinned_questions.length > 0 ? '拆解我主动挂入的题目与干扰项' : '结合本章薄弱点做底层原理答疑'}
+                      </button>
+                      <button
+                        onClick={() =>
+                          sendMessage(
+                            '请从跨科软硬件协同角度，帮我串联一下本章核心机制与其他科目最常联动考查的地方。',
+                            'qa'
+                          )
+                        }
+                        className="block w-full rounded-xl border border-[#ddd6cc] bg-[#faf8f4] px-3 py-2 text-left text-xs text-[#3b3330] hover:border-[#7e4b8e]/60 hover:bg-[#f6f1f8] transition"
+                      >
+                        🔭 跨科底层原理延伸答疑（不改掌握度）
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        onClick={() =>
+                          sendMessage(
+                            '请针对当前考点给我出一道直击底层因果的闭卷费曼提问，先不要剧透答案，等我口述后再挑刺。',
+                            'feynman'
+                          )
+                        }
+                        className="block w-full rounded-xl border border-[#ddd6cc] bg-[#faf8f4] px-3 py-2 text-left text-xs text-[#3b3330] hover:border-[#7e4b8e]/60 hover:bg-[#f6f1f8] transition"
+                      >
+                        🎙️ 出题考我 60 秒闭卷费曼（冲深绿）
+                      </button>
+                      <button
+                        onClick={() =>
+                          sendMessage(
+                            '请针对当前微考点，隐去 ABCD 选项并改写一个前置条件（如路数/编址单位/策略），出 1 道变式题检验我。',
+                            'feynman'
+                          )
+                        }
+                        className="block w-full rounded-xl border border-[#ddd6cc] bg-[#faf8f4] px-3 py-2 text-left text-xs text-[#3b3330] hover:border-[#7e4b8e]/60 hover:bg-[#f6f1f8] transition"
+                      >
+                        🔀 隐选项 + 改条件变式检验
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             ) : (
@@ -897,18 +977,28 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
                   >
                     <MathMarkdown text={m.content} />
 
-                    {/* Grounded Textbook Slice Badges */}
-                    {m.slice_sources && m.slice_sources.length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1 border-t border-[#ece6dc] pt-1.5">
-                        {m.slice_sources.map((s, i) => (
-                          <span
-                            key={i}
-                            className="inline-flex items-center gap-1 rounded bg-[#f1ece4] px-1.5 py-0.5 text-[10px] text-[#7a7067]"
-                          >
-                            <BookOpen className="h-2.5 w-2.5 text-[#7e4b8e]" />
-                            {s.source_mode === 'raw_textbook' ? '原书切片' : '内置补丁'} · {s.lines}
-                          </span>
-                        ))}
+                    {/* Grounded Textbook Slice Badges + Learner-Initiated Save-to-Card */}
+                    {m.role === 'assistant' && !m.needs_config && (
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 border-t border-[#ece6dc] pt-1.5">
+                        <div className="flex flex-wrap gap-1">
+                          {m.slice_sources?.map((s, i) => (
+                            <span
+                              key={i}
+                              className="inline-flex items-center gap-1 rounded bg-[#f1ece4] px-1.5 py-0.5 text-[10px] text-[#7a7067]"
+                            >
+                              <BookOpen className="h-2.5 w-2.5 text-[#7e4b8e]" />
+                              {s.source_mode === 'raw_textbook' ? '原书切片' : '内置补丁'} · {s.lines}
+                            </span>
+                          ))}
+                        </div>
+                        <button
+                          onClick={() => handleDraftCardFromReply(m.content)}
+                          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-[#6f665e] hover:bg-[#efe9e0] hover:text-[#2f8f63] transition"
+                          title="按你的话提炼并手动存入高价值短卡"
+                        >
+                          <BookMarked className="h-2.5 w-2.5" />
+                          存为短卡
+                        </button>
                       </div>
                     )}
 
@@ -951,41 +1041,45 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
             <div ref={bottomRef} />
           </div>
 
-          {/* Bottom Docked Chat Composer + Inline 60s Feynman Timer */}
+          {/* Bottom Docked Chat Composer (60s Timer shown only in explicit Feynman mode) */}
           <div className="shrink-0 border-t border-[#ddd6cc] bg-[#f4f1ea] p-2.5">
             <div className="mb-1.5 flex items-center justify-between text-[11px]">
-              <div className="flex items-center gap-1.5 text-[#1d6444]">
-                <Mic className="h-3 w-3" />
-                <span className="font-mono font-semibold">
-                  {String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:
-                  {String(secondsLeft % 60).padStart(2, '0')}
-                </span>
-                <button
-                  onClick={() => setTimerRunning((r) => !r)}
-                  className="rounded bg-[#e3f4ec] p-0.5 text-[#1d6444] hover:bg-[#cfead9]"
-                  title="60秒闭卷费曼倒计时"
-                >
-                  {timerRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-                </button>
-                <button
-                  onClick={() => {
-                    setTimerRunning(false);
-                    setSecondsLeft(60);
-                  }}
-                  className="rounded bg-[#e6dfd6] p-0.5 text-[#5c534b] hover:bg-[#dad1c6]"
-                  title="重置60秒"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                </button>
-              </div>
+              {mode === 'feynman' ? (
+                <div className="flex items-center gap-1.5 text-[#1d6444]">
+                  <Mic className="h-3 w-3" />
+                  <span className="font-mono font-semibold">
+                    {String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:
+                    {String(secondsLeft % 60).padStart(2, '0')}
+                  </span>
+                  <button
+                    onClick={() => setTimerRunning((r) => !r)}
+                    className="rounded bg-[#e3f4ec] p-0.5 text-[#1d6444] hover:bg-[#cfead9]"
+                    title="60秒闭卷费曼倒计时"
+                  >
+                    {timerRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setTimerRunning(false);
+                      setSecondsLeft(60);
+                    }}
+                    className="rounded bg-[#e6dfd6] p-0.5 text-[#5c534b] hover:bg-[#dad1c6]"
+                    title="重置60秒"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                  </button>
+                </div>
+              ) : (
+                <span className="text-[10.5px] text-[#8d8379]">按章节隔离保存对话 · 不改掌握度</span>
+              )}
 
               <div className="flex items-center gap-1.5">
                 {messages.length > 0 && (
                   <button
-                    onClick={() => setMessages([])}
+                    onClick={() => updateMessages([])}
                     className="text-[10.5px] text-[#8d8379] hover:text-[#2b2523]"
                   >
-                    清空
+                    清空对话
                   </button>
                 )}
                 <button
@@ -1014,7 +1108,11 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
                   }
                 }}
                 rows={2}
-                placeholder="输入问题，或按 Win+H 语音闭卷口述（Enter 发送，Shift+Enter 换行）"
+                placeholder={
+                  mode === 'feynman'
+                    ? '合上王道，输入或语音口述底层因果（Enter 发送，Shift+Enter 换行）'
+                    : '输入你想追问的问题（Enter 发送，Shift+Enter 换行）'
+                }
                 className="flex-1 resize-none bg-transparent text-xs leading-relaxed text-[#2b2523] placeholder-[#9c9288] outline-none"
               />
               <button
@@ -1096,7 +1194,7 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
           <div className="flex-1 space-y-2 overflow-y-auto pr-0.5">
             {filteredNotes.length === 0 ? (
               <div className="rounded-xl border border-[#ddd6cc] bg-[#f4f1ea]/70 p-4 text-center text-xs text-[#8d8379]">
-                暂无高价值短卡。你在对话或费曼复盘中悟出的核心洞察将自动沉淀到这里，支持随时编辑或删除。
+                暂无高价值短卡。由你自主决定记录哪些白话锚点或错因驳斥（也可在对话框回复下方点「存为短卡」）。
               </div>
             ) : (
               filteredNotes.map((n) => (

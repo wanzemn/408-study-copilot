@@ -37,11 +37,91 @@ def _resolve_syllabus_refs(ref: str) -> dict[str, str]:
                 return {
                     "chapter_id": ch["id"],
                     "sub_point_id": sp["id"],
+                    "sub_point_name": sp["name"],
                     "title": f"{ch['title']} / {sp['name']}",
                     "textbook_ref": sp.get("textbook_anchor") or ch.get("textbook_ref", ""),
                     "concept_ref": ch.get("concept_ref", ""),
                 }
     return {"textbook_ref": ref, "concept_ref": ref}
+
+
+def _extract_match_tokens(text: str) -> list[str]:
+    """Extract informative Chinese/ASCII terms from a sub-point name for heading/section matching."""
+    if not text:
+        return []
+    import re
+
+    stop = {"与", "和", "的", "及", "中", "在", "对", "按", "原理", "机制", "概念", "基本", "分析", "计算", "精算"}
+    raw_parts = re.split(r"[\s/·、，,()（）\-:：+]+", text)
+    tokens: list[str] = []
+    for part in raw_parts:
+        p = part.strip()
+        if not p or p in stop:
+            continue
+        if len(p) >= 2:
+            tokens.append(p.lower())
+        # Add 2-char Chinese chunks for compound phrases like 写直达/写回策略
+        if re.fullmatch(r"[\u4e00-\u9fff]{4,}", p):
+            for i in range(0, len(p) - 1, 2):
+                chunk = p[i : i + 2]
+                if chunk not in stop:
+                    tokens.append(chunk)
+    return list(dict.fromkeys(tokens))
+
+
+def _slice_concept_by_subpoint(
+    all_lines: list[str],
+    sub_point_name: str,
+    max_lines: int,
+) -> tuple[int, int, bool]:
+    """Locate the most relevant ##/### section in a concept doc for a specific sub_point."""
+    total = len(all_lines)
+    if total == 0:
+        return 1, 0, False
+    tokens = _extract_match_tokens(sub_point_name)
+    if not tokens:
+        end = min(total, max_lines)
+        return 1, end, end < total
+
+    # Parse ## / ### sections
+    headings: list[tuple[int, str]] = []
+    for idx, line in enumerate(all_lines):
+        stripped = line.lstrip()
+        if stripped.startswith("## ") or stripped.startswith("### "):
+            headings.append((idx, stripped.lstrip("#").strip()))
+
+    if not headings:
+        end = min(total, max_lines)
+        return 1, end, end < total
+
+    best_score = 0
+    best_range: tuple[int, int] | None = None
+    for i, (start_idx, heading_text) in enumerate(headings):
+        end_idx = headings[i + 1][0] if i + 1 < len(headings) else total
+        h_low = heading_text.lower()
+        body_low = "\n".join(all_lines[start_idx + 1 : min(end_idx, start_idx + 40)]).lower()
+        score = 0
+        for tok in tokens:
+            if tok in h_low:
+                score += 4
+            elif tok in body_low:
+                score += 1
+        if score > best_score:
+            best_score = score
+            best_range = (start_idx, end_idx)
+
+    if best_range is None or best_score == 0:
+        end = min(total, max_lines)
+        return 1, end, end < total
+
+    s_idx, e_idx = best_range
+    # If the matched section is short (< 25 lines), allow spilling into neighboring lines up to max_lines
+    if (e_idx - s_idx) < 25:
+        e_idx = min(total, s_idx + max_lines)
+    truncated = (e_idx - s_idx) > max_lines
+    if truncated:
+        e_idx = s_idx + max_lines
+    return s_idx + 1, e_idx, truncated
 
 
 def _find_concept_file(concept_id: str) -> Path | None:
@@ -105,12 +185,15 @@ def slice_knowledge(
                     "content": snippet,
                 }
 
-    # Track 2: Graceful fallback to built-in distilled concept patch
+    # Track 2: Graceful fallback to built-in distilled concept patch (sub-point heading matched)
     cpath = _find_concept_file(concept_id)
     if cpath is not None:
         all_lines = cpath.read_text(encoding="utf-8").splitlines()
-        total = len(all_lines)
-        end = min(total, max_lines)
+        start, end, truncated = _slice_concept_by_subpoint(
+            all_lines,
+            resolved.get("sub_point_name", ""),
+            max_lines=max_lines,
+        )
         return {
             "found": True,
             "query": ref,
@@ -120,10 +203,10 @@ def slice_knowledge(
             "node_key": concept_id,
             "title": resolved.get("title", cpath.stem),
             "file": str(cpath),
-            "start_line": 1,
+            "start_line": start,
             "end_line": end,
-            "truncated": end < total,
-            "content": "\n".join(all_lines[:end]),
+            "truncated": truncated,
+            "content": "\n".join(all_lines[start - 1 : end]),
         }
 
     return {

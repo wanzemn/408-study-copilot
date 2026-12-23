@@ -280,10 +280,10 @@ export const QuizView: React.FC<QuizViewProps> = ({
             <button
               onClick={() => onPinQuestion(pinCurrentPayload())}
               className="inline-flex items-center gap-1 rounded-lg border border-[#d6bddf] bg-[#f3eaf6] px-2.5 py-1 text-xs font-medium text-[#6d3b7d] hover:bg-[#e9d8ef] transition"
-              title="直接把这道题加入右侧交接舱"
+              title="有疑问？手动挂入右侧对话框"
             >
               <Plus className="h-3.5 w-3.5" />
-              送右侧
+              问 AI
             </button>
           </div>
         </div>

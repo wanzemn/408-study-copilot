@@ -820,17 +820,128 @@ async function callLLMDirect(params: {
   throw new Error(`不支持的协议: ${protocol}`);
 }
 
-function buildWakePrompt(pending: PendingSession): string {
-  const modeMap: Record<string, string> = {
-    quiz_review: '错题与蒙题深度复盘',
-    feynman_prep: '60 秒闭卷费曼反黑话追问',
-    variant_drill: '旧题隐选项 + 改条件变式抽查',
-    free_qa: '自由探索提问（不扣掌握度）',
+const STATUS_ZH: Record<MasteryStatus, string> = {
+  unlearned: '未学',
+  red: '红(盲区)',
+  yellow: '黄(蒙对)',
+  light_green: '浅绿(刷通待费曼)',
+  dark_green: '深绿(已讲透)',
+};
+
+function normalizeChatMode(mode: string | null | undefined): 'qa' | 'feynman' {
+  const m = String(mode || 'qa').trim().toLowerCase();
+  return m === 'feynman' || m === 'feynman_prep' || m === 'variant_drill' ? 'feynman' : 'qa';
+}
+
+function extractMatchTokens(text: string): string[] {
+  if (!text) return [];
+  const stop = new Set(['与', '和', '的', '及', '中', '在', '对', '按', '原理', '机制', '概念', '基本', '分析', '计算', '精算']);
+  const parts = text.split(/[\s/·、，,()（）\-:：+]+/);
+  const out: string[] = [];
+  for (const raw of parts) {
+    const p = raw.trim();
+    if (!p || stop.has(p)) continue;
+    if (p.length >= 2) out.push(p.toLowerCase());
+    if (/^[\u4e00-\u9fff]{4,}$/.test(p)) {
+      for (let i = 0; i < p.length - 1; i += 2) {
+        const chunk = p.slice(i, i + 2);
+        if (!stop.has(chunk)) out.push(chunk);
+      }
+    }
+  }
+  return Array.from(new Set(out));
+}
+
+function sliceConceptBySubPoint(
+  allLines: string[],
+  subPointName: string,
+  maxLines: number
+): { startLine: number; endLine: number; content: string } {
+  const total = allLines.length;
+  if (total === 0) return { startLine: 1, endLine: 0, content: '' };
+  const tokens = extractMatchTokens(subPointName);
+  if (tokens.length === 0) {
+    const end = Math.min(total, maxLines);
+    return { startLine: 1, endLine: end, content: allLines.slice(0, end).join('\n') };
+  }
+
+  const headings: Array<{ idx: number; text: string }> = [];
+  for (let i = 0; i < total; i++) {
+    const s = allLines[i].trimStart();
+    if (s.startsWith('## ') || s.startsWith('### ')) {
+      headings.push({ idx: i, text: s.replace(/^#+\s*/, '').trim() });
+    }
+  }
+  if (headings.length === 0) {
+    const end = Math.min(total, maxLines);
+    return { startLine: 1, endLine: end, content: allLines.slice(0, end).join('\n') };
+  }
+
+  let bestScore = 0;
+  let bestRange: [number, number] | null = null;
+  for (let i = 0; i < headings.length; i++) {
+    const sIdx = headings[i].idx;
+    const eIdx = i + 1 < headings.length ? headings[i + 1].idx : total;
+    const hLow = headings[i].text.toLowerCase();
+    const bLow = allLines.slice(sIdx + 1, Math.min(eIdx, sIdx + 40)).join('\n').toLowerCase();
+    let score = 0;
+    for (const tok of tokens) {
+      if (hLow.includes(tok)) score += 4;
+      else if (bLow.includes(tok)) score += 1;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestRange = [sIdx, eIdx];
+    }
+  }
+
+  if (!bestRange || bestScore === 0) {
+    const end = Math.min(total, maxLines);
+    return { startLine: 1, endLine: end, content: allLines.slice(0, end).join('\n') };
+  }
+
+  let [sIdx, eIdx] = bestRange;
+  if (eIdx - sIdx < 25) eIdx = Math.min(total, sIdx + maxLines);
+  if (eIdx - sIdx > maxLines) eIdx = sIdx + maxLines;
+  return {
+    startLine: sIdx + 1,
+    endLine: eIdx,
+    content: allLines.slice(sIdx, eIdx).join('\n'),
   };
-  const modeLabel = modeMap[pending.trigger_mode || 'quiz_review'] || '深度复盘';
+}
+
+function compactChatHistory(
+  messages: Array<{ role: 'user' | 'assistant'; content: string }>,
+  maxRecent = 14
+): Array<{ role: 'user' | 'assistant'; content: string }> {
+  const clean = messages
+    .map((m) => ({ role: m.role, content: String(m.content || '').trim() }))
+    .filter((m) => (m.role === 'user' || m.role === 'assistant') && m.content);
+  if (clean.length <= maxRecent) return clean;
+  const firstUser = clean.find((m) => m.role === 'user');
+  const tail = clean.slice(-(maxRecent - 2));
+  if (firstUser && firstUser !== tail[0]) {
+    const omitted = Math.max(1, clean.length - tail.length - 1);
+    return [
+      firstUser,
+      { role: 'assistant', content: `（以上为本话题首轮前提，中间已折叠 ${omitted} 条较早对话）` },
+      ...tail,
+    ];
+  }
+  return clean.slice(-maxRecent);
+}
+
+function buildWakePrompt(pending: PendingSession): string {
+  const norm = normalizeChatMode(pending.trigger_mode);
   const sps = pending.target_sub_points.join('、') || pending.chapter_id || '当前章节';
   const qCount = pending.pinned_questions.length;
-  return `请你读取 408-study-copilot 交接单，针对微考点「${sps}」（已钉入 ${qCount} 道题）启动【${modeLabel}】。`;
+  if (norm === 'feynman') {
+    return `请你读取 408-study-copilot 交接单，对微考点「${sps}」启动【闭卷费曼检验 / 隐选项变式抽查】。`;
+  }
+  if (qCount > 0) {
+    return `请你读取 408-study-copilot 交接单，拆解我主动挂入的 ${qCount} 道题（考点：${sps}），直击底层原理与干扰项陷阱（不改动掌握度）。`;
+  }
+  return `请你读取 408-study-copilot 交接单，针对「${sps}」进行 408 底层原理答疑（不改动掌握度）。`;
 }
 
 function toPublicLLMConfig(cfg: LLMConfigStored): LLMConfigPublic {
@@ -1181,23 +1292,15 @@ export const localEngine = {
       { at: nowIso(), chapter_id: chapterId, total: gradedItems.length, wrong: wrongN, guessed: guessedN },
     ].slice(-30);
 
+    // Learner sovereignty: NEVER auto-stuff wrong questions into the AI chat dock on quiz submit.
     const sessionId = `sess_${Math.random().toString(16).slice(2, 12)}`;
-    const weakSps = subPointResults.filter((r) => r.new_status === 'red' || r.new_status === 'yellow').map((r) => r.sub_point_id);
     const pendingPayload: PendingSession = {
       session_id: sessionId,
-      status: problemWall.length > 0 || targetSps.length > 0 ? 'pending' : 'idle',
-      trigger_mode: problemWall.length > 0 ? 'quiz_review' : 'feynman_prep',
+      status: 'idle',
+      trigger_mode: 'qa',
       chapter_id: chapterId,
-      target_sub_points: weakSps.length > 0 ? weakSps : targetSps.slice(0, 2),
-      pinned_questions: problemWall.map((p) => ({
-        q_id: p.q_id,
-        sub_point_id: p.sub_point_id,
-        selected: p.selected,
-        official_answer: p.official_answer,
-        guessed: p.guessed,
-        is_correct: p.is_correct,
-        textbook_ref: p.textbook_ref,
-      })),
+      target_sub_points: [],
+      pinned_questions: [],
       feynman_draft: '',
       created_at: nowIso(),
       updated_at: nowIso(),
@@ -1228,20 +1331,24 @@ export const localEngine = {
 
   async postFeynmanIntent(payload: {
     chapter_id?: string;
-    trigger_mode?: 'quiz_review' | 'feynman_prep' | 'variant_drill' | 'free_qa';
+    trigger_mode?: 'qa' | 'feynman' | 'quiz_review' | 'feynman_prep' | 'variant_drill' | 'free_qa';
     target_sub_points?: string[];
     pinned_questions?: PinnedQuestion[];
     feynman_draft?: string;
   }): Promise<{ pending_session: PendingSession; wake_prompt: string }> {
     const prev = await kvGet<PendingSession>('pending_session', defaultPending());
+    const targetSps = Array.from(new Set(payload.target_sub_points ?? prev.target_sub_points ?? []));
+    const pinnedQs = payload.pinned_questions ?? prev.pinned_questions ?? [];
+    const draft = payload.feynman_draft ?? prev.feynman_draft ?? '';
+    const isActive = targetSps.length > 0 || pinnedQs.length > 0 || Boolean(draft.trim());
     const next: PendingSession = {
       session_id: prev.session_id || `sess_${Math.random().toString(16).slice(2, 12)}`,
-      status: 'pending',
-      trigger_mode: payload.trigger_mode ?? prev.trigger_mode ?? 'feynman_prep',
+      status: isActive ? 'pending' : 'idle',
+      trigger_mode: normalizeChatMode(payload.trigger_mode ?? prev.trigger_mode ?? 'qa'),
       chapter_id: payload.chapter_id ?? prev.chapter_id ?? 'co_03_cache',
-      target_sub_points: payload.target_sub_points ?? prev.target_sub_points ?? [],
-      pinned_questions: payload.pinned_questions ?? prev.pinned_questions ?? [],
-      feynman_draft: payload.feynman_draft ?? prev.feynman_draft ?? '',
+      target_sub_points: targetSps,
+      pinned_questions: pinnedQs,
+      feynman_draft: draft,
       created_at: prev.created_at || nowIso(),
       updated_at: nowIso(),
     };
@@ -1387,7 +1494,7 @@ export const localEngine = {
 
   async sendChat(payload: {
     chapter_id: string;
-    trigger_mode: 'quiz_review' | 'feynman_prep' | 'variant_drill' | 'free_qa';
+    trigger_mode: 'qa' | 'feynman' | 'quiz_review' | 'feynman_prep' | 'variant_drill' | 'free_qa';
     target_sub_points: string[];
     pinned_questions: PinnedQuestion[];
     messages: Array<{ role: 'user' | 'assistant'; content: string }>;
@@ -1409,15 +1516,27 @@ export const localEngine = {
       };
     }
 
-    const bundle = await getKnowledgeBundle();
+    const normMode = normalizeChatMode(payload.trigger_mode);
+    const [bundle, masteryStore, allNotes] = await Promise.all([
+      getKnowledgeBundle(),
+      kvGet<MasteryStateStore>('mastery_state', defaultMasteryStore()),
+      kvGet<NoteCard[]>('notes', []),
+    ]);
     const chMap = new Map(bundle.syllabus.chapters.map((c) => [c.id, c]));
     const spToCh = new Map<string, string>();
+    const spNameMap = new Map<string, string>();
     for (const c of bundle.syllabus.chapters) {
-      for (const sp of c.sub_points) spToCh.set(sp.id, c.id);
+      for (const sp of c.sub_points) {
+        spToCh.set(sp.id, c.id);
+        spNameMap.set(sp.id, sp.name);
+      }
     }
 
+    // Most recently pinned 6 questions in full detail + transparent summary for any earlier ones
     const qBlocks: string[] = [];
-    for (const pq of payload.pinned_questions.slice(0, 6)) {
+    const recentPinned = payload.pinned_questions.slice(-6);
+    const omittedIds = payload.pinned_questions.slice(0, -6).map((q) => q.q_id).filter(Boolean);
+    for (const pq of recentPinned) {
       const cid = spToCh.get(pq.sub_point_id) || payload.chapter_id;
       const fullQ = bundle.questions_by_chapter[cid]?.questions.find((q) => q.q_id === pq.q_id);
       if (fullQ) {
@@ -1430,13 +1549,22 @@ export const localEngine = {
         );
       }
     }
+    if (omittedIds.length > 0) {
+      qBlocks.push(`（另有 ${omittedIds.length} 道较早挂入题目未展开全文：${omittedIds.slice(0, 12).join(', ')}）`);
+    }
 
+    // Sub-point heading-matched concept slicing with strict deduplication
     const sliceSources: Array<{ ref: string; source_mode: string; title: string; lines: string }> = [];
     const sliceBlocks: string[] = [];
+    const seenSlices = new Set<string>();
+    const inferredSps = recentPinned.map((q) => q.sub_point_id).filter(Boolean);
     const refs = Array.from(
       new Set([
         ...payload.target_sub_points.filter(Boolean),
-        ...(payload.target_sub_points.length === 0 && payload.chapter_id ? [payload.chapter_id] : []),
+        ...inferredSps,
+        ...(payload.target_sub_points.length === 0 && inferredSps.length === 0 && payload.chapter_id
+          ? [payload.chapter_id]
+          : []),
       ])
     ).slice(0, 3);
 
@@ -1446,16 +1574,68 @@ export const localEngine = {
       const doc = cid ? bundle.concepts[cid] : undefined;
       if (doc) {
         const lines = doc.content.split(/\r?\n/);
-        const endLine = Math.min(lines.length, 75);
+        const subName = spNameMap.get(ref) || '';
+        const sliced = sliceConceptBySubPoint(lines, subName, 75);
+        const dedupKey = `${cid}:${sliced.startLine}:${sliced.endLine}`;
+        if (seenSlices.has(dedupKey)) continue;
+        seenSlices.add(dedupKey);
+        const title = subName ? `${ch?.title || doc.title} / ${subName}` : doc.title;
         sliceSources.push({
           ref,
           source_mode: 'distilled_patch',
-          title: doc.title,
-          lines: `L1-L${endLine}`,
+          title,
+          lines: `L${sliced.startLine}-L${sliced.endLine}`,
         });
         sliceBlocks.push(
-          `### 考官内参 [distilled_patch] ${doc.title} (1-${endLine}行)\n${lines.slice(0, endLine).join('\n').slice(0, 2200)}`
+          `### 考官内参 [distilled_patch] ${title} (${sliced.startLine}-${sliced.endLine}行)\n${sliced.content.slice(0, 2200)}`
         );
+      }
+    }
+
+    // Compact read-only learner mastery + saved short cards snapshot
+    const snapshotLines: string[] = [];
+    const focusSps = Array.from(new Set([...payload.target_sub_points.filter(Boolean), ...inferredSps]));
+    if (focusSps.length > 0) {
+      for (const spid of focusSps.slice(0, 6)) {
+        const st = masteryStore.sub_points[spid];
+        const statusZh = STATUS_ZH[st?.status || 'unlearned'];
+        snapshotLines.push(
+          `- ${spNameMap.get(spid) || spid} (\`${spid}\`): ${statusZh} | 累计错 ${st?.wrong_count || 0} · 蒙 ${st?.guessed_count || 0} · 下次复习 ${st?.fsrs?.next_review || '-'}`
+        );
+      }
+    } else if (payload.chapter_id && chMap.has(payload.chapter_id)) {
+      const chSps = chMap.get(payload.chapter_id)!.sub_points;
+      const cnt = { red: 0, yellow: 0, light_green: 0, dark_green: 0 };
+      const weakLines: string[] = [];
+      for (const sp of chSps) {
+        const st = masteryStore.sub_points[sp.id];
+        const code = st?.status || 'unlearned';
+        if (code in cnt) cnt[code as keyof typeof cnt] += 1;
+        if (code === 'red' || code === 'yellow') {
+          weakLines.push(
+            `- ${sp.name} (\`${sp.id}\`): ${STATUS_ZH[code]}（错 ${st?.wrong_count || 0} / 蒙 ${st?.guessed_count || 0}）`
+          );
+        }
+      }
+      snapshotLines.push(
+        `本章掌握度统计：红 ${cnt.red} · 黄 ${cnt.yellow} · 浅绿 ${cnt.light_green} · 深绿 ${cnt.dark_green} / 共 ${chSps.length} 考点`
+      );
+      snapshotLines.push(...weakLines.slice(0, 5));
+    }
+
+    const chNotes = allNotes.filter((n) => !payload.chapter_id || n.chapter_id === payload.chapter_id);
+    const focusSet = new Set(focusSps);
+    const prioritizedNotes =
+      focusSps.length > 0
+        ? [
+            ...chNotes.filter((n) => n.sub_point_id && focusSet.has(n.sub_point_id)),
+            ...chNotes.filter((n) => !n.sub_point_id || !focusSet.has(n.sub_point_id)),
+          ]
+        : chNotes;
+    if (prioritizedNotes.length > 0) {
+      snapshotLines.push('学者已记录短卡（已内化要点，无需重复灌输）：');
+      for (const n of prioritizedNotes.slice(0, 3)) {
+        snapshotLines.push(`- [${n.type_label}] ${n.title}：${n.body.replace(/\s+/g, ' ').slice(0, 100)}`);
       }
     }
 
@@ -1465,31 +1645,30 @@ export const localEngine = {
       : `当前章节：${payload.chapter_id || '通用 408'}`;
 
     const sections = [header];
-    if (qBlocks.length) sections.push(`## 用户拖入的题目与确定性官方答案（严禁编造或推翻确定答案）\n${qBlocks.join('\n\n')}`);
+    if (snapshotLines.length) sections.push(`## 学者当前掌握度与已有短卡（仅作背景参考）\n${snapshotLines.join('\n')}`);
+    if (qBlocks.length) sections.push(`## 学者主动挂入的题目与确定性官方答案（严禁编造或推翻确定答案）\n${qBlocks.join('\n\n')}`);
     if (sliceBlocks.length) sections.push(`## 原教材/考官内参切片（仅作纠偏依据，绝不整篇照搬甩给用户）\n${sliceBlocks.join('\n\n')}`);
 
-    const modeRules: Record<string, string> = {
-      quiz_review: '当前处于【错题复盘模式】：聚焦拆解用户错选原因、干扰项陷阱与底层机制，再抛 1 个短追问确认用户真懂；允许在确认讲透后输出 eval。',
-      feynman_prep: '当前处于【费曼输出模式】：化身较真小白，用户未闭卷口述前绝不剧透答案；拦截一切“硬件自动处理/内部机制/保存现场”类黑话，最多追问 2~3 轮防疲劳熔断；讲透则输出 eval=pass 升深绿。',
-      variant_drill: '当前处于【变式抽查模式】：严禁贴出原题 ABCD 选项！隐去选项直接提问，或改写 1 个前置条件考变式；答对则输出 eval=pass 或 yellow，错则 red。',
-      free_qa: '当前处于【自由延伸提问模式】：畅所欲言解答 408 原理与跨科拓展。严禁输出任何 eval（永不把探索提问标红标黄），有高价值洞察时可输出 extension_insight 短卡。',
-    };
+    const modeRule =
+      normMode === 'feynman'
+        ? `当前处于【费曼检验模式】（学者主动发起的闭卷自测 / 变式抽查）：
+- 化身较真小白，学者未先闭卷口述或作答前绝不剧透完整机制；若做变式抽查，严禁贴出原题 ABCD 选项，改为隐选项提问或改写 1 个前置条件（如路数/编址单位/写策略）。
+- 严厉拦截“硬件自动处理/内部机制/保存现场”类黑话，最多追问 2~3 轮防疲劳熔断。
+- 仅当确认学者真正讲透（pass）或暴露明确因果断层（yellow/red）时，在回复**最末尾**附加掌握度更新标签（系统会自动解析并隐藏；不要替学者自动塞短卡）：
+<copilot_actions>
+{"evals": [{"sub_point_id": "微考点ID", "result": "pass|yellow|red"}]}
+</copilot_actions>
+- 若本轮仍在追问中，**不要**输出 <copilot_actions>。`
+        : `当前处于【答疑复盘模式】（自由提问与主动错题拆解合一）：
+- 直接响应学者的提问：若学者主动挂入了某道题，聚焦拆解其卡点、干扰项陷阱与软硬件底层因果；若是自由概念/跨科提问，精准剖析原理与 408 口径差异。
+- 主动权完全归学者：**严禁输出任何 <copilot_actions> 标签**，绝不擅自改动掌握度热力图，也绝不替学者自动塞短卡。`;
 
-    const systemPrompt = `你是 408 Study Copilot 的严苛考官与认知编译器，服务于目标 115~135+ 的计算机考研 408 考生。
+    const systemPrompt = `你是 408 Study Copilot 的精准考官与底层原理解析助手，服务于目标 115~135+ 的计算机考研 408 考生。
 
 核心红线：
 1. 绝不生成“本章完美总结 / 万字笔记”，回复保持精准克制、直击软硬件底层因果，可用 LaTeX 公式（$...$）和简短代码块。
-2. 严禁盲信或编造教材结论，严格依据下方给出的原教材切片与确定性官方采分点作答。
-3. ${modeRules[payload.trigger_mode] || modeRules.quiz_review}
-4. 自主识别高价值短卡与掌握度更新协议：
-   - 当本轮对话出现值得考前 10 秒唤醒的精华，或在非 free_qa 模式下可以判定微考点掌握度时，请在回复**最末尾**附加标签（系统会自动解析并隐藏）：
-<copilot_actions>
-{
-  "evals": [{"sub_point_id": "微考点ID", "result": "pass|yellow|red"}],
-  "notes": [{"chapter_id": "章节ID", "sub_point_id": "微考点ID", "type": "feynman_anchor|pitfall_refute|extension_insight", "title": "10字内短标题", "body": "1到2句精炼大白话", "source": "auto_user_quote|skill_auto"}]
-}
-</copilot_actions>
-   - 在 free_qa 模式下，evals 必须为空数组 []。
+2. 严禁编造教材结论或推翻确定性官方答案，严格依据下方原教材切片与采分点作答。
+3. ${modeRule}
 
 ---
 ${sections.join('\n\n')}`;
@@ -1500,20 +1679,19 @@ ${sections.join('\n\n')}`;
       api_key: cfg.api_key,
       model: cfg.model,
       system_prompt: systemPrompt,
-      messages: payload.messages.slice(-14),
+      messages: compactChatHistory(payload.messages, 14),
     });
 
     const actionsRe = /<copilot_actions>\s*([\s\S]*?)\s*<\/copilot_actions>/i;
     const match = actionsRe.exec(rawReply);
     const cleanReply = rawReply.replace(actionsRe, '').trim();
     const appliedEvals: any[] = [];
-    const appliedNotes: NoteCard[] = [];
     const receipts: string[] = [];
 
-    if (match) {
+    if (match && normMode === 'feynman') {
       try {
         const parsed = JSON.parse(match[1]);
-        if (payload.trigger_mode !== 'free_qa' && Array.isArray(parsed.evals) && parsed.evals.length > 0) {
+        if (Array.isArray(parsed.evals) && parsed.evals.length > 0) {
           const mastery = await kvGet<MasteryStateStore>('mastery_state', defaultMasteryStore());
           for (const ev of parsed.evals) {
             const spid = String(ev?.sub_point_id || '').trim();
@@ -1529,24 +1707,6 @@ ${sections.join('\n\n')}`;
           mastery.updated_at = nowIso();
           await kvSet('mastery_state', mastery);
         }
-
-        if (Array.isArray(parsed.notes) && parsed.notes.length > 0) {
-          for (const nt of parsed.notes) {
-            const body = String(nt?.body || '').trim();
-            const ntype = String(nt?.type || 'feynman_anchor').trim() as NoteCardType;
-            if (!body || !(ntype in NOTE_TYPE_LABELS)) continue;
-            const created = await localEngine.createNote({
-              chapter_id: String(nt?.chapter_id || payload.chapter_id || 'co_03_cache').trim(),
-              sub_point_id: String(nt?.sub_point_id || '').trim(),
-              type: ntype,
-              title: String(nt?.title || '高价值短卡').trim(),
-              body,
-              source: String(nt?.source || (ntype === 'feynman_anchor' ? 'auto_user_quote' : 'skill_auto')),
-            });
-            appliedNotes.push(created.note);
-            receipts.push(`已自主沉淀 [${created.note.type_label}] ${created.note.title}`);
-          }
-        }
       } catch {
         // ignore malformed action json
       }
@@ -1557,7 +1717,7 @@ ${sections.join('\n\n')}`;
       reply: cleanReply,
       model: cfg.model,
       slice_sources: sliceSources,
-      actions_applied: { evals: appliedEvals, notes: appliedNotes, receipts },
+      actions_applied: { evals: appliedEvals, notes: [], receipts },
     };
   },
 
