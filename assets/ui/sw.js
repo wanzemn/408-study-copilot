@@ -1,9 +1,12 @@
-const CACHE_NAME = 'copilot-408-pwa-v1';
+const CACHE_NAME = 'copilot-408-pwa-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icon.svg',
+  './icon-192.png',
+  './icon-512.png',
+  './apple-touch-icon.png',
   './static_knowledge.json',
 ];
 

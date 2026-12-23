@@ -9,6 +9,7 @@ import {
   PanelRightClose,
   PanelRightOpen,
   RefreshCw,
+  Smartphone,
   Upload,
 } from 'lucide-react';
 import { api } from './api';
@@ -43,9 +44,46 @@ export default function App() {
   const [dockOpen, setDockOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 1024 : true));
   const [runtimeMode, setRuntimeMode] = useState<RuntimeMode>('local_server');
   const [showBackupMenu, setShowBackupMenu] = useState(false);
+  const [installPromptEvent, setInstallPromptEvent] = useState<any>(null);
+  const [isStandalone, setIsStandalone] = useState(false);
+  const [showInstallGuide, setShowInstallGuide] = useState(false);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const standalone =
+      window.matchMedia?.('(display-mode: standalone)').matches ||
+      (window.navigator as any).standalone === true;
+    setIsStandalone(standalone);
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPromptEvent(e);
+    };
+    const onInstalled = () => {
+      setIsStandalone(true);
+      setInstallPromptEvent(null);
+      showToast('已安装到主屏幕！以后点桌面图标即可离线全屏启动');
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (installPromptEvent) {
+      installPromptEvent.prompt();
+      const res = await installPromptEvent.userChoice.catch(() => null);
+      if (res?.outcome === 'accepted') {
+        setInstallPromptEvent(null);
+      }
+    } else {
+      setShowInstallGuide((v) => !v);
+    }
+  };
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -368,6 +406,35 @@ export default function App() {
             <div className="hidden items-center gap-1.5 rounded-xl border border-[#dad3c8] bg-[#faf8f4] px-2.5 py-1 text-[11px] text-[#6f665e] md:flex">
               <Database className="h-3 w-3 text-[#2f8f63]" />
               今日 FSRS 队列清空 · 随时进入章节刷题筛漏
+            </div>
+          )}
+
+          {!isStandalone && runtimeMode === 'standalone_pwa' && (
+            <div className="relative">
+              <button
+                onClick={handleInstallApp}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#caa9d6] bg-[#f3eaf6] px-2.5 py-1.5 text-xs font-medium text-[#6d3b7d] hover:bg-[#eadbf0] transition"
+                title="安装到平板主屏幕，变身独立全屏离线 App"
+              >
+                <Smartphone className="h-3.5 w-3.5" />
+                <span>安装到桌面</span>
+              </button>
+              {showInstallGuide && (
+                <>
+                  <div className="fixed inset-0 z-30" onClick={() => setShowInstallGuide(false)} />
+                  <div className="absolute right-0 top-10 z-40 w-72 space-y-2 rounded-xl border border-[#d6cfc5] bg-[#faf8f4] p-3 text-xs leading-relaxed text-[#4c443d] shadow-lg">
+                    <div className="font-semibold text-[#2b2523]">添加到平板桌面（3 秒变身离线 App）</div>
+                    <div>
+                      <strong className="text-[#6d3b7d]">安卓 Edge / Chrome：</strong>
+                      点右上角「<strong>≡</strong>」或「<strong>⋮</strong>」菜单 → 选「<strong>添加到手机 / 安装应用</strong>」即可。（小米/华为若桌面上没出现图标，请到系统设置给浏览器开启「桌面快捷方式」权限）
+                    </div>
+                    <div>
+                      <strong className="text-[#6d3b7d]">iPad Safari：</strong>
+                      点右上角「<strong>分享图标 ↑</strong>」→ 向下滑选「<strong>添加到主屏幕</strong>」。
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           )}
 

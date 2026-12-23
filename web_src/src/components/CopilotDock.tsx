@@ -121,6 +121,7 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [chipsExpanded, setChipsExpanded] = useState(false);
 
   // 60s Feynman countdown timer
   const [secondsLeft, setSecondsLeft] = useState(60);
@@ -372,6 +373,11 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
 
   const removeSubPoint = (spId: string) => {
     onSyncIntent({ target_sub_points: pending.target_sub_points.filter((id) => id !== spId) });
+  };
+
+  const clearAllAttachments = () => {
+    setChipsExpanded(false);
+    onSyncIntent({ target_sub_points: [], pinned_questions: [] });
   };
 
   const filteredNotes = notes.filter((n) => noteFilter === 'ALL' || n.type === noteFilter);
@@ -732,7 +738,7 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
               ))}
             </div>
 
-            {/* Pinned Questions & Sub-Points Chips */}
+            {/* Pinned Questions & Sub-Points Chips (bounded height so chat & input NEVER get pushed off-screen) */}
             {attachCount === 0 ? (
               <div
                 className={`rounded-lg border border-dashed px-2.5 py-1.5 text-center text-[10.5px] transition ${
@@ -744,31 +750,58 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
                 {dragOver ? '松手添加到对话上下文' : '拖拽左侧题目 / 点「+」即可挂进本对话框'}
               </div>
             ) : (
-              <div className="flex flex-wrap items-center gap-1">
-                {pending.target_sub_points.map((spId) => (
-                  <span
-                    key={spId}
-                    className="inline-flex items-center gap-1 rounded-md border border-[#d6bddf] bg-[#f3eaf6] px-1.5 py-0.5 text-[10.5px] font-medium text-[#6d3b7d]"
-                  >
-                    @{spId}
-                    <button onClick={() => removeSubPoint(spId)} className="hover:text-[#2b2523]">
-                      <X className="h-2.5 w-2.5" />
-                    </button>
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[10px] text-[#7a7067]">
+                  <span>
+                    已挂入 {pending.target_sub_points.length} 考点 · {pending.pinned_questions.length} 题
                   </span>
-                ))}
-                {pending.pinned_questions.map((q) => (
-                  <span
-                    key={q.q_id}
-                    className="inline-flex items-center gap-1 rounded-md border border-[#d7cfc4] bg-[#faf8f4] px-1.5 py-0.5 font-mono text-[10.5px] text-[#2b2523]"
-                  >
-                    {q.q_id}
-                    {q.is_correct === false && <span className="text-[#c8373b]">错</span>}
-                    {q.is_correct && q.guessed && <span className="text-[#c27803]">蒙</span>}
-                    <button onClick={() => removeQuestion(q.q_id)} className="text-[#958b81] hover:text-[#c8373b]">
-                      <X className="h-2.5 w-2.5" />
+                  <div className="flex items-center gap-2">
+                    {attachCount > 4 && (
+                      <button
+                        onClick={() => setChipsExpanded((v) => !v)}
+                        className="font-medium text-[#7e4b8e] hover:underline"
+                      >
+                        {chipsExpanded ? '收起' : `展开全部 (${attachCount})`}
+                      </button>
+                    )}
+                    <button
+                      onClick={clearAllAttachments}
+                      className="text-[#8d8379] hover:text-[#c8373b]"
+                    >
+                      清空
                     </button>
-                  </span>
-                ))}
+                  </div>
+                </div>
+                <div
+                  className={`flex flex-wrap items-center gap-1 overflow-y-auto pr-0.5 ${
+                    chipsExpanded ? 'max-h-36' : 'max-h-[54px]'
+                  }`}
+                >
+                  {pending.target_sub_points.map((spId) => (
+                    <span
+                      key={spId}
+                      className="inline-flex items-center gap-1 rounded-md border border-[#d6bddf] bg-[#f3eaf6] px-1.5 py-0.5 text-[10.5px] font-medium text-[#6d3b7d]"
+                    >
+                      @{spId}
+                      <button onClick={() => removeSubPoint(spId)} className="hover:text-[#2b2523]">
+                        <X className="h-2.5 w-2.5" />
+                      </button>
+                    </span>
+                  ))}
+                  {pending.pinned_questions.map((q) => (
+                    <span
+                      key={q.q_id}
+                      className="inline-flex items-center gap-1 rounded-md border border-[#d7cfc4] bg-[#faf8f4] px-1.5 py-0.5 font-mono text-[10.5px] text-[#2b2523]"
+                    >
+                      {q.q_id}
+                      {q.is_correct === false && <span className="text-[#c8373b]">错</span>}
+                      {q.is_correct && q.guessed && <span className="text-[#c27803]">蒙</span>}
+                      <button onClick={() => removeQuestion(q.q_id)} className="text-[#958b81] hover:text-[#c8373b]">
+                        <X className="h-2.5 w-2.5" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
               </div>
             )}
           </div>
