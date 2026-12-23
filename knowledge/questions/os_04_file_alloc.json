@@ -324,6 +324,393 @@
       ],
       "textbook_ref": "os_syllabus_2022_vfs",
       "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "tang2_exp_alloc_01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_mixed_index",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·8.1.4 逆向设计：由分区容量与文件上限反推指针位宽与间址级数】某磁盘文件系统分区总容量为 $4\\text{ TB}$（$1\\text{ TB} = 2^{40}\\text{ B}$），以 $1\\text{ KB}$ 磁盘块为基本分配单位。每个文件索引结点（inode）中仅提供 $13$ 个等长磁盘块地址项，要求能唯一编址全分区所有磁盘块且支持单个文件长度至少达到 $10\\text{ GB}$。则每个地址项最少应占用的整数字节数以及 inode 中至少需引入的最高间接索引级数分别是（ ）。",
+      "options": [
+        "A. 4 B、三级间接索引",
+        "B. 4 B、二级间接索引",
+        "C. 3 B、三级间接索引",
+        "D. 8 B、二级间接索引"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "分区总盘块数 $= 4\\text{ TB} / 1\\text{ KB} = 2^{42} / 2^{10} = 2^{32}$ 块，唯一编址需 $32\\text{ bit}$，故每个地址项最少占 **$4\\text{ B}$**（排除 C 的 3B 仅能寻址 $2^{24}$ 块）。",
+        "单索引块扇出度 $k = 1\\,024 / 4 = 256 = 2^8$。1 个二级间接项最多映射 $256^2 \\times 1\\text{ KB} = 64\\text{ MB}$；即便将全部 13 个地址项全设为二级间址，上限也仅 $13 \\times 64\\text{ MB} = 832\\text{ MB} < 10\\text{ GB}$！",
+        "引入 1 个**三级间接地址项**后可映射 $256^3 \\times 1\\text{ KB} = 16\\text{ GB} \\ge 10\\text{ GB}$，故至少需引入三级间接索引（A 正确，B、D 错）。"
+      ],
+      "textbook_ref": "os_tang_ch08_1_4",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "tang2_exp_alloc_02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_mixed_index",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·8.1.4 混合索引含索引块的总物理盘块开销】某 UNIX 混合索引文件系统盘块大小为 $1\\text{ KB}$，盘块地址占 $4\\text{ B}$，每个文件 inode 含 10 个直接地址项、1 个一级间接地址项和 1 个二级间接地址项。现存入一个长度为 **$300\\text{ KB}$** 的文件，则除 inode 本身外，该文件在磁盘上实际总共占用的物理盘块数（**数据块 + 各级索引块**）是（ ）。",
+      "options": [
+        "A. 300",
+        "B. 302",
+        "C. 303",
+        "D. 304"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "单索引块地址项数 $k = 1\\,024 / 4 = 256$。长度为 $300\\text{ KB}$ 的文件需要 $300$ 个数据块（逻辑块号 `0 ~ 299`）。",
+        "逐级核算所需的索引块：\n- 直接地址项存放逻辑块 `0 ~ 9`（10 个数据块，**0** 个索引块）；\n- 一级间接项存放逻辑块 `10 ~ 265`（256 个数据块，需 **1** 个一级索引块）；\n- 剩余 $300 - 10 - 256 = 34$ 个数据块（`266 ~ 299`）落入二级间址区：需 **1** 个二级索引块 + $\\lceil 34 / 256 \\rceil = \\mathbf{1}$ 个二级下属的一级索引块！",
+        "综上共需 $1 + 1 + 1 = 3$ 个索引块，物理盘块总数 $= 300 + 3 = 303$ 块（C 正确；选 A 漏算所有索引块，选 B 漏算二级间址树下挂的一级索引块）。"
+      ],
+      "textbook_ref": "os_tang_ch08_1_4",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "tang2_exp_alloc_03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_mixed_index",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·8.1.4 索引结点数 vs 数据区簇数双瓶颈精算】某混合索引文件系统的簇大小为 $4\\text{ KB}$，每个索引结点（inode）占 $128\\text{ B}$ 且含 8 个直接地址项。磁盘划出 $512\\text{ K}$（$2^{19}$）个簇专门存放 inode，划出 $12\\text{ M}$（$12 \\times 2^{20}$）个簇专门存放文件数据。若该磁盘仅用来存放大小均为 $9\\text{ KB}$ 的音频文件，则最多可存放的文件数是（ ）。",
+      "options": [
+        "A. $16\\text{ M}$",
+        "B. $6\\text{ M}$",
+        "C. $5.33\\text{ M}$",
+        "D. $4\\text{ M}$"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "双轨检验瓶颈取较小值：\n1. **inode 总数上限**：每簇可存 $4\\,096 / 128 = 32$ 个 inode，总 inode 数 $= 512\\text{ K} \\times 32 = 16\\text{ M}$ 个；\n2. **数据区容量上限**：文件按簇分配，每个 $9\\text{ KB}$ 文件占用 $\\lceil 9 / 4 \\rceil = \\mathbf{3}$ 个簇（3 簇 $\\le 8$ 直接项，无需额外索引块，且末簇有 $3\\text{ KB}$ 内部碎片），故 $12\\text{ M}$ 个数据簇最多存 $12\\text{ M} / 3 = \\mathbf{4\\text{ M}}$ 个文件！",
+        "受限于数据区容量，最多存放 $\\min(16\\text{ M}, 4\\text{ M}) = 4\\text{ M}$ 个文件（D 正确）。选 A 是盲目照搬 2018 真题以为总是 inode 受限；选 C 是忘记按簇向上取整（忽略内部碎片）直接用 $12\\text{ M} \\times 4 / 9$ 计算。"
+      ],
+      "textbook_ref": "os_tang_ch08_1_4",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "tang2_exp_alloc_04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_mixed_index",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·8.1.2 隐式链接有效载荷与随机读盘计算】某文件系统采用**隐式链接分配**，物理盘块大小为 $512\\text{ B}$，每块末尾预留 $4\\text{ B}$ 存放指向下一盘块的指针。已知目标文件的 FCB（含首块号）已调入内存，现欲读取该文件逻辑字节偏移量为 $2\\,540$（字节从 0 开始编号）处的 1 个字节。则完成本次读取至少需要启动磁盘的次数以及目标字节在对应盘块内的字节偏移量（0-based）分别是（ ）。",
+      "options": [
+        "A. 6 次、0",
+        "B. 5 次、492",
+        "C. 6 次、492",
+        "D. 5 次、0"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "隐式链接每盘块实际可用于存放文件数据的有效载荷 $= 512 - 4 = 508\\text{ B}$（绝不是 $512\\text{ B}$！）。",
+        "定位逻辑偏移 $2\\,540$：逻辑块号 $= \\lfloor 2\\,540 / 508 \\rfloor = 5$（从 0 编号的第 5 块，即文件第 **6** 个盘块），块内字节偏移 $= 2\\,540 \\bmod 508 = 0$。",
+        "由于隐式链接的下一块指针埋藏在磁盘各盘块内部，无法跳过前驱块，必须依次读取逻辑块 `0 → 1 → 2 → 3 → 4 → 5`，共启动磁盘 **6 次**（A 正确；选 B 是直接拿 $2\\,540$ 除以 $512$ 漏扣了 4B 指针空间，选 D 是把 0-based 块号 5 误当成只需读 5 次）。"
+      ],
+      "textbook_ref": "os_tang_ch08_1_2",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "tang2_exp_alloc_05",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_mixed_index",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·8.1 文件中间插入盘块的磁盘 I/O 代价对比】某文件共占 100 个磁盘块，其 FCB 与（若存在）常驻内存的 FAT 表均已在内存中，空闲盘块管理表亦在内存。现需在该文件的第 50 块与第 51 块之间插入 1 个新数据块（假设连续分配时原文件尾部恰有连续空闲块，且不计回写 FCB/FAT 的延迟开销）。若要使**插入操作本身的磁盘块读写总次数最少**，下列分配方式中最优的是（ ）。",
+      "options": [
+        "A. 连续分配（需读出并后移后 50 块再写入新块，共 101 次盘块 I/O）",
+        "B. 隐式链接分配（需顺链读前 50 块并改写第 50 块与新块，共 52 次盘块 I/O）",
+        "C. 显式链接 FAT 分配（在内存 FAT 表中定位第 50 块并改链，仅需向磁盘写入 1 个新数据块）",
+        "D. 四种物理分配方式插入中间块时所需的磁盘 I/O 次数完全相同"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "逐一拆解中间插块的物理 I/O 代价：\n- **连续分配（A）**：必须将第 51～100 块逐一读出并向后搬移 1 块再写新块，耗时高达 $50 \\text{ 读} + 50 \\text{ 写} + 1 \\text{ 写} = 101$ 次 I/O；\n- **隐式链接（B）**：必须顺磁盘链读取前 50 块才能拿到第 50 块的指针，再写入新块和修改后的第 50 块，共 $50 + 2 = 52$ 次 I/O；\n- **显式链接 FAT（C）**：整条块链位于内存 FAT 表中，顺链找第 50 块与修改链表指针均在内存零 I/O 完成，只需把新数据块写入磁盘（仅 **1 次**数据块写盘！），故 C 磁盘 I/O 最少。",
+        "此题深刻揭示了 FAT 将链接指针抽离至内存后对随机定位与结构修改带来的数量级加速。"
+      ],
+      "textbook_ref": "os_tang_ch08_1_3",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "tang2_exp_alloc_06",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_mixed_index",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·8.1.3 FAT 路径解析与内存查链追踪】某 FAT 文件系统簇大小为 $4\\text{ KB}$，FAT 表与根目录 `dir` 已常驻内存。已知 `dir` 目录项指出子目录 `sub` 的首簇号为 `20`（`sub` 仅占 1 簇，其内记录文件 `f.bin` 的首簇号为 `50`）。FAT 表的部分表项如下（`-1` 表示文件尾 EOF）：\n\n| 簇号 | 20 | 50 | 55 | 62 | 70 |\n| :---: | :---: | :---: | :---: | :---: | :---: |\n| 下一簇号 | -1 | 55 | 62 | 70 | -1 |\n\n现进程要将 `/sub/f.bin` 偏移量为 `10 000`（按字节从 0 编号）处的数据读入内存，则实际需要访问的磁盘簇号序列依次是（ ）。",
+      "options": [
+        "A. `20, 50, 55, 62`",
+        "B. `20, 55`",
+        "C. `50, 55, 62`",
+        "D. `20, 62`"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "第一步定位 `sub` 目录：根目录 `dir` 已在内存（0 次读盘）查得 `sub` 首簇号为 `20`，于是**第 1 次读盘读取簇 `20`**，从中获取 `f.bin` 的首簇号 `50`。",
+        "第二步计算目标逻辑簇号与内存查 FAT：偏移 `10 000` 所在的逻辑簇号 $= \\lfloor 10\\,000 / 4\\,096 \\rfloor = 2$（第 3 个簇，逻辑序号 0、1、2）。因 FAT 表常驻内存，在内存中沿链追踪 `50 (逻辑0) → 55 (逻辑1) → 62 (逻辑2)` 需 **0 次读盘**！",
+        "第三步直接**第 2 次读盘读取簇 `62`** 即可拿到目标字节！故实际读盘簇号序列仅为 **`20, 62`**（D 正确；选 A 是把显式链接 FAT 错当成隐式链接逐簇读盘，选 B 是误用 $10\\,000 / 5\\,000$ 或逻辑簇号错算为 1）。"
+      ],
+      "textbook_ref": "os_tang_ch08_1_3",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "tang2_exp_alloc_07",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_free_space",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·8.2.3 位示图 1-based vs 0-based 整除边界对比】某 32 位计算机采用位示图法管理磁盘空闲块（每个机器字含 32 位）。现需回收物理盘块号为 `1024` 的盘块：① 按汤小丹教材 **1-based** 口径（字号、位号与盘块号均从 1 开始编号）；② 按 **0-based** 口径（字号、位号与盘块号均从 0 开始编号）。这两种口径下，需要清零的位分别位于（ ）。",
+      "options": [
+        "A. 第 32 字第 32 位；第 32 字第 0 位",
+        "B. 第 33 字第 1 位；第 32 字第 0 位",
+        "C. 第 32 字第 32 位；第 31 字第 31 位",
+        "D. 第 33 字第 0 位；第 32 字第 1 位"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "1-based 口径（汤小丹 书p.261 精确公式：$i = \\lfloor(b - 1)/n\\rfloor + 1,\\; j = (b - 1)\\bmod n + 1$）：代入 $b = 1\\,024, n = 32$ 得 $i = \\lfloor 1\\,023 / 32 \\rfloor + 1 = 31 + 1 = 32$，$j = 1\\,023 \\bmod 32 + 1 = 31 + 1 = 32$，即**第 32 字第 32 位**（恰为第 32 字最末一位，验证 $32 \\times 32 = 1\\,024$！）。",
+        "0-based 口径（$i = \\lfloor b / n \\rfloor,\\; j = b \\bmod n$）：代入 $b = 1\\,024, n = 32$ 得 $i = 32,\\; j = 0$，即**第 32 字第 0 位**（A 正确）。",
+        "经典整除坑排雷：选 B 是误把 1-based 公式错写成 $\\lfloor b/n \\rfloor + 1$，遇到 $b$ 为 32 的整数倍时就会跳错到下一个字！"
+      ],
+      "textbook_ref": "os_tang_ch08_2_3",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "tang2_exp_alloc_08",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_free_space",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·8.2 空闲空间管理元数据开销与空闲块数量关系】文件系统使用不同数据结构记录磁盘空闲块位置。若某磁盘分区总容量与盘块大小已固定，在文件持续创建、删除导致当前空闲盘块数量与碎片程度剧烈波动的过程中，**占用额外外存空间大小始终恒定不变、与当前空闲块数量完全无关**的是（ ）。",
+      "options": [
+        "A. 空闲表法",
+        "B. 位示图法",
+        "C. 空闲盘块链法",
+        "D. 空闲盘区链法"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "**位示图法**为分区内的每一个物理盘块固定分配 1 bit（不论该块当前空闲还是已占用），因此其占用的外存空间恒定为 $\\lceil \\text{总盘块数}/8 \\rceil$ 字节，与当前空闲块数量及碎片化程度完全无关（B 正确）。",
+        "干扰项剖析：空闲表法（A）的表项数量随连续空闲区间的个数（碎片数）动态增减；空闲盘块链（C）与空闲盘区链（D）借用空闲块自身存放链接指针，其链节长度直接随当前空闲块/空闲区数量变化。"
+      ],
+      "textbook_ref": "os_tang_ch08_2",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "tang2_exp_alloc_09",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_free_space",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·8.2.4 成组链接法多步分配与回收推演】某 UNIX 文件系统采用成组链接法管理空闲盘块，每组最多含 100 个盘块。某时刻内存超级块空闲盘块号栈中有 `N = 2` 个盘块号（栈底 `S.free[0] = 300` 指向下一组 100 个空闲盘块的链接信息，栈顶 `S.free[1] = 205`）。现系统先连续**分配 3 个盘块**，紧接着又连续**回收 2 个盘块**。则在整个过程中，为了维护成组链接结构本身共需执行多少次磁盘读/写？最终内存超级块栈中的空闲盘块计数 `N` 为多少？（ ）",
+      "options": [
+        "A. 读盘 1 次、写盘 1 次；最终 `N = 1`",
+        "B. 读盘 1 次、写盘 1 次；最终 `N = 0`",
+        "C. 读盘 1 次、写盘 0 次；最终 `N = 100`",
+        "D. 读盘 0 次、写盘 1 次；最终 `N = 1`"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "逐次模拟 3 次分配：\n- 分配 #1：弹出栈顶 `205`，`N: 2 → 1`（0 次 I/O）；\n- 分配 #2：此时 `N == 1`，栈底 `S.free[0] = 300` 存着下一组链节！系统必须先**读出盘块 300（读盘 1 次！）**将其保存的 100 个块号装入内存超级块栈（`N` 变为 `100`），然后再把盘块 `300` 分配出去；\n- 分配 #3：弹出新栈顶，`N: 100 → 99`（0 次 I/O）。",
+        "逐次模拟 2 次回收：\n- 回收 #1：栈未满，直接压栈，`N: 99 → 100`（0 次 I/O）；\n- 回收 #2：此时栈已满（`N == 100`）！必须先将当前栈中 100 个块号及计数**写入新回收的盘块 $B$（写盘 1 次！）**，再将 $B$ 压作新栈底 `S.free[0] = B` 并置 **`N = 1`**！",
+        "综上：读盘 1 次、写盘 1 次、最终 `N = 1`（A 正确；选 B 是踩了栈满写盘后把 `N` 误清零为 0 的经典陷阱）。"
+      ],
+      "textbook_ref": "os_tang_ch08_2_4",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "tang2_exp_alloc_10",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_free_space",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·8.2.3 逆向推算分区容量与簇大小加倍缩放规律】某磁盘分区采用位示图法管理空闲空间，盘块（簇）大小为 $4\\text{ KB}$，存放整个位示图恰好占用 $16$ 个盘块。则该磁盘分区的总容量为多少？若将该分区重新格式化并把簇大小扩大为 $8\\text{ KB}$，新位示图所需占用的新簇个数将变为多少？（ ）",
+      "options": [
+        "A. $2\\text{ GB}$、8 个",
+        "B. $1\\text{ GB}$、4 个",
+        "C. $2\\text{ GB}$、4 个",
+        "D. $4\\text{ GB}$、8 个"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "逆推分区总容量：位示图总字节 $= 16 \\times 4\\text{ KB} = 64\\text{ KB} = 2^{16}\\text{ B}$，总位数（即总簇数）$= 2^{16} \\times 8 = 2^{19}$ 个簇；故分区总容量 $= 2^{19} \\times 4\\text{ KB} = 2^{19} \\times 2^{12}\\text{ B} = 2^{31}\\text{ B} = \\mathbf{2\\text{ GB}}$。",
+        "簇大小加倍至 $8\\text{ KB}$ 后的二次缩放效应：总簇数减半为 $2^{18}$ 个 $\\implies$ 新位示图字节数减半为 $32\\text{ KB}$；同时每个新簇的容量翻倍为 $8\\text{ KB}$，故所需新簇数 $= 32\\text{ KB} / 8\\text{ KB} = \\mathbf{4}$ 个（平方反比关系：簇大小 $\\times 2$，位示图所占簇数 $\\div 4$！）。",
+        "选 A（8 个）是只想到位示图总比特减半却忘了每个新簇装下的位数也翻了倍（C 正确）。"
+      ],
+      "textbook_ref": "os_tang_ch08_2_3",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "tang2_exp_alloc_11",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_free_space",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·8.2.1 空闲表法与外存紧凑代价】关于磁盘空闲空间管理中的**空闲表法**，下列叙述中**错误**的是（ ）。",
+      "options": [
+        "A. 空闲表法为每个连续空闲区设立一个表项，记录“第一个空闲盘块号”与“空闲盘块数”，特别适用于连续分配方式",
+        "B. 空闲表法可借鉴内存动态分区分配的首次适应（FF）或最佳适应（BF）算法为新文件分配连续磁盘区",
+        "C. 回收盘块释放一个连续区时，若其与相邻空闲区在物理块号上紧邻，应合并成一个更大的空闲表项",
+        "D. 空闲表法在产生大量外部碎片后可通过外存紧凑轻松消除，且外存紧凑的时间开销与内存紧凑几乎处于同一数量级"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "依据汤小丹第 4 版 8.1.1 与 8.2.1：磁盘机械读写比内存访问慢 $10^5$ 倍以上，对大磁盘执行一次全盘**外存紧凑**需要搬运海量盘块，耗费极长的磁盘 I/O 时间，代价远高于内存紧凑（绝非同一数量级！），故 D 错误。",
+        "A、B、C 均准确描述了空闲表法的组织、分配（FF/BF）与回收相邻合并机制。"
+      ],
+      "textbook_ref": "os_tang_ch08_2_1",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "tang2_exp_alloc_12",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_free_space",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·8.2.4 成组链接法分组计数与链尾判空】某 UNIX 文件系统采用成组链接法管理空闲盘块，规定每组最多容纳 $50$ 个表项（含链尾组的结束标记槽 `0`）。若当前分区共有 `120` 个可用空闲盘块，按标准满尾分组（除内存超级块所在首组外其余组均填满）组织，则共需分成几组？当全盘所有可用空闲盘块均被分配完毕时，内存超级块栈的判空标志是（ ）。",
+      "options": [
+        "A. 3 组；栈中仅剩 `S.free[0] = 0`（遇到块号 `0` 即表明已无可用空闲块）",
+        "B. 3 组；栈中 `S.free[0]` 指向磁盘 0 号引导块且 `N = 50`",
+        "C. 2 组；栈中仅剩 `S.free[0] = 0`",
+        "D. 4 组；栈中 `N = 0` 且不设任何结束标志"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "依据汤小丹 8.2.4（图 8-11）：最末一组因 `S.free[0] = 0` 专门存放**空闲链结束标志**，最多仅装 $50 - 1 = 49$ 个真实可用空闲块；中间完整组每组装 $50$ 个；剩余 $120 - 49 - 50 = 21$ 个装入内存超级块首组，因此共分 **3 组**（`21 + 50 + 49 = 120`）。",
+        "分配过程中每次弹出非零栈底块都会读入下一组；唯有走到最末一组并把最后一个真实盘块分完后，再试图分配时遇到 `S.free[0] == 0`，系统便知整条空闲链已耗尽、磁盘已满（A 正确，B、C、D 错）。"
+      ],
+      "textbook_ref": "os_tang_ch08_2_4",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "tang2_exp_alloc_13",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_vfs_mount",
+      "q_type": "single_choice",
+      "stem": "【408新考纲核心·VFS 路径解析与硬链接下的 `dentry`/`inode` 映射】假设 Linux 系统中 `/home/bob/a.c` 与 `/home/bob/b.c` 互为硬链接。进程 $P_1$ 打开了 `/home/bob/a.c`，进程 $P_2$ 打开了 `/home/bob/b.c`（两个路径均已缓存于 VFS）。关于此时内核内存中 VFS 四大对象的对应关系，下列说法**正确**的是（ ）。",
+      "options": [
+        "A. `a.c` 和 `b.c` 共享同一个 `dentry` 对象，因为它们指向同一个文件",
+        "B. 路径中的 `/`、`home`、`bob` 三个目录分量都不建立 `dentry` 对象，只有普通文件才建立 `dentry` 对象",
+        "C. `a.c` 和 `b.c` 分别对应两个不同的 `dentry` 对象，但这两个 `dentry` 对象指向内核中**同一个 VFS `inode` 对象**",
+        "D. $P_1$ 和 $P_2$ 共享同一个 VFS `file` 对象，因此两者的当前读写偏移指针始终保持同步"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "VFS 中 `dentry` 代表路径中的**每一个命名分量**（包含根目录 `/`、中间子目录 `home`/`bob` 以及叶文件名 `a.c`/`b.c`，故 B 错）；硬链接本质是多个不同文件名指向同一文件实体，因此 `a.c` 和 `b.c` 拥有**两个独立的 `dentry` 对象**（A 错），但二者的 `d_inode` 指针均指向**同一个共享 VFS `inode` 对象**（C 正确）！",
+        "D 错：$P_1$ 和 $P_2$ 各自独立调用 `open()`，会在内存中创建两个独立的 VFS `file` 对象，各自维护独立的当前读写偏移指针 `f_pos`。"
+      ],
+      "textbook_ref": "os_syllabus_2022_vfs",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "tang2_exp_alloc_14",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_vfs_mount",
+      "q_type": "single_choice",
+      "stem": "【408新考纲核心·文件系统卸载 `umount` 报设备忙根因】管理员将一块 U 盘挂载在 `/mnt/usb` 后，执行 `umount /mnt/usb` 卸载命令时，内核报错“设备正忙（`EBUSY`）”而拒绝卸载。下列情况中，**可能**直接导致卸载失败的是（ ）。\nⅠ. 某用户进程打开了 `/mnt/usb/report.pdf` 且尚未调用 `close()`\nⅡ. 某终端 Shell 进程的当前工作目录正停留在 `/mnt/usb/photos`\nⅢ. 某进程读取 `/mnt/usb/a.txt` 后已正常调用 `close()` 关闭，但内核页缓存中仍保留该文件的干净缓存页",
+      "options": [
+        "A. 仅Ⅰ、Ⅱ",
+        "B. 仅Ⅰ、Ⅲ",
+        "C. 仅Ⅱ、Ⅲ",
+        "D. Ⅰ、Ⅱ和Ⅲ"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "Ⅰ 会导致 `EBUSY`：只要被挂载文件系统上仍有活跃打开的 VFS `file` 对象（引用计数 $> 0$），内核绝不允许卸载，否则会引发悬空访问。",
+        "Ⅱ 会导致 `EBUSY`：进程的当前工作目录（cwd）在进程控制块中持有对该目录 `dentry`/`inode` 及对应挂载点的活跃引用，因此 Shell 停留在 `/mnt/usb/photos` 时无法卸载 `/mnt/usb`。",
+        "Ⅲ 不会导致 `EBUSY`：一旦所有进程均已关闭文件且释放目录引用，内核在 `umount` 期间会自动将脏页刷回 U 盘并自动释放回收全部干净页缓存（A 正确）。"
+      ],
+      "textbook_ref": "os_syllabus_2022_vfs",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "tang2_exp_alloc_15",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_vfs_mount",
+      "q_type": "single_choice",
+      "stem": "【408新考纲核心·安装表（Mount Table）与嵌套挂载】关于操作系统启动时的根文件系统挂载及运行期文件系统挂载（Mount）机制，下列叙述中**错误**的是（ ）。",
+      "options": [
+        "A. 操作系统初始化阶段需先挂载根文件系统（`/`），随后才能将其他分区挂载到目录树的已有目录节点上",
+        "B. 允许在已挂载文件系统内的某个子目录上继续嵌套挂载另一个独立文件系统（如先挂 `/mnt`，再挂 `/mnt/sub`）",
+        "C. 路径名解析遇到被标记为挂载点的目录项时，VFS 通过查询内核安装表自动转向新挂载文件系统的根目录",
+        "D. 操作系统规定每个物理磁盘上最多只能挂载一个文件系统，同一物理磁盘的多个逻辑分区绝不能同时挂载到不同目录"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "挂载的基本逻辑单元是**磁盘分区（卷）上的独立文件系统**而非整块物理磁盘！同一块物理磁盘完全可以划分为多个分区（如 `/`、`/home`、`/var` 等）并同时挂载到全局目录树的不同挂载点上，故 D 错误。",
+        "A、B、C 均准确描述了现代 UNIX/Linux 根挂载、嵌套挂载与内核安装表（Mount Table）动态路径转向的核心机制。"
+      ],
+      "textbook_ref": "os_syllabus_2022_vfs",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "tang2_exp_alloc_16",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_vfs_mount",
+      "q_type": "single_choice",
+      "stem": "【408新考纲核心·VFS 多态操作函数指针表分派机制】应用程序只需调用同一个标准的 `read(fd, buf, count)` 系统调用，便既能读取本地 ext4 分区上的普通文件，又能读取 U 盘 FAT32 分区的文件，甚至读取 `/proc/cpuinfo` 内存伪文件。Linux VFS 在内核中实现这种“统一接口、异构执行”的核心机制是（ ）。",
+      "options": [
+        "A. 在用户态 C 标准库中通过 `if-else` 判断文件扩展名再分别触发不同编号的系统调用",
+        "B. 要求所有底层文件系统在磁盘上必须采用与 ext4 完全相同的混合索引物理结构",
+        "C. 为 VFS 抽象对象（如 `file`、`inode`）关联各自具体文件系统注册的操作函数指针表（如 `file_operations`），运行时通过函数指针动态分派",
+        "D. 每次调用 `read()` 时先把目标文件整盘复制到内核虚拟内存中，再用唯一一套内存读函数读取"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "VFS 采用了典型的面向对象多态思想：每种具体文件系统（ext4、FAT32、NFS、procfs）向内核注册自己的操作函数指针表（`super_operations`、`inode_operations`、`file_operations` 等）；当 `open()` 创建 VFS `file` 对象时绑定对应驱动的 `f_op`，后续 `read(fd, ...)` 只需统一调用 `file->f_op->read(...)` 即可精准路由至对应底层实现（C 正确）。",
+        "A 错（系统调用号只有一个 `sys_read`，且与文件扩展名无关）；B 错（VFS 恰恰是为了兼容完全异构的物理布局）；D 错（纯属臆造）。"
+      ],
+      "textbook_ref": "os_syllabus_2022_vfs",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "tang2_exp_alloc_17",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_vfs_mount",
+      "q_type": "single_choice",
+      "stem": "【408新考纲核心·挂载遮蔽与已打开文件句柄耦合推演】目录 `/mnt/data` 中原本存在文件 `old.txt`。进程 $P_1$ 先调用 `fd = open(\"/mnt/data/old.txt\", O_RDONLY)` 打开该文件且保持打开；随后管理员将一块新 U 盘（内含空根目录）挂载到 `/mnt/data`。挂载完成后，若 $P_1$ 调用 `read(fd, ...)` 而进程 $P_2$ 调用 `open(\"/mnt/data/old.txt\", O_RDONLY)`，则两者的结果分别是（ ）。",
+      "options": [
+        "A. $P_1$ 仍可正常读出原 `old.txt` 的内容；$P_2$ 打开失败（找不到文件）",
+        "B. $P_1$ 读取报错失效；$P_2$ 打开失败（找不到文件）",
+        "C. $P_1$ 仍可正常读出原 `old.txt` 的内容；$P_2$ 也能成功打开原 `old.txt`",
+        "D. 管理员挂载操作会因 `/mnt/data/old.txt` 已被 $P_1$ 打开而必然挂载失败"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "融合 `open_table` 与 `mount` 的高阶内核机理：$P_1$ 在挂载前已完成路径名查找，其描述符 `fd` 直接关联内存中的 VFS `file` 对象与原分区的 `inode`；后续 `read(fd, ...)` **绝不再重新解析路径名**，因此 $P_1$ 依然顺畅读取原 `old.txt`！",
+        "而 $P_2$ 在挂载**之后**调用 `open(\"/mnt/data/old.txt\")`，必须从 `/` 重新按名解析路径；当解析到达挂载点 `/mnt/data` 时，VFS 经安装表转向新挂载的空 U 盘根目录，找不到 `old.txt`，故 $P_2$ 打开失败（A 正确，B、C 错）。",
+        "D 错：原目录文件被打开只影响原分区卸载，并不阻止在其上挂载新文件系统（区别于 `umount` 时的 `EBUSY` 限制）。"
+      ],
+      "textbook_ref": "os_syllabus_2022_vfs",
+      "concept_section": "os-09-file-alloc-vfs"
+    },
+    {
+      "q_id": "tang2_exp_alloc_18",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_vfs_mount",
+      "q_type": "single_choice",
+      "stem": "【408新考纲核心·磁盘初始化三阶段与超级块职责边界】一块全新裸硬盘在投入 Linux 文件系统正常使用前，通常需经历「低级（物理）格式化 → 分区 → 高级（逻辑）格式化 → 挂载」四个步骤。下列数据结构与操作归属阶段对应**错误**的是（ ）。",
+      "options": [
+        "A. 低级格式化负责在磁道上划分扇区、写入扇区头与 ECC 校验码，并检测映射坏扇区",
+        "B. 分区阶段将物理磁盘划分为一个或多个逻辑卷，并在磁盘首部写入主引导记录（MBR）或 GPT 分区表",
+        "C. 高级格式化在指定分区内创建文件系统数据结构（超级块、空闲空间管理区、inode 表与根目录）",
+        "D. 文件系统的目录项缓存（VFS `dentry`）与系统打开文件表是在高级格式化阶段静态写入磁盘超级块的"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "VFS 目录项高速缓存（`dentry`/dcache）与系统打开文件表均属于操作系统运行时的**纯内核内存动态数据结构**，断电即失，在磁盘上没有对应的持久化存储结构，绝不可能在高级格式化阶段写入磁盘超级块，故 D 错误。",
+        "A、B、C 精准梳理了磁盘从物理介质初始化到建立可挂载文件系统的完整三阶段分工。"
+      ],
+      "textbook_ref": "os_syllabus_2022_vfs",
+      "concept_section": "os-09-file-alloc-vfs"
     }
   ]
 }

@@ -13,6 +13,7 @@ import type {
   BackupPackage,
   ChapterItem,
   ChapterQuizPayload,
+  ChatImageAttachment,
   DashboardPayload,
   DueQueueItem,
   FSRSState,
@@ -49,7 +50,7 @@ export const PROVIDER_PRESETS: Record<string, LLMProviderPreset> = {
     protocol: 'openai',
     base_url: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
     default_model: 'qwen-plus',
-    models: ['qwen-plus', 'qwen-max', 'qwen-turbo', 'qwq-plus'],
+    models: ['qwen-plus', 'qwen-max', 'qwen-vl-max', 'qwen-vl-plus', 'qwq-plus'],
   },
   zhipu: {
     group: 'domestic',
@@ -57,7 +58,7 @@ export const PROVIDER_PRESETS: Record<string, LLMProviderPreset> = {
     protocol: 'openai',
     base_url: 'https://open.bigmodel.cn/api/paas/v4',
     default_model: 'glm-4-plus',
-    models: ['glm-4-plus', 'glm-4-air', 'glm-4-flash'],
+    models: ['glm-4-plus', 'glm-4v-plus', 'glm-4-air', 'glm-4-flash'],
   },
   moonshot: {
     group: 'domestic',
@@ -65,7 +66,7 @@ export const PROVIDER_PRESETS: Record<string, LLMProviderPreset> = {
     protocol: 'openai',
     base_url: 'https://api.moonshot.cn/v1',
     default_model: 'kimi-k2-0711-preview',
-    models: ['kimi-k2-0711-preview', 'moonshot-v1-32k', 'moonshot-v1-8k'],
+    models: ['kimi-k2-0711-preview', 'moonshot-v1-8k-vision-preview', 'moonshot-v1-32k'],
   },
   ark: {
     group: 'domestic',
@@ -73,7 +74,7 @@ export const PROVIDER_PRESETS: Record<string, LLMProviderPreset> = {
     protocol: 'openai',
     base_url: 'https://ark.cn-beijing.volces.com/api/v3',
     default_model: 'doubao-1-5-pro-32k-250115',
-    models: ['doubao-1-5-pro-32k-250115', 'doubao-1-5-thinking-pro-250415'],
+    models: ['doubao-1-5-pro-32k-250115', 'doubao-1-5-vision-pro-32k-250115', 'doubao-1-5-thinking-pro-250415'],
   },
   siliconflow: {
     group: 'domestic',
@@ -81,7 +82,12 @@ export const PROVIDER_PRESETS: Record<string, LLMProviderPreset> = {
     protocol: 'openai',
     base_url: 'https://api.siliconflow.cn/v1',
     default_model: 'deepseek-ai/DeepSeek-V3',
-    models: ['deepseek-ai/DeepSeek-V3', 'deepseek-ai/DeepSeek-R1', 'Qwen/Qwen2.5-72B-Instruct'],
+    models: [
+      'deepseek-ai/DeepSeek-V3',
+      'deepseek-ai/DeepSeek-R1',
+      'Qwen/Qwen2.5-VL-72B-Instruct',
+      'Qwen/Qwen2.5-72B-Instruct',
+    ],
   },
   hunyuan: {
     group: 'domestic',
@@ -198,10 +204,14 @@ export const PROVIDER_PRESETS: Record<string, LLMProviderPreset> = {
 };
 
 const NOTE_TYPE_LABELS: Record<NoteCardType, string> = {
-  feynman_anchor: '白话锚点',
-  pitfall_refute: '错因驳斥',
-  extension_insight: '延伸拓展',
+  feynman_anchor: '一句话总结',
+  pitfall_refute: '易错避坑',
+  extension_insight: '拓展补充',
 };
+
+function stripNoteTitlePrefix(title: string): string {
+  return (title || '').replace(/^(?:\[[^\]]+\]\s*)+/, '').trim();
+}
 
 const INIT_STABILITY: Record<number, number> = { 1: 0.5, 2: 1.5, 3: 3.5, 4: 8.0 };
 const STATUS_PRIORITY: Record<string, number> = {
@@ -719,13 +729,69 @@ async function fetchJsonDirect(
   }
 }
 
+interface WireChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+  images?: ChatImageAttachment[];
+}
+
+function parseDataUrl(dataUrl: string, fallbackMime = 'image/jpeg'): { mime: string; data: string } | null {
+  const m = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/s.exec((dataUrl || '').trim());
+  if (!m) return null;
+  const data = m[2].replace(/\s+/g, '');
+  if (!data) return null;
+  return { mime: m[1].toLowerCase() || fallbackMime, data };
+}
+
+function formatOpenAiMsg(m: WireChatMessage): Record<string, unknown> {
+  const imgs = (m.images || []).filter((im) => im?.data_url?.startsWith('data:image/')).slice(0, 4);
+  if (imgs.length === 0) return { role: m.role, content: m.content };
+  return {
+    role: m.role,
+    content: [
+      { type: 'text', text: m.content || '请结合图片帮我分析这道 408 题目或推导过程。' },
+      ...imgs.map((im) => ({ type: 'image_url', image_url: { url: im.data_url } })),
+    ],
+  };
+}
+
+function formatAnthropicMsg(m: WireChatMessage): Record<string, unknown> {
+  const imgs = (m.images || []).slice(0, 4);
+  if (imgs.length === 0) return { role: m.role, content: m.content };
+  const blocks: Array<Record<string, unknown>> = [];
+  for (const im of imgs) {
+    const p = parseDataUrl(im.data_url, im.mime_type);
+    if (p) {
+      blocks.push({ type: 'image', source: { type: 'base64', media_type: p.mime, data: p.data } });
+    }
+  }
+  blocks.push({ type: 'text', text: m.content || '请结合图片帮我分析这道 408 题目或推导过程。' });
+  return { role: m.role, content: blocks };
+}
+
+function formatGeminiMsg(m: WireChatMessage): Record<string, unknown> {
+  const imgs = (m.images || []).slice(0, 4);
+  const parts: Array<Record<string, unknown>> = [];
+  for (const im of imgs) {
+    const p = parseDataUrl(im.data_url, im.mime_type);
+    if (p) {
+      parts.push({ inlineData: { mimeType: p.mime, data: p.data } });
+    }
+  }
+  parts.push({ text: m.content || '请结合图片帮我分析这道 408 题目或推导过程。' });
+  return {
+    role: m.role === 'assistant' ? 'model' : 'user',
+    parts,
+  };
+}
+
 async function callLLMDirect(params: {
   protocol: LLMProtocol;
   base_url: string;
   api_key: string;
   model: string;
   system_prompt: string;
-  messages: Array<{ role: 'user' | 'assistant'; content: string }>;
+  messages: WireChatMessage[];
   max_tokens?: number;
   timeoutMs?: number;
 }): Promise<string> {
@@ -734,7 +800,7 @@ async function callLLMDirect(params: {
     const endpoint = normalizeEndpoint('openai', base_url, model);
     const body: Record<string, unknown> = {
       model,
-      messages: [{ role: 'system', content: system_prompt }, ...messages],
+      messages: [{ role: 'system', content: system_prompt }, ...messages.map(formatOpenAiMsg)],
       stream: false,
     };
     if (!isReasoningModel(model)) body.temperature = 0.35;
@@ -769,7 +835,7 @@ async function callLLMDirect(params: {
       model,
       max_tokens: max_tokens || 2048,
       system: system_prompt,
-      messages: messages.map((m) => ({ role: m.role, content: m.content })),
+      messages: messages.map(formatAnthropicMsg),
     };
     if (!isReasoningModel(model)) body.temperature = 0.35;
     const headers: Record<string, string> = {
@@ -794,10 +860,7 @@ async function callLLMDirect(params: {
     const endpoint = normalizeEndpoint('gemini', base_url, model);
     const body: Record<string, any> = {
       systemInstruction: { parts: [{ text: system_prompt }] },
-      contents: messages.map((m) => ({
-        role: m.role === 'assistant' ? 'model' : 'user',
-        parts: [{ text: m.content }],
-      })),
+      contents: messages.map(formatGeminiMsg),
       generationConfig: { temperature: 0.35 },
     };
     if (max_tokens !== undefined) body.generationConfig.maxOutputTokens = max_tokens;
@@ -910,38 +973,125 @@ function sliceConceptBySubPoint(
   };
 }
 
-function compactChatHistory(
-  messages: Array<{ role: 'user' | 'assistant'; content: string }>,
-  maxRecent = 14
-): Array<{ role: 'user' | 'assistant'; content: string }> {
-  const clean = messages
-    .map((m) => ({ role: m.role, content: String(m.content || '').trim() }))
-    .filter((m) => (m.role === 'user' || m.role === 'assistant') && m.content);
-  if (clean.length <= maxRecent) return clean;
-  const firstUser = clean.find((m) => m.role === 'user');
-  const tail = clean.slice(-(maxRecent - 2));
-  if (firstUser && firstUser !== tail[0]) {
-    const omitted = Math.max(1, clean.length - tail.length - 1);
-    return [
-      firstUser,
-      { role: 'assistant', content: `（以上为本话题首轮前提，中间已折叠 ${omitted} 条较早对话）` },
-      ...tail,
-    ];
+function compactChatHistory(messages: WireChatMessage[], maxRecent = 14): WireChatMessage[] {
+  const clean: WireChatMessage[] = [];
+  for (const m of messages) {
+    const content = String(m.content || '').trim();
+    const imgs = (m.images || []).filter((im) => im?.data_url?.startsWith('data:image/')).slice(0, 4);
+    if ((m.role === 'user' || m.role === 'assistant') && (content || imgs.length > 0)) {
+      clean.push({ role: m.role, content, ...(m.role === 'user' && imgs.length > 0 ? { images: imgs } : {}) });
+    }
   }
-  return clean.slice(-maxRecent);
+  // Keep image binaries only on the most recent 2 user messages
+  const imgTurns = clean.map((m, i) => (m.role === 'user' && m.images?.length ? i : -1)).filter((i) => i >= 0);
+  const keepSet = new Set(imgTurns.slice(-2));
+  for (let i = 0; i < clean.length; i++) {
+    if (clean[i].images?.length && !keepSet.has(i)) {
+      const n = clean[i].images!.length;
+      delete clean[i].images;
+      clean[i].content = `${clean[i].content}（此前附带 ${n} 张图片）`.trim();
+    }
+  }
+  if (clean.length <= maxRecent) return clean;
+  const firstUserIdx = clean.findIndex((m) => m.role === 'user');
+  if (firstUserIdx >= 0) {
+    let tailStart = Math.max(firstUserIdx + 1, clean.length - Math.max(1, maxRecent - 2));
+    while (tailStart < clean.length && clean[tailStart].role !== 'user') {
+      tailStart += 1;
+    }
+    const tail = clean.slice(tailStart);
+    if (tail.length > 0) {
+      const firstUser = clean[firstUserIdx];
+      const firstContent =
+        firstUser.content ||
+        (firstUser.images?.length ? `（首轮附带 ${firstUser.images.length} 张图片）` : '（首轮提问）');
+      const firstEntry: WireChatMessage = {
+        role: 'user',
+        content: firstContent,
+        ...(firstUser.images?.length ? { images: firstUser.images } : {}),
+      };
+      const omitted = Math.max(1, clean.length - tail.length - 1);
+      return [
+        firstEntry,
+        { role: 'assistant', content: `（以上为本话题首轮前提，中间已折叠 ${omitted} 条较早对话）` },
+        ...tail,
+      ];
+    }
+  }
+  const fallback = clean.slice(-maxRecent);
+  const fbUserIdx = fallback.findIndex((m) => m.role === 'user');
+  return fbUserIdx >= 0 ? fallback.slice(fbUserIdx) : fallback;
 }
 
-function buildWakePrompt(pending: PendingSession): string {
+async function buildFullSelfContainedPrompt(
+  pending: PendingSession,
+  bundleArg?: StaticKnowledgeBundle
+): Promise<string> {
+  const bundle = bundleArg || (await getKnowledgeBundle());
+  const chMap = new Map(bundle.syllabus.chapters.map((c) => [c.id, c]));
+  const spNameMap = new Map<string, string>();
+  const spToCh = new Map<string, string>();
+  for (const c of bundle.syllabus.chapters) {
+    for (const sp of c.sub_points) {
+      spNameMap.set(sp.id, sp.name);
+      spToCh.set(sp.id, c.id);
+    }
+  }
   const norm = normalizeChatMode(pending.trigger_mode);
-  const sps = pending.target_sub_points.join('、') || pending.chapter_id || '当前章节';
+  const chId = pending.chapter_id || 'co_03_cache';
+  const chTitle = chMap.get(chId)?.title || chId;
+  const spNames = pending.target_sub_points.map((id) => spNameMap.get(id) || id);
+  const spText = spNames.join('、') || chTitle;
+
+  const blocks = [
+    '我正在备考计算机考研 408（目标 120+），请用严谨的原教材底层原理风格解答（不要输出长篇废话总结）。',
+    `- 章节：${chTitle}`,
+    `- 考点：${spText}`,
+  ];
+  if (norm === 'feynman') {
+    blocks.push('- 模式：闭卷费曼检验（先别直接剧透答案，拦截模糊黑话，最多追问 2～3 轮）');
+  }
+  if (pending.feynman_draft?.trim()) {
+    blocks.push(`\n【我的提问 / 口述草稿】\n${pending.feynman_draft.trim()}`);
+  }
+  for (const pq of pending.pinned_questions.slice(-6)) {
+    const cid = spToCh.get(pq.sub_point_id) || chId;
+    const fq = bundle.questions_by_chapter[cid]?.questions.find((q) => q.q_id === pq.q_id);
+    if (fq) {
+      blocks.push(
+        `\n---\n### 题目 ${pq.q_id}\n${fq.stem}\n${fq.options.join('\n')}\n` +
+          `参考答案：${fq.official_answer} | 我的作答：${pq.selected || '未选'} | 蒙的：${pq.guessed ? '是' : '否'}\n` +
+          `解析要点：${fq.rubric_points.join('；')}`
+      );
+    }
+  }
+  return blocks.join('\n').trim();
+}
+
+function buildWakePrompt(pending: PendingSession, bundle: StaticKnowledgeBundle): string {
+  const chTitleMap = new Map<string, string>();
+  const spNameMap = new Map<string, string>();
+  for (const c of bundle.syllabus.chapters) {
+    chTitleMap.set(c.id, c.title);
+    for (const sp of c.sub_points) {
+      spNameMap.set(sp.id, sp.name);
+    }
+  }
+  const norm = normalizeChatMode(pending.trigger_mode);
+  const chId = pending.chapter_id || 'co_03_cache';
+  const spNames = pending.target_sub_points.map((id) => spNameMap.get(id) || id);
+  const spText = spNames.join('、') || chTitleMap.get(chId) || chId;
   const qCount = pending.pinned_questions.length;
   if (norm === 'feynman') {
-    return `请你读取 408-study-copilot 交接单，对微考点「${sps}」启动【闭卷费曼检验 / 隐选项变式抽查】。`;
+    if (pending.feynman_draft?.trim()) {
+      return `读取 408-study-copilot 交接单，针对「${spText}」审查我的闭卷费曼口述草稿并反黑话追问。`;
+    }
+    return `读取 408-study-copilot 交接单，对微考点「${spText}」启动闭卷费曼检验（或隐选项变式追问）。`;
   }
   if (qCount > 0) {
-    return `请你读取 408-study-copilot 交接单，拆解我主动挂入的 ${qCount} 道题（考点：${sps}），直击底层原理与干扰项陷阱（不改动掌握度）。`;
+    return `读取 408-study-copilot 交接单，拆解我主动挂入的 ${qCount} 道题（考点：${spText}），聚焦底层原理与干扰项陷阱（不改动掌握度）。`;
   }
-  return `请你读取 408-study-copilot 交接单，针对「${sps}」进行 408 底层原理答疑（不改动掌握度）。`;
+  return `读取 408-study-copilot 交接单，针对「${spText}」进行 408 底层原理答疑（不改动掌握度）。`;
 }
 
 function toPublicLLMConfig(cfg: LLMConfigStored): LLMConfigPublic {
@@ -1335,17 +1485,20 @@ export const localEngine = {
     target_sub_points?: string[];
     pinned_questions?: PinnedQuestion[];
     feynman_draft?: string;
-  }): Promise<{ pending_session: PendingSession; wake_prompt: string }> {
-    const prev = await kvGet<PendingSession>('pending_session', defaultPending());
+  }): Promise<{ pending_session: PendingSession; wake_prompt: string; full_prompt: string }> {
+    const [prev, bundle] = await Promise.all([
+      kvGet<PendingSession>('pending_session', defaultPending()),
+      getKnowledgeBundle(),
+    ]);
     const targetSps = Array.from(new Set(payload.target_sub_points ?? prev.target_sub_points ?? []));
     const pinnedQs = payload.pinned_questions ?? prev.pinned_questions ?? [];
-    const draft = payload.feynman_draft ?? prev.feynman_draft ?? '';
-    const isActive = targetSps.length > 0 || pinnedQs.length > 0 || Boolean(draft.trim());
+    const draft = (payload.feynman_draft ?? prev.feynman_draft ?? '').trim();
+    const isActive = targetSps.length > 0 || pinnedQs.length > 0 || Boolean(draft);
     const next: PendingSession = {
       session_id: prev.session_id || `sess_${Math.random().toString(16).slice(2, 12)}`,
       status: isActive ? 'pending' : 'idle',
       trigger_mode: normalizeChatMode(payload.trigger_mode ?? prev.trigger_mode ?? 'qa'),
-      chapter_id: payload.chapter_id ?? prev.chapter_id ?? 'co_03_cache',
+      chapter_id: payload.chapter_id || prev.chapter_id || 'co_03_cache',
       target_sub_points: targetSps,
       pinned_questions: pinnedQs,
       feynman_draft: draft,
@@ -1353,7 +1506,8 @@ export const localEngine = {
       updated_at: nowIso(),
     };
     await kvSet('pending_session', next);
-    return { pending_session: next, wake_prompt: buildWakePrompt(next) };
+    const fullPrompt = await buildFullSelfContainedPrompt(next, bundle);
+    return { pending_session: next, wake_prompt: buildWakePrompt(next, bundle), full_prompt: fullPrompt };
   },
 
   async getLLMConfig(): Promise<LLMConfigPublic> {
@@ -1497,7 +1651,7 @@ export const localEngine = {
     trigger_mode: 'qa' | 'feynman' | 'quiz_review' | 'feynman_prep' | 'variant_drill' | 'free_qa';
     target_sub_points: string[];
     pinned_questions: PinnedQuestion[];
-    messages: Array<{ role: 'user' | 'assistant'; content: string }>;
+    messages: WireChatMessage[];
   }): Promise<{
     needs_config: boolean;
     reply: string;
@@ -1635,7 +1789,9 @@ export const localEngine = {
     if (prioritizedNotes.length > 0) {
       snapshotLines.push('学者已记录短卡（已内化要点，无需重复灌输）：');
       for (const n of prioritizedNotes.slice(0, 3)) {
-        snapshotLines.push(`- [${n.type_label}] ${n.title}：${n.body.replace(/\s+/g, ' ').slice(0, 100)}`);
+        const label = NOTE_TYPE_LABELS[n.type] || n.type_label || '短卡';
+        const cleanTitle = stripNoteTitlePrefix(n.title) || label;
+        snapshotLines.push(`- [${label}] ${cleanTitle}：${n.body.replace(/\s+/g, ' ').slice(0, 100)}`);
       }
     }
 
@@ -1682,33 +1838,59 @@ ${sections.join('\n\n')}`;
       messages: compactChatHistory(payload.messages, 14),
     });
 
-    const actionsRe = /<copilot_actions>\s*([\s\S]*?)\s*<\/copilot_actions>/i;
-    const match = actionsRe.exec(rawReply);
+    const actionsRe = /<copilot_actions>\s*([\s\S]*?)\s*<\/copilot_actions>/gi;
+    const matches = Array.from(rawReply.matchAll(actionsRe));
     const cleanReply = rawReply.replace(actionsRe, '').trim();
     const appliedEvals: any[] = [];
     const receipts: string[] = [];
 
-    if (match && normMode === 'feynman') {
-      try {
-        const parsed = JSON.parse(match[1]);
-        if (Array.isArray(parsed.evals) && parsed.evals.length > 0) {
-          const mastery = await kvGet<MasteryStateStore>('mastery_state', defaultMasteryStore());
-          for (const ev of parsed.evals) {
-            const spid = String(ev?.sub_point_id || '').trim();
-            const res = String(ev?.result || '').trim();
-            if (spid && (res === 'pass' || res === 'yellow' || res === 'red')) {
-              const oldStatus = mastery.sub_points[spid]?.status || 'unlearned';
-              const updated = applyFeynmanEval(mastery.sub_points[spid], spid, res);
-              mastery.sub_points[spid] = updated;
-              appliedEvals.push({ sub_point_id: spid, old_status: oldStatus, new_status: updated.status });
-              receipts.push(`节点 \`${spid}\`: ${oldStatus} → ${updated.status} (FSRS ${updated.fsrs.next_review})`);
+    if (matches.length > 0 && normMode === 'feynman') {
+      const parsedEvals: Array<{ sub_point_id: string; result: 'pass' | 'yellow' | 'red' }> = [];
+      for (const match of matches) {
+        try {
+          const parsed = JSON.parse(match[1]);
+          if (Array.isArray(parsed?.evals)) {
+            for (const ev of parsed.evals) {
+              const spid = String(ev?.sub_point_id || '').trim();
+              const res = String(ev?.result || '').trim();
+              if (spid && (res === 'pass' || res === 'yellow' || res === 'red')) {
+                parsedEvals.push({ sub_point_id: spid, result: res });
+              }
             }
           }
-          mastery.updated_at = nowIso();
-          await kvSet('mastery_state', mastery);
+        } catch {
+          // ignore malformed action json
         }
-      } catch {
-        // ignore malformed action json
+      }
+      if (parsedEvals.length > 0) {
+        const mastery = await kvGet<MasteryStateStore>('mastery_state', defaultMasteryStore());
+        let shouldResolve = false;
+        for (const ev of parsedEvals) {
+          const oldStatus = mastery.sub_points[ev.sub_point_id]?.status || 'unlearned';
+          const updated = applyFeynmanEval(mastery.sub_points[ev.sub_point_id], ev.sub_point_id, ev.result);
+          mastery.sub_points[ev.sub_point_id] = updated;
+          appliedEvals.push({
+            sub_point_id: ev.sub_point_id,
+            old_status: oldStatus,
+            new_status: updated.status,
+          });
+          receipts.push(
+            `节点 \`${ev.sub_point_id}\`: ${oldStatus} → ${updated.status} (FSRS ${updated.fsrs.next_review})`
+          );
+          if (ev.result === 'pass') shouldResolve = true;
+        }
+        mastery.updated_at = nowIso();
+        await kvSet('mastery_state', mastery);
+        if (shouldResolve) {
+          const curPending = await kvGet<PendingSession>('pending_session', defaultPending());
+          if (curPending.status === 'pending') {
+            await kvSet('pending_session', {
+              ...curPending,
+              status: 'resolved',
+              updated_at: nowIso(),
+            });
+          }
+        }
       }
     }
 
@@ -1736,7 +1918,7 @@ ${sections.join('\n\n')}`;
         chapter_id: payload.chapter_id || 'co_03_cache',
         sub_point_id: subPointId,
         type: payload.type || 'feynman_anchor',
-        title: payload.title || '我的白话锚点',
+        title: payload.title || NOTE_TYPE_LABELS[payload.type || 'feynman_anchor'],
         body: payload.body || '',
         source: 'user_manual',
       });
@@ -1751,7 +1933,13 @@ ${sections.join('\n\n')}`;
 
   async getNotes(chapter = '', type = ''): Promise<{ notes: NoteCard[] }> {
     const all = await kvGet<NoteCard[]>('notes', []);
-    const filtered = all.filter((n) => (!chapter || n.chapter_id === chapter) && (!type || n.type === type));
+    const filtered = all
+      .filter((n) => (!chapter || n.chapter_id === chapter) && (!type || n.type === type))
+      .map((n) => ({
+        ...n,
+        type_label: NOTE_TYPE_LABELS[n.type] || n.type_label || '笔记',
+        title: stripNoteTitlePrefix(n.title) || NOTE_TYPE_LABELS[n.type] || n.type_label || '笔记',
+      }));
     filtered.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
     return { notes: filtered };
   },
@@ -1765,15 +1953,16 @@ ${sections.join('\n\n')}`;
     source?: string;
   }): Promise<{ ok: boolean; note: NoteCard }> {
     const all = await kvGet<NoteCard[]>('notes', []);
+    const label = NOTE_TYPE_LABELS[payload.type] || '一句话总结';
     const note: NoteCard = {
       note_id: `note_${Math.random().toString(16).slice(2, 10)}`,
-      chapter_id: payload.chapter_id || 'co_03_cache',
+      chapter_id: payload.chapter_id || 'general',
       type: payload.type,
-      type_label: NOTE_TYPE_LABELS[payload.type] || '白话锚点',
+      type_label: label,
       sub_point_id: payload.sub_point_id || '',
       source: payload.source || 'user_manual',
       created_at: nowIso(),
-      title: payload.title.trim() || '我的白话锚点',
+      title: stripNoteTitlePrefix(payload.title) || label,
       body: payload.body.trim(),
     };
     await kvSet('notes', [note, ...all]);
@@ -1789,12 +1978,17 @@ ${sections.join('\n\n')}`;
     const next = all.map((n) => {
       if (n.note_id !== noteId) return n;
       const ntype = payload.type || n.type;
+      const label = NOTE_TYPE_LABELS[ntype] || n.type_label || '笔记';
+      const nextTitle =
+        payload.title !== undefined
+          ? stripNoteTitlePrefix(payload.title) || label
+          : stripNoteTitlePrefix(n.title) || label;
       updated = {
         ...n,
-        title: payload.title !== undefined ? payload.title : n.title,
-        body: payload.body !== undefined ? payload.body : n.body,
+        title: nextTitle,
+        body: payload.body !== undefined ? payload.body.trim() : n.body,
         type: ntype,
-        type_label: NOTE_TYPE_LABELS[ntype] || n.type_label,
+        type_label: label,
       };
       return updated;
     });

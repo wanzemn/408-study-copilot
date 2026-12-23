@@ -6,23 +6,25 @@ import {
   Copy,
   Edit3,
   Globe,
+  ImagePlus,
   Loader2,
+  Maximize2,
   MessageSquare,
   Mic,
-  Pause,
-  Play,
+  MicOff,
   Plus,
   RefreshCw,
-  RotateCcw,
   Send,
   Settings,
   Sparkles,
+  Terminal,
   Trash2,
   Wifi,
   X,
 } from 'lucide-react';
 import { api } from '../api';
 import type {
+  ChatImageAttachment,
   ChatMessageItem,
   ChatMode,
   LLMConfigPublic,
@@ -39,6 +41,56 @@ import type {
 import { MathMarkdown } from './MathMarkdown';
 
 const CHAT_STORAGE_KEY = 'copilot408_chat_by_ch_v1';
+const STYLE_STORAGE_KEY = 'copilot408_assistant_style_v1';
+
+type AssistantWorkStyle = 'builtin' | 'external';
+
+function isLikelyTextOnlyModel(model: string): boolean {
+  const m = (model || '').toLowerCase();
+  if (!m) return false;
+  if (/(vision|vl|omni|4o|4\.1|gemini|claude|grok-2-vision|pixtral|llava|qvq)/i.test(m)) return false;
+  return /(deepseek-chat|deepseek-reasoner|deepseek-v3|deepseek-r1|qwq|llama-3|ernie-4\.5-turbo|moonshot-v1-(8|32|128)k$)/i.test(m);
+}
+
+async function compressImageFile(file: File): Promise<ChatImageAttachment> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('读取图片失败'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('图片格式无法解析'));
+      img.onload = () => {
+        const maxSide = 1280;
+        let { width, height } = img;
+        if (width > maxSide || height > maxSide) {
+          const ratio = Math.min(maxSide / width, maxSide / height);
+          width = Math.max(1, Math.round(width * ratio));
+          height = Math.max(1, Math.round(height * ratio));
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('画布初始化失败'));
+          return;
+        }
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        resolve({
+          id: `img_${Date.now()}_${Math.random().toString(16).slice(2, 6)}`,
+          data_url: dataUrl,
+          mime_type: 'image/jpeg',
+          name: file.name || 'image.jpg',
+        });
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 function normalizeUiMode(m: string | null | undefined): ChatMode {
   return m === 'feynman' || m === 'feynman_prep' || m === 'variant_drill' ? 'feynman' : 'qa';
@@ -62,7 +114,16 @@ function saveChapterMessages(chapterKey: string, list: ChatMessageItem[]): void 
     if (list.length === 0) {
       delete map[chapterKey];
     } else {
-      map[chapterKey] = list.slice(-20);
+      // Strip raw base64 images before persisting to localStorage so quota is never exceeded
+      map[chapterKey] = list.slice(-20).map((m) => {
+        if (!m.images?.length) return m;
+        const { images, ...rest } = m;
+        const note = `[已附 ${images.length} 张图片]`;
+        return {
+          ...rest,
+          content: rest.content.includes(note) ? rest.content : `${rest.content}\n${note}`.trim(),
+        };
+      });
     }
     const keys = Object.keys(map);
     if (keys.length > 48) {
@@ -79,14 +140,16 @@ interface CopilotDockProps {
   wakePrompt: string;
   notes: NoteCard[];
   activeChapterId: string;
+  subPointNames?: Record<string, string>;
   runtimeMode?: RuntimeMode;
+  onOpenHandbook?: () => void;
   onSyncIntent: (payload: {
     chapter_id?: string;
     trigger_mode?: ChatMode;
     target_sub_points?: string[];
     pinned_questions?: PinnedQuestion[];
     feynman_draft?: string;
-  }) => Promise<void>;
+  }) => Promise<{ pending_session: PendingSession; wake_prompt: string; full_prompt?: string } | void>;
   onDropItem: (item: { kind: 'question'; question: PinnedQuestion } | { kind: 'sub_point'; sub_point: SubPointItem }) => void;
   onCreateNote: (payload: {
     chapter_id: string;
@@ -100,17 +163,42 @@ interface CopilotDockProps {
   onStateMutated: () => Promise<void>;
 }
 
-const NOTE_BADGE: Record<NoteCardType, { label: string; cls: string }> = {
+function formatQuestionChip(q: PinnedQuestion, subPointNames?: Record<string, string>): {
+  tag: string;
+  snippet: string;
+  tooltip: string;
+} {
+  const m = /^408_(\d{4})_(\d+)$/.exec(q.q_id || '');
+  const tag = m ? `${m[1]}真题 #${m[2]}` : '教材经典题';
+  const rawPreview = (q.stem_preview || '')
+    .replace(/^【[^】]*】\s*/, '')
+    .replace(/\$+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const fallbackName = q.sub_point_name || subPointNames?.[q.sub_point_id] || '';
+  const snippet = rawPreview
+    ? rawPreview.length > 18
+      ? `${rawPreview.slice(0, 18)}…`
+      : rawPreview
+    : fallbackName || q.q_id;
+  const tooltip = rawPreview ? `${tag}（${fallbackName || q.q_id}）\n${rawPreview}` : `${tag} · ${q.q_id}`;
+  return { tag, snippet, tooltip };
+}
+
+const NOTE_BADGE: Record<NoteCardType, { label: string; hint: string; cls: string }> = {
   feynman_anchor: {
-    label: '白话锚点',
+    label: '一句话总结',
+    hint: '用自己的大白话记下彻底悟懂的核心原理',
     cls: 'bg-[#e3f4ec] text-[#1d6444] border-[#aed9c5]',
   },
   pitfall_refute: {
-    label: '错因驳斥',
+    label: '易错避坑',
+    hint: '记下做错的原因与下次一眼识破的陷阱',
     cls: 'bg-[#fce8e8] text-[#9f1d24] border-[#eab5b7]',
   },
   extension_insight: {
-    label: '延伸拓展',
+    label: '拓展补充',
+    hint: '记下跨科联动或原教材延伸的底层细节',
     cls: 'bg-[#e7f0f7] text-[#2c597d] border-[#bdd3e6]',
   },
 };
@@ -137,7 +225,9 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
   wakePrompt,
   notes,
   activeChapterId,
+  subPointNames,
   runtimeMode = 'local_server',
+  onOpenHandbook,
   onSyncIntent,
   onDropItem,
   onCreateNote,
@@ -149,17 +239,58 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
   const [showSettings, setShowSettings] = useState(false);
   const [dragOver, setDragOver] = useState(false);
 
-  const chatChapterKey = activeChapterId || pending.chapter_id || '_global';
+  const hasPendingContext =
+    pending.target_sub_points.length > 0 || pending.pinned_questions.length > 0;
+  const effectiveChapterId =
+    (hasPendingContext ? pending.chapter_id : '') ||
+    activeChapterId ||
+    pending.chapter_id ||
+    '';
+  const chatChapterKey = effectiveChapterId || '_global';
+  const [workStyle, setWorkStyle] = useState<AssistantWorkStyle>(() => {
+    try {
+      const saved = localStorage.getItem(STYLE_STORAGE_KEY);
+      if (saved === 'builtin' || saved === 'external') return saved;
+    } catch {
+      // ignore
+    }
+    return 'builtin';
+  });
   const [mode, setMode] = useState<ChatMode>(normalizeUiMode(pending.trigger_mode));
   const [messages, setMessages] = useState<ChatMessageItem[]>(() => loadChapterMessages(chatChapterKey));
   const [input, setInput] = useState('');
+  const [pendingImages, setPendingImages] = useState<ChatImageAttachment[]>([]);
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copiedKind, setCopiedKind] = useState<'none' | 'wake' | 'full'>('none');
   const [chipsExpanded, setChipsExpanded] = useState(false);
 
-  // 60s Feynman countdown timer
-  const [secondsLeft, setSecondsLeft] = useState(60);
-  const [timerRunning, setTimerRunning] = useState(false);
+  // Real browser Web Speech voice-to-text (no fake countdown)
+  const [listening, setListening] = useState(false);
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
+  const [imageNotice, setImageNotice] = useState<string | null>(null);
+  const recognitionRef = useRef<any>(null);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
+
+  const stopVoiceInput = () => {
+    try {
+      recognitionRef.current?.stop();
+    } catch {
+      // ignore
+    }
+    setListening(false);
+  };
+
+  const switchWorkStyle = (next: AssistantWorkStyle) => {
+    stopVoiceInput();
+    setWorkStyle(next);
+    try {
+      localStorage.setItem(STYLE_STORAGE_KEY, next);
+    } catch {
+      // ignore
+    }
+    if (next === 'external') setShowSettings(false);
+  };
 
   // LLM config state
   const [llmCfg, setLlmCfg] = useState<LLMConfigPublic | null>(null);
@@ -182,8 +313,10 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
   const [newTitle, setNewTitle] = useState('');
   const [newBody, setNewBody] = useState('');
   const [newType, setNewType] = useState<NoteCardType>('feynman_anchor');
+  const [savingQuickNote, setSavingQuickNote] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editBody, setEditBody] = useState('');
+  const [savingEditNote, setSavingEditNote] = useState(false);
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
@@ -226,22 +359,119 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
   }, [messages, sending]);
 
   useEffect(() => {
-    if (!timerRunning) return;
-    const t = window.setInterval(() => {
-      setSecondsLeft((s) => {
-        if (s <= 1) {
-          setTimerRunning(false);
-          return 0;
+    stopVoiceInput();
+  }, [tab, workStyle]);
+
+  useEffect(() => {
+    return () => {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // ignore
+      }
+    };
+  }, []);
+
+  const addImageFiles = async (files: FileList | File[]) => {
+    const imgFiles = Array.from(files).filter((f) => f.type.startsWith('image/'));
+    if (imgFiles.length === 0) return;
+    const room = Math.max(0, 4 - pendingImages.length);
+    if (room === 0) return;
+    setImageNotice(null);
+    try {
+      const compressed = await Promise.all(imgFiles.slice(0, room).map(compressImageFile));
+      setPendingImages((prev) => [...prev, ...compressed].slice(0, 4));
+      setTab('chat');
+      if (workStyle === 'external') switchWorkStyle('builtin');
+    } catch (err: any) {
+      const msg = `图片添加失败：${err?.message || '格式不受支持，请改用常见 JPG/PNG 截图'}`;
+      setImageNotice(msg);
+      window.setTimeout(() => setImageNotice((cur) => (cur === msg ? null : cur)), 4000);
+    }
+  };
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    const imgFiles: File[] = [];
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type.startsWith('image/')) {
+        const f = items[i].getAsFile();
+        if (f) imgFiles.push(f);
+      }
+    }
+    if (imgFiles.length > 0) {
+      e.preventDefault();
+      addImageFiles(imgFiles);
+    }
+  };
+
+  const toggleVoiceInput = () => {
+    if (listening) {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // ignore
+      }
+      setListening(false);
+      return;
+    }
+    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setVoiceNotice('当前浏览器暂不支持网页语音识别，可直接用 Win+H 或平板键盘麦克风输入');
+      window.setTimeout(() => setVoiceNotice(null), 4000);
+      return;
+    }
+    setVoiceNotice(null);
+    const rec = new SpeechRec();
+    rec.lang = 'zh-CN';
+    rec.continuous = true;
+    rec.interimResults = false;
+    rec.onresult = (evt: any) => {
+      let chunk = '';
+      for (let i = evt.resultIndex; i < evt.results.length; i++) {
+        if (evt.results[i].isFinal) {
+          chunk += evt.results[i][0]?.transcript || '';
         }
-        return s - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(t);
-  }, [timerRunning]);
+      }
+      if (chunk.trim()) {
+        setInput((prev) => (prev ? `${prev}${prev.endsWith('\n') ? '' : ' '}${chunk.trim()}` : chunk.trim()));
+      }
+    };
+    rec.onerror = (evt: any) => {
+      setListening(false);
+      if (evt?.error === 'aborted') {
+        return;
+      }
+      if (evt?.error === 'not-allowed') {
+        setVoiceNotice('未授予麦克风权限，请在浏览器地址栏允许麦克风访问');
+      } else if (evt?.error === 'no-speech') {
+        setVoiceNotice('未检测到语音，可重试或使用系统语音输入');
+      } else {
+        setVoiceNotice('语音识别已暂停，可重试或使用系统语音输入');
+      }
+      window.setTimeout(() => setVoiceNotice(null), 3500);
+    };
+    rec.onend = () => setListening(false);
+    recognitionRef.current = rec;
+    try {
+      rec.start();
+      setListening(true);
+    } catch {
+      setListening(false);
+    }
+  };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setDragOver(false);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      const hasImg = Array.from(e.dataTransfer.files).some((f) => f.type.startsWith('image/'));
+      if (hasImg) {
+        addImageFiles(e.dataTransfer.files);
+        return;
+      }
+    }
     const raw = e.dataTransfer.getData('application/x-408-item');
     if (!raw) return;
     try {
@@ -325,37 +555,50 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
 
   const sendMessage = async (textOverride?: string, modeOverride?: ChatMode) => {
     const content = (textOverride ?? input).trim();
-    if (!content || sending) return;
+    const imgsToSend = pendingImages;
+    if ((!content && imgsToSend.length === 0) || sending) return;
     const activeMode = modeOverride || mode;
     if (modeOverride) setMode(modeOverride);
+    if (listening) {
+      stopVoiceInput();
+    }
 
     const userMsg: ChatMessageItem = {
       id: `u_${Date.now()}`,
       role: 'user',
-      content,
+      content: content || '请帮我看看这张图里的题目 / 推导过程。',
+      ...(imgsToSend.length > 0 ? { images: imgsToSend } : {}),
     };
     const nextHistory = [...messages, userMsg];
     updateMessages(nextHistory);
-    if (!textOverride) setInput('');
-    setTimerRunning(false);
+    if (!textOverride) {
+      setInput('');
+    }
+    if (imgsToSend.length > 0) {
+      setPendingImages([]);
+    }
     setSending(true);
 
     // Sync pending_session draft too so external Skill always has latest context
     onSyncIntent({
-      chapter_id: activeChapterId || pending.chapter_id || 'co_03_cache',
+      chapter_id: effectiveChapterId || undefined,
       trigger_mode: activeMode,
       target_sub_points: pending.target_sub_points,
       pinned_questions: pending.pinned_questions,
-      feynman_draft: activeMode === 'feynman' ? content : pending.feynman_draft,
+      feynman_draft: activeMode === 'feynman' ? userMsg.content : '',
     }).catch(() => {});
 
     try {
       const res = await api.sendChat({
-        chapter_id: activeChapterId || pending.chapter_id || 'co_03_cache',
+        chapter_id: effectiveChapterId || 'co_03_cache',
         trigger_mode: activeMode,
         target_sub_points: pending.target_sub_points,
         pinned_questions: pending.pinned_questions,
-        messages: nextHistory.map((m) => ({ role: m.role, content: m.content })),
+        messages: nextHistory.map((m) => ({
+          role: m.role,
+          content: m.content,
+          ...(m.images?.length ? { images: m.images } : {}),
+        })),
       });
       const aiMsg: ChatMessageItem = {
         id: `a_${Date.now()}`,
@@ -378,7 +621,7 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
         {
           id: `e_${Date.now()}`,
           role: 'assistant',
-          content: `请求模型失败：${err.message}\n\n可点击右上角「⚙️」检查模型地址与 API Key，或点击下方「复制口令」切回外部 Agent 对话框。`,
+          content: `请求模型失败：${err.message}\n\n可点击右上角「⚙️」检查模型地址与 API Key（若发图报错请切换到支持识图的模型），或切到顶部「外部 Agent」免 Key 复制提问。`,
         },
       ]);
     } finally {
@@ -398,19 +641,7 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
     setTab('notes');
   };
 
-  const handleCopyExternalPrompt = async () => {
-    await onSyncIntent({
-      chapter_id: pending.chapter_id || activeChapterId || 'co_03_cache',
-      trigger_mode: mode,
-      target_sub_points: pending.target_sub_points,
-      pinned_questions: pending.pinned_questions,
-      feynman_draft: input.trim() || pending.feynman_draft,
-    });
-    const text =
-      wakePrompt ||
-      `读取 408-study-copilot 交接单，针对 ${
-        pending.target_sub_points.join('、') || activeChapterId
-      }（${pending.pinned_questions.length} 道题）启动 ${MODE_LABELS[mode]}。`;
+  const copyTextToClipboard = async (text: string, kind: 'wake' | 'full') => {
     try {
       await navigator.clipboard.writeText(text);
     } catch {
@@ -421,8 +652,28 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
       document.execCommand('copy');
       document.body.removeChild(ta);
     }
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 2000);
+    setCopiedKind(kind);
+    window.setTimeout(() => setCopiedKind('none'), 2200);
+  };
+
+  const handleCopyPrompt = async (kind: 'wake' | 'full') => {
+    const res = await onSyncIntent({
+      chapter_id: effectiveChapterId || undefined,
+      trigger_mode: mode,
+      target_sub_points: pending.target_sub_points,
+      pinned_questions: pending.pinned_questions,
+      feynman_draft: input.trim(),
+    });
+    const fallbackWake =
+      wakePrompt ||
+      `读取 408-study-copilot 交接单，针对 ${
+        pending.target_sub_points.map((s) => subPointNames?.[s] || s).join('、') || effectiveChapterId || '当前章节'
+      }（${pending.pinned_questions.length} 道题）启动 ${MODE_LABELS[mode]}。`;
+    const text =
+      kind === 'full'
+        ? res?.full_prompt || fallbackWake
+        : res?.wake_prompt || fallbackWake;
+    await copyTextToClipboard(text, kind);
   };
 
   const removeQuestion = (qId: string) => {
@@ -435,7 +686,7 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
 
   const clearAllAttachments = () => {
     setChipsExpanded(false);
-    onSyncIntent({ target_sub_points: [], pinned_questions: [] });
+    onSyncIntent({ target_sub_points: [], pinned_questions: [], feynman_draft: '' });
   };
 
   const filteredNotes = notes.filter((n) => noteFilter === 'ALL' || n.type === noteFilter);
@@ -466,7 +717,7 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
           }`}
         >
           <MessageSquare className="h-3.5 w-3.5 text-[#7e4b8e]" />
-          AI 考官对话
+          外脑助手
           {attachCount > 0 && (
             <span className="rounded-full bg-[#efe3f3] px-1.5 text-[10px] font-semibold text-[#6d3b7d]">
               {attachCount}
@@ -482,7 +733,7 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
           }`}
         >
           <BookMarked className="h-3.5 w-3.5 text-[#2f8f63]" />
-          高价值短卡
+          我的笔记
           <span className="rounded-full bg-[#e2dbd1] px-1.5 text-[10px] text-[#5c534b]">{notes.length}</span>
         </button>
         <button
@@ -776,6 +1027,43 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
         <div className="flex min-h-0 flex-1 flex-col">
           {/* Compact Context Attachment Strip (Drop Target) */}
           <div className="shrink-0 space-y-1.5 border-b border-[#ded7cd] bg-[#f1ece4]/80 px-3 py-2">
+            {/* Workstyle Switcher: Built-in API vs External Agent (Codex / Antigravity / Claude Code / Doubao) */}
+            <div className="flex items-center justify-between gap-1.5">
+              <div className="inline-flex rounded-lg border border-[#d9d2c7] bg-[#e6dfd7] p-0.5 text-[10px]">
+                <button
+                  onClick={() => switchWorkStyle('builtin')}
+                  className={`rounded-md px-2 py-0.5 font-medium transition ${
+                    workStyle === 'builtin'
+                      ? 'bg-[#faf8f4] text-[#2b2523] shadow-2xs'
+                      : 'text-[#6f665e] hover:text-[#2b2523]'
+                  }`}
+                >
+                  内置对话 (API)
+                </button>
+                <button
+                  onClick={() => switchWorkStyle('external')}
+                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-medium transition ${
+                    workStyle === 'external'
+                      ? 'bg-[#faf8f4] text-[#2b2523] shadow-2xs'
+                      : 'text-[#6f665e] hover:text-[#2b2523]'
+                  }`}
+                >
+                  <Terminal className="h-2.5 w-2.5 text-[#7e4b8e]" />
+                  外部 Agent / 免Key
+                </button>
+              </div>
+              {workStyle === 'external' && (
+                <button
+                  onClick={() => onStateMutated()}
+                  className="inline-flex items-center gap-1 text-[10px] text-[#7a7067] hover:text-[#7e4b8e]"
+                  title="同步外部 Agent 写入的掌握度更新"
+                >
+                  <RefreshCw className="h-2.5 w-2.5" />
+                  刷新状态
+                </button>
+              )}
+            </div>
+
             {/* Streamlined 2-Mode Switcher */}
             <div className="grid grid-cols-2 gap-1 rounded-lg border border-[#ddd6cc] bg-[#e6dfd7] p-0.5 text-[11px]">
               {(['qa', 'feynman'] as ChatMode[]).map((m) => (
@@ -835,46 +1123,144 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
                 </div>
                 <div
                   className={`flex flex-wrap items-center gap-1 overflow-y-auto pr-0.5 ${
-                    chipsExpanded ? 'max-h-36' : 'max-h-[54px]'
+                    chipsExpanded ? 'max-h-40' : 'max-h-[68px]'
                   }`}
                 >
-                  {pending.target_sub_points.map((spId) => (
-                    <span
-                      key={spId}
-                      className="inline-flex items-center gap-1 rounded-md border border-[#d6bddf] bg-[#f3eaf6] px-1.5 py-0.5 text-[10.5px] font-medium text-[#6d3b7d]"
-                    >
-                      @{spId}
-                      <button onClick={() => removeSubPoint(spId)} className="hover:text-[#2b2523]">
-                        <X className="h-2.5 w-2.5" />
-                      </button>
-                    </span>
-                  ))}
-                  {pending.pinned_questions.map((q) => (
-                    <span
-                      key={q.q_id}
-                      className="inline-flex items-center gap-1 rounded-md border border-[#d7cfc4] bg-[#faf8f4] px-1.5 py-0.5 font-mono text-[10.5px] text-[#2b2523]"
-                    >
-                      {q.q_id}
-                      {q.is_correct === false && <span className="text-[#c8373b]">错</span>}
-                      {q.is_correct && q.guessed && <span className="text-[#c27803]">蒙</span>}
-                      <button onClick={() => removeQuestion(q.q_id)} className="text-[#958b81] hover:text-[#c8373b]">
-                        <X className="h-2.5 w-2.5" />
-                      </button>
-                    </span>
-                  ))}
+                  {pending.target_sub_points.map((spId) => {
+                    const label = subPointNames?.[spId] || spId;
+                    return (
+                      <span
+                        key={spId}
+                        title={`考点：${label} (${spId})`}
+                        className="inline-flex max-w-full items-center gap-1 rounded-md border border-[#d6bddf] bg-[#f3eaf6] px-1.5 py-0.5 text-[10.5px] font-medium text-[#6d3b7d]"
+                      >
+                        <span className="truncate max-w-[175px]">考点：{label}</span>
+                        <button onClick={() => removeSubPoint(spId)} className="shrink-0 hover:text-[#2b2523]">
+                          <X className="h-2.5 w-2.5" />
+                        </button>
+                      </span>
+                    );
+                  })}
+                  {pending.pinned_questions.map((q) => {
+                    const fmt = formatQuestionChip(q, subPointNames);
+                    return (
+                      <span
+                        key={q.q_id}
+                        title={fmt.tooltip}
+                        className="inline-flex max-w-full items-center gap-1 rounded-md border border-[#d7cfc4] bg-[#faf8f4] px-2 py-0.5 text-[10.5px] text-[#2b2523]"
+                      >
+                        <span className="shrink-0 rounded bg-[#efe9e1] px-1 py-0.2 font-semibold text-[#5c534b]">
+                          {fmt.tag}
+                        </span>
+                        <span className="truncate max-w-[155px] text-[#4c443d]">{fmt.snippet}</span>
+                        {q.is_correct === false && <span className="shrink-0 font-semibold text-[#c8373b]">错</span>}
+                        {q.is_correct && q.guessed && <span className="shrink-0 font-semibold text-[#c27803]">蒙</span>}
+                        <button
+                          onClick={() => removeQuestion(q.q_id)}
+                          className="shrink-0 text-[#958b81] hover:text-[#c8373b]"
+                        >
+                          <X className="h-2.5 w-2.5" />
+                        </button>
+                      </span>
+                    );
+                  })}
                 </div>
               </div>
             )}
           </div>
 
-          {/* Scrollable Message Stream */}
-          <div className="flex-1 space-y-3 overflow-y-auto px-3 py-3">
+          {/* EXTERNAL AGENT / ZERO-KEY HANDOFF VIEW */}
+          {workStyle === 'external' ? (
+            <div className="flex flex-1 flex-col justify-between gap-3 overflow-y-auto p-3">
+              <div className="space-y-3">
+                <div className="rounded-xl border border-[#ddd6cc] bg-[#faf8f4] p-3.5 text-xs leading-relaxed text-[#5c534b] space-y-1.5">
+                  <div className="flex items-center gap-1.5 font-semibold text-[#2b2523]">
+                    <Terminal className="h-3.5 w-3.5 text-[#7e4b8e]" />
+                    {runtimeMode === 'local_server'
+                      ? '配合 Codex / Antigravity / Claude Code（免配 Key）'
+                      : '零配置配合任意 AI App（免配 Key）'}
+                  </div>
+                  <p className="text-[11.5px] text-[#6f665e]">
+                    {runtimeMode === 'local_server'
+                      ? '点左侧「+ 问 AI」把题目挂进来，一键复制唤醒口令贴进你的 Codex / Antigravity / Claude Code，外部 Agent 会自动读交接单与本地原教材切片。'
+                      : '不用配 API Key！挂入题目后点下方按钮，一键复制完整题干、选项、解析与指令，直接粘贴到豆包 / DeepSeek / Kimi / ChatGPT App 就能问。'}
+                  </p>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-[11px] text-[#7a7067]">
+                    <span>补充你的提问或闭卷口述草稿（可选）</span>
+                    <button
+                      onClick={toggleVoiceInput}
+                      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] transition ${
+                        listening
+                          ? 'bg-[#fce8e8] text-[#c8373b] font-medium'
+                          : 'text-[#6f665e] hover:bg-[#e6dfd6]'
+                      }`}
+                    >
+                      {listening ? <MicOff className="h-3 w-3" /> : <Mic className="h-3 w-3" />}
+                      {listening ? '停止语音' : '语音输入'}
+                    </button>
+                  </div>
+                  <textarea
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    rows={4}
+                    placeholder={
+                      mode === 'feynman'
+                        ? '写下或语音口述你的闭卷理解，复制时会自动带入...'
+                        : '写下你具体卡在哪一步（留空也可以直接复制题目）...'
+                    }
+                    className="w-full resize-none rounded-xl border border-[#d6cfc5] bg-[#faf8f4] p-2.5 text-xs leading-relaxed text-[#2b2523] placeholder-[#9c9288] outline-none focus:border-[#7e4b8e]"
+                  />
+                  {imageNotice && <div className="text-[10.5px] text-[#c8373b]">{imageNotice}</div>}
+                  {voiceNotice && <div className="text-[10.5px] text-[#c27803]">{voiceNotice}</div>}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                {runtimeMode === 'local_server' ? (
+                  <>
+                    <button
+                      onClick={() => handleCopyPrompt('wake')}
+                      className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#7e4b8e] py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-[#6a3d78] transition"
+                    >
+                      {copiedKind === 'wake' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                      {copiedKind === 'wake'
+                        ? '已写入交接单并复制唤醒口令！'
+                        : '复制给 Codex / Antigravity / Claude Code'}
+                    </button>
+                    <button
+                      onClick={() => handleCopyPrompt('full')}
+                      className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#d6cfc5] bg-[#faf8f4] py-2 text-xs font-medium text-[#4c443d] hover:bg-[#eae3d9] transition"
+                    >
+                      {copiedKind === 'full' ? <Check className="h-3.5 w-3.5 text-[#2f8f63]" /> : <Copy className="h-3.5 w-3.5" />}
+                      {copiedKind === 'full' ? '已复制完整题干与解析！' : '复制完整题干（贴给豆包 / DeepSeek / ChatGPT）'}
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    onClick={() => handleCopyPrompt('full')}
+                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#7e4b8e] py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-[#6a3d78] transition"
+                  >
+                    {copiedKind === 'full' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copiedKind === 'full'
+                      ? '已复制完整题干与解析！'
+                      : '一键复制完整题目（贴给豆包 / DeepSeek / ChatGPT）'}
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Scrollable Message Stream (Built-in API Mode) */}
+              <div className="flex-1 space-y-3 overflow-y-auto px-3 py-3">
             {messages.length === 0 ? (
               <div className="space-y-3 pt-2">
                 <div className="rounded-xl border border-[#ddd6cc] bg-[#faf8f4] p-3.5 text-xs leading-relaxed text-[#5c534b]">
                   <div className="flex items-center gap-1.5 font-semibold text-[#2b2523]">
                     <Sparkles className="h-3.5 w-3.5 text-[#7e4b8e]" />
-                    408 严苛考官已就位
+                    外脑助手
                   </div>
                   <p className="mt-1.5 text-[11.5px] text-[#6f665e]">
                     交卷只把错题归纳到左侧掌握度图谱，不会擅自塞题或改笔记。
@@ -975,6 +1361,21 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
                         : 'bg-[#faf8f4] text-[#2b2523] border border-[#ddd6cc] shadow-2xs'
                     }`}
                   >
+                    {m.images && m.images.length > 0 && (
+                      <div className="mb-2 flex flex-wrap gap-1.5">
+                        {m.images.map((im) => (
+                          <button
+                            key={im.id}
+                            type="button"
+                            onClick={() => setLightboxUrl(im.data_url)}
+                            className="overflow-hidden rounded-lg border border-[#d6bddf] bg-white/80 hover:opacity-90"
+                            title="点击查看大图"
+                          >
+                            <img src={im.data_url} alt={im.name || '附图'} className="h-20 w-20 object-cover" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     <MathMarkdown text={m.content} />
 
                     {/* Grounded Textbook Slice Badges + Learner-Initiated Save-to-Card */}
@@ -994,10 +1395,10 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
                         <button
                           onClick={() => handleDraftCardFromReply(m.content)}
                           className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-[#6f665e] hover:bg-[#efe9e0] hover:text-[#2f8f63] transition"
-                          title="按你的话提炼并手动存入高价值短卡"
+                          title="把这段精华改写成你自己的笔记保存"
                         >
                           <BookMarked className="h-2.5 w-2.5" />
-                          存为短卡
+                          记入笔记
                         </button>
                       </div>
                     )}
@@ -1012,7 +1413,7 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
                     )}
 
                     {m.needs_config && (
-                      <div className="mt-2 flex gap-1.5">
+                      <div className="mt-2 flex flex-wrap gap-1.5">
                         <button
                           onClick={() => setShowSettings(true)}
                           className="rounded-lg bg-[#7e4b8e] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-[#6a3d78]"
@@ -1020,10 +1421,10 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
                           配置模型 Key
                         </button>
                         <button
-                          onClick={handleCopyExternalPrompt}
+                          onClick={() => switchWorkStyle('external')}
                           className="rounded-lg border border-[#d6cfc5] bg-[#f4f1ea] px-2.5 py-1 text-[11px] text-[#4f4740] hover:bg-[#e6dfd6]"
                         >
-                          复制给外部 Agent
+                          切到「外部 Agent / 免Key」
                         </button>
                       </div>
                     )}
@@ -1035,102 +1436,177 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
             {sending && (
               <div className="flex items-center gap-2 rounded-xl border border-[#ddd6cc] bg-[#faf8f4] px-3 py-2 text-xs text-[#6f665e]">
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-[#7e4b8e]" />
-                考官正在对照原教材切片审阅...
+                外脑助手正在对照原教材切片...
               </div>
             )}
             <div ref={bottomRef} />
           </div>
 
-          {/* Bottom Docked Chat Composer (60s Timer shown only in explicit Feynman mode) */}
-          <div className="shrink-0 border-t border-[#ddd6cc] bg-[#f4f1ea] p-2.5">
-            <div className="mb-1.5 flex items-center justify-between text-[11px]">
-              {mode === 'feynman' ? (
-                <div className="flex items-center gap-1.5 text-[#1d6444]">
-                  <Mic className="h-3 w-3" />
-                  <span className="font-mono font-semibold">
-                    {String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:
-                    {String(secondsLeft % 60).padStart(2, '0')}
-                  </span>
-                  <button
-                    onClick={() => setTimerRunning((r) => !r)}
-                    className="rounded bg-[#e3f4ec] p-0.5 text-[#1d6444] hover:bg-[#cfead9]"
-                    title="60秒闭卷费曼倒计时"
-                  >
-                    {timerRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-                  </button>
-                  <button
-                    onClick={() => {
-                      setTimerRunning(false);
-                      setSecondsLeft(60);
+              {/* Bottom Docked Multimodal Chat Composer (Image Upload/Paste + Real Voice-to-Text) */}
+              <div className="shrink-0 space-y-1.5 border-t border-[#ddd6cc] bg-[#f4f1ea] p-2.5">
+                <input
+                  ref={imageInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => {
+                    if (e.target.files) addImageFiles(e.target.files);
+                    e.target.value = '';
+                  }}
+                />
+
+                {/* Pending Image Thumbnails */}
+                {pendingImages.length > 0 && (
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap gap-1.5">
+                      {pendingImages.map((im) => (
+                        <div
+                          key={im.id}
+                          className="group relative h-14 w-14 overflow-hidden rounded-lg border border-[#d6bddf] bg-white"
+                        >
+                          <img src={im.data_url} alt={im.name || '待发图片'} className="h-full w-full object-cover" />
+                          <button
+                            type="button"
+                            onClick={() => setPendingImages((prev) => prev.filter((x) => x.id !== im.id))}
+                            className="absolute right-0.5 top-0.5 rounded-full bg-[#2b2523]/75 p-0.5 text-white hover:bg-[#c8373b]"
+                            title="移除图片"
+                          >
+                            <X className="h-2.5 w-2.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                    {llmCfg?.model && isLikelyTextOnlyModel(llmCfg.model) && (
+                      <div className="rounded-lg border border-[#ebd19a] bg-[#fef7e6] px-2 py-1 text-[10.5px] text-[#8c5300]">
+                        提示：当前模型 <span className="font-mono">{llmCfg.model}</span> 可能是纯文本模型，识图建议点右上角「⚙️」切换 Gemini / Qwen-VL / GLM-4V / GPT-4.1 / Claude。
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {imageNotice && <div className="text-[10.5px] text-[#c8373b]">{imageNotice}</div>}
+                {voiceNotice && <div className="text-[10.5px] text-[#c27803]">{voiceNotice}</div>}
+
+                <div className="flex items-center justify-between text-[11px]">
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => imageInputRef.current?.click()}
+                      disabled={pendingImages.length >= 4}
+                      className="inline-flex items-center gap-1 rounded-md border border-[#d8d0c5] bg-[#faf8f4] px-2 py-0.5 text-[10.5px] text-[#5c534b] hover:bg-[#e6dfd6] disabled:opacity-45"
+                      title="上传截图或拍照（也支持 Ctrl+V 粘贴 / 拖图进输入框，最多 4 张）"
+                    >
+                      <ImagePlus className="h-3 w-3 text-[#7e4b8e]" />
+                      传图{pendingImages.length > 0 ? ` (${pendingImages.length}/4)` : ''}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={toggleVoiceInput}
+                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10.5px] transition ${
+                        listening
+                          ? 'border-[#eab5b7] bg-[#fce8e8] font-medium text-[#c8373b] animate-pulse'
+                          : 'border-[#d8d0c5] bg-[#faf8f4] text-[#5c534b] hover:bg-[#e6dfd6]'
+                      }`}
+                      title="点击直接语音转文字输入（不限时）"
+                    >
+                      {listening ? <MicOff className="h-3 w-3" /> : <Mic className="h-3 w-3 text-[#2f8f63]" />}
+                      {listening ? '录音中...' : '语音'}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    {messages.length > 0 && (
+                      <button
+                        onClick={() => updateMessages([])}
+                        className="text-[10.5px] text-[#8d8379] hover:text-[#2b2523]"
+                      >
+                        清空对话
+                      </button>
+                    )}
+                    <button
+                      onClick={() => handleCopyPrompt(runtimeMode === 'local_server' ? 'wake' : 'full')}
+                      className="inline-flex items-center gap-1 rounded-md border border-[#d8d0c5] bg-[#faf8f4] px-2 py-0.5 text-[10.5px] text-[#5c534b] hover:bg-[#e6dfd6]"
+                      title={
+                        runtimeMode === 'standalone_pwa'
+                          ? '复制完整题干与解析，直接粘给豆包 / DeepSeek / ChatGPT App'
+                          : '同步写入交接单并复制口令给 Codex / Antigravity / Claude Code'
+                      }
+                    >
+                      {copiedKind !== 'none' ? (
+                        <Check className="h-2.5 w-2.5 text-[#2f8f63]" />
+                      ) : (
+                        <Copy className="h-2.5 w-2.5" />
+                      )}
+                      {copiedKind !== 'none'
+                        ? '已复制'
+                        : runtimeMode === 'standalone_pwa'
+                        ? '复制给其他AI'
+                        : '复制给Agent'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-end gap-1.5 rounded-xl border border-[#d6cfc5] bg-[#faf8f4] p-2 focus-within:border-[#7e4b8e]">
+                  <textarea
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onPaste={handlePaste}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
+                        e.preventDefault();
+                        sendMessage();
+                      }
                     }}
-                    className="rounded bg-[#e6dfd6] p-0.5 text-[#5c534b] hover:bg-[#dad1c6]"
-                    title="重置60秒"
+                    rows={2}
+                    placeholder={
+                      mode === 'feynman'
+                        ? '合上王道口述/输入底层因果，也支持粘贴图片（Enter 发送）'
+                        : '输入问题，支持 Ctrl+V 贴截图或点「传图」（Enter 发送）'
+                    }
+                    className="flex-1 resize-none bg-transparent text-xs leading-relaxed text-[#2b2523] placeholder-[#9c9288] outline-none"
+                  />
+                  <button
+                    onClick={() => sendMessage()}
+                    disabled={(!input.trim() && pendingImages.length === 0) || sending}
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#7e4b8e] text-white hover:bg-[#6a3d78] disabled:opacity-40 transition"
+                    title="发送 (Enter)"
                   >
-                    <RotateCcw className="h-3 w-3" />
+                    <Send className="h-3.5 w-3.5" />
                   </button>
                 </div>
-              ) : (
-                <span className="text-[10.5px] text-[#8d8379]">按章节隔离保存对话 · 不改掌握度</span>
-              )}
-
-              <div className="flex items-center gap-1.5">
-                {messages.length > 0 && (
-                  <button
-                    onClick={() => updateMessages([])}
-                    className="text-[10.5px] text-[#8d8379] hover:text-[#2b2523]"
-                  >
-                    清空对话
-                  </button>
-                )}
-                <button
-                  onClick={handleCopyExternalPrompt}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#d8d0c5] bg-[#faf8f4] px-2 py-0.5 text-[10.5px] text-[#5c534b] hover:bg-[#e6dfd6]"
-                  title={
-                    runtimeMode === 'standalone_pwa'
-                      ? '一键复制带题目与考点的结构化提问口令，可粘贴到任意 AI App（免配 Key）'
-                      : '同步写入 pending_session.json 并复制口令到 Antigravity 外部对话框'
-                  }
-                >
-                  {copied ? <Check className="h-2.5 w-2.5 text-[#2f8f63]" /> : <Copy className="h-2.5 w-2.5" />}
-                  {copied ? '已复制' : runtimeMode === 'standalone_pwa' ? '复制口令' : '转外部Agent'}
-                </button>
               </div>
-            </div>
-
-            <div className="flex items-end gap-1.5 rounded-xl border border-[#d6cfc5] bg-[#faf8f4] p-2 focus-within:border-[#7e4b8e]">
-              <textarea
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    sendMessage();
-                  }
-                }}
-                rows={2}
-                placeholder={
-                  mode === 'feynman'
-                    ? '合上王道，输入或语音口述底层因果（Enter 发送，Shift+Enter 换行）'
-                    : '输入你想追问的问题（Enter 发送，Shift+Enter 换行）'
-                }
-                className="flex-1 resize-none bg-transparent text-xs leading-relaxed text-[#2b2523] placeholder-[#9c9288] outline-none"
-              />
-              <button
-                onClick={() => sendMessage()}
-                disabled={!input.trim() || sending}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#7e4b8e] text-white hover:bg-[#6a3d78] disabled:opacity-40 transition"
-                title="发送 (Enter)"
-              >
-                <Send className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
+            </>
+          )}
         </div>
       )}
 
-      {/* TAB 2: High-Value Short Cards (feynman_notes/) */}
+      {/* Fullscreen Image Lightbox Preview */}
+      {lightboxUrl && (
+        <div
+          onClick={() => setLightboxUrl(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+        >
+          <img
+            src={lightboxUrl}
+            alt="放大预览"
+            className="max-h-[88vh] max-w-[92vw] rounded-xl border border-white/20 shadow-2xl"
+          />
+        </div>
+      )}
+
+      {/* TAB 2: Quick Notes Sidebar + 1-Click Expand to Left Main Handbook */}
       {tab === 'notes' && (
         <div className="flex flex-1 flex-col gap-2.5 overflow-hidden p-3">
+          {onOpenHandbook && (
+            <button
+              onClick={onOpenHandbook}
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#aed9c5] bg-[#e9f5ef] py-2 text-xs font-semibold text-[#1d6444] hover:bg-[#dceee4] transition"
+            >
+              <Maximize2 className="h-3.5 w-3.5" />
+              在左侧主区展开完整笔记手册 ({notes.length})
+            </button>
+          )}
           <div className="flex flex-wrap gap-1">
             {(['ALL', 'feynman_anchor', 'pitfall_refute', 'extension_insight'] as const).map((f) => (
               <button
@@ -1152,7 +1628,7 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
               <input
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
-                placeholder="短卡标题（如：读缺失也写回脏块）"
+                placeholder="标题（如：读缺失也会写回脏块）"
                 className="flex-1 bg-transparent text-xs text-[#2b2523] placeholder-[#9c9288] outline-none"
               />
               <select
@@ -1160,41 +1636,54 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
                 onChange={(e) => setNewType(e.target.value as NoteCardType)}
                 className="rounded border border-[#dcd5ca] bg-[#f4f1ea] px-1.5 py-0.5 text-[10px] text-[#4c443d] outline-none"
               >
-                <option value="feynman_anchor">白话锚点</option>
-                <option value="pitfall_refute">错因驳斥</option>
-                <option value="extension_insight">延伸拓展</option>
+                <option value="feynman_anchor">一句话总结</option>
+                <option value="pitfall_refute">易错避坑</option>
+                <option value="extension_insight">拓展补充</option>
               </select>
             </div>
+            <div className="text-[10.5px] text-[#8a8076]">{NOTE_BADGE[newType].hint}</div>
             <textarea
               value={newBody}
               onChange={(e) => setNewBody(e.target.value)}
               rows={2}
-              placeholder="写下你刚悟出来的一句大白话避坑锚点..."
+              placeholder="用 1～2 句大白话记下你的理解或错题避坑点..."
               className="w-full resize-none rounded-lg border border-[#e2dbd1] bg-[#f4f1ea] p-2 text-xs text-[#2b2523] placeholder-[#9c9288] outline-none focus:border-[#2f8f63]"
             />
             <button
+              disabled={!newBody.trim() || savingQuickNote}
               onClick={async () => {
-                if (!newBody.trim()) return;
-                await onCreateNote({
-                  chapter_id: activeChapterId || 'co_03_cache',
-                  type: newType,
-                  title: newTitle.trim() || '我的白话锚点',
-                  body: newBody.trim(),
-                });
-                setNewTitle('');
-                setNewBody('');
+                if (!newBody.trim() || savingQuickNote) return;
+                setSavingQuickNote(true);
+                try {
+                  await onCreateNote({
+                    chapter_id: effectiveChapterId || 'general',
+                    type: newType,
+                    title: newTitle.trim() || NOTE_BADGE[newType].label,
+                    body: newBody.trim(),
+                  });
+                  setNewTitle('');
+                  setNewBody('');
+                } finally {
+                  setSavingQuickNote(false);
+                }
               }}
-              className="flex w-full items-center justify-center gap-1 rounded-lg bg-[#2f8f63] py-1.5 text-xs font-medium text-white hover:bg-[#247550]"
+              className="flex w-full items-center justify-center gap-1 rounded-lg bg-[#2f8f63] py-1.5 text-xs font-medium text-white hover:bg-[#247550] disabled:opacity-45 transition"
             >
               <Plus className="h-3.5 w-3.5" />
-              存入本地 feynman_notes/
+              {savingQuickNote ? '保存中...' : '保存笔记'}
             </button>
           </div>
 
           <div className="flex-1 space-y-2 overflow-y-auto pr-0.5">
             {filteredNotes.length === 0 ? (
-              <div className="rounded-xl border border-[#ddd6cc] bg-[#f4f1ea]/70 p-4 text-center text-xs text-[#8d8379]">
-                暂无高价值短卡。由你自主决定记录哪些白话锚点或错因驳斥（也可在对话框回复下方点「存为短卡」）。
+              <div className="rounded-xl border border-[#ddd6cc] bg-[#f4f1ea]/70 p-4 text-left text-xs leading-relaxed text-[#7a7067] space-y-1.5">
+                <div className="font-semibold text-[#4c443d]">这里存什么？</div>
+                <p>用来记考前 10 秒能看懂的浓缩笔记（不替你生成长篇废话），分三类方便筛选：</p>
+                <ul className="space-y-0.5 pl-3 text-[11px] list-disc">
+                  <li><strong className="text-[#1d6444]">一句话总结</strong>：用自己的大白话讲透核心原理</li>
+                  <li><strong className="text-[#9f1d24]">易错避坑</strong>：做错题后记下避坑口诀与陷阱</li>
+                  <li><strong className="text-[#2c597d]">拓展补充</strong>：跨科联动或原教材底层延伸</li>
+                </ul>
               </div>
             ) : (
               filteredNotes.map((n) => (
@@ -1209,7 +1698,7 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
                           NOTE_BADGE[n.type]?.cls || 'bg-[#ebe6de] text-[#5c534b]'
                         }`}
                       >
-                        {n.type_label}
+                        {NOTE_BADGE[n.type]?.label || n.type_label}
                       </span>
                       <span className="font-semibold text-[#2b2523]">{n.title.replace(/^\[[^\]]+\]\s*/, '')}</span>
                     </div>
@@ -1220,14 +1709,14 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
                           setEditBody(n.body);
                         }}
                         className="text-[#958b81] hover:text-[#4a7091]"
-                        title="编辑短卡"
+                        title="编辑笔记"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                       </button>
                       <button
                         onClick={() => onDeleteNote(n.note_id)}
                         className="text-[#958b81] hover:text-[#c8373b]"
-                        title="删除短卡"
+                        title="删除笔记"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -1250,29 +1739,33 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
                           取消
                         </button>
                         <button
+                          disabled={!editBody.trim() || savingEditNote}
                           onClick={async () => {
-                            await onUpdateNote(n.note_id, editBody);
-                            setEditingId(null);
+                            const trimmed = editBody.trim();
+                            if (!trimmed || savingEditNote) return;
+                            setSavingEditNote(true);
+                            try {
+                              await onUpdateNote(n.note_id, trimmed);
+                              setEditingId(null);
+                            } finally {
+                              setSavingEditNote(false);
+                            }
                           }}
-                          className="rounded bg-[#7e4b8e] px-2.5 py-0.5 text-[11px] text-white hover:bg-[#6a3d78]"
+                          className="rounded bg-[#7e4b8e] px-2.5 py-0.5 text-[11px] text-white hover:bg-[#6a3d78] disabled:opacity-45"
                         >
-                          保存
+                          {savingEditNote ? '保存中...' : '保存'}
                         </button>
                       </div>
                     </div>
                   ) : (
-                    <p className="m-0 leading-relaxed text-[#4f4740]">{n.body}</p>
+                    <div className="leading-relaxed text-[#4f4740]">
+                      <MathMarkdown text={n.body} />
+                    </div>
                   )}
 
                   <div className="flex items-center justify-between text-[10px] text-[#958b81]">
-                    <span>{n.sub_point_id || n.chapter_id}</span>
-                    <span>
-                      {n.source === 'auto_user_quote'
-                        ? 'AI提炼原话'
-                        : n.source === 'skill_auto'
-                        ? 'AI自主识别'
-                        : '手动记录'}
-                    </span>
+                    <span className="truncate">{(n.sub_point_id && subPointNames?.[n.sub_point_id]) || n.chapter_id}</span>
+                    <span>手动记录</span>
                   </div>
                 </div>
               ))

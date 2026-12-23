@@ -37,10 +37,16 @@ from scripts.config import (  # noqa: E402
 from scripts.fsrs_engine import apply_feynman_evaluation  # noqa: E402
 
 NOTE_TYPES = {
-    "feynman_anchor": "白话锚点",
-    "pitfall_refute": "错因驳斥",
-    "extension_insight": "延伸拓展",
+    "feynman_anchor": "一句话总结",
+    "pitfall_refute": "易错避坑",
+    "extension_insight": "拓展补充",
 }
+
+TITLE_PREFIX_RE = re.compile(r"^(?:\[[^\]]+\]\s*)+")
+
+
+def strip_title_prefix(title: str) -> str:
+    return TITLE_PREFIX_RE.sub("", (title or "").strip()).strip()
 
 CARD_HEADER_RE = re.compile(
     r"^<!--\s*note_id:\s*([^|\s]+)\s*\|\s*type:\s*([^|\s]+)\s*\|\s*sub_point:\s*([^|]*)\|\s*source:\s*([^|\s]+)\s*\|\s*created:\s*([^>\s]+)\s*-->\s*$"
@@ -70,11 +76,13 @@ def parse_notes_file(md_path: Path) -> list[dict[str, Any]]:
         if cur is not None:
             text = "\n".join(body_lines).strip()
             title = cur.get("title", "")
-            # Extract title from leading ### heading if present
+            # Extract title from leading ### heading if present (strip legacy/current [label] prefix)
             if not title and text.startswith("### "):
                 first, _, rest = text.partition("\n")
-                title = first[4:].strip()
+                title = strip_title_prefix(first[4:].strip())
                 text = rest.strip()
+            else:
+                title = strip_title_prefix(title)
             cur["title"] = title
             cur["body"] = text
             notes.append(cur)
@@ -111,11 +119,8 @@ def serialize_notes_file(chapter_id: str, notes: list[dict[str, Any]]) -> str:
     for n in notes:
         ntype = n.get("type", "feynman_anchor")
         label = NOTE_TYPES.get(ntype, "笔记")
-        title = (n.get("title") or "").strip()
-        if not title.startswith(f"[{label}]"):
-            heading = f"### [{label}] {title}" if title else f"### [{label}] 个人记录"
-        else:
-            heading = f"### {title}"
+        clean_title = strip_title_prefix(n.get("title") or "")
+        heading = f"### [{label}] {clean_title}" if clean_title else f"### [{label}] 个人记录"
         header = (
             f"<!-- note_id: {n['note_id']} | type: {ntype} | "
             f"sub_point: {n.get('sub_point_id', '')} | source: {n.get('source', 'user')} | "
@@ -173,10 +178,8 @@ def append_note(
     md_path = paths.feynman_notes_dir / f"{chapter_id}.md"
     existing = parse_notes_file(md_path)
     note_id = f"n_{uuid.uuid4().hex[:10]}"
-    clean_title = title.strip()
+    clean_title = strip_title_prefix(title)
     label = NOTE_TYPES[note_type]
-    if clean_title.startswith(f"[{label}]"):
-        clean_title = clean_title[len(f"[{label}]") :].strip()
 
     item = {
         "note_id": note_id,
@@ -186,7 +189,7 @@ def append_note(
         "sub_point_id": sub_point_id.strip(),
         "source": source.strip() or "skill_auto",
         "created_at": now_iso(),
-        "title": f"[{label}] {clean_title}" if clean_title else f"[{label}] 核心避坑锚点",
+        "title": clean_title or label,
         "body": body.strip(),
     }
     existing.append(item)
@@ -208,10 +211,11 @@ def update_note(
                 if note_type and note_type in NOTE_TYPES:
                     item["type"] = note_type
                     item["type_label"] = NOTE_TYPES[note_type]
+                label = NOTE_TYPES.get(item["type"], "笔记")
                 if title is not None:
-                    t = title.strip()
-                    label = NOTE_TYPES.get(item["type"], "笔记")
-                    item["title"] = t if t.startswith(f"[{label}]") else f"[{label}] {t}"
+                    item["title"] = strip_title_prefix(title) or label
+                else:
+                    item["title"] = strip_title_prefix(item.get("title") or "") or label
                 if body is not None:
                     item["body"] = body.strip()
                 notes[idx] = item

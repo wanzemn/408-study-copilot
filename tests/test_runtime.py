@@ -127,6 +127,23 @@ class TestDualTrackSlicer(unittest.TestCase):
             self.assertIn("已折叠", compacted[1]["content"])
             self.assertEqual(compacted[-1]["content"], "turn-19")
 
+            # Multimodal encoding across all 3 native protocols
+            from scripts.chat_bridge import (
+                _format_anthropic_message,
+                _format_gemini_message,
+                _format_openai_message,
+            )
+
+            sample_img = {"data_url": "data:image/jpeg;base64,/9j/4AAQ", "mime_type": "image/jpeg"}
+            mm_msg = {"role": "user", "content": "看下这道题", "images": [sample_img]}
+            oa = _format_openai_message(mm_msg)
+            self.assertIsInstance(oa["content"], list)
+            self.assertEqual(oa["content"][1]["type"], "image_url")
+            an = _format_anthropic_message(mm_msg)
+            self.assertEqual(an["content"][0]["source"]["media_type"], "image/jpeg")
+            gm = _format_gemini_message(mm_msg)
+            self.assertEqual(gm["parts"][0]["inlineData"]["data"], "/9j/4AAQ")
+
     def test_raw_textbook_hit_on_local_private_dir(self) -> None:
         local_priv = get_data_paths().root
         if (local_priv / "raw_textbooks" / "textbook_index.json").exists():
@@ -160,14 +177,17 @@ class TestLocalAPIEndToEnd(unittest.TestCase):
         # 1. Dashboard loads full 4-subject galaxy
         dash = self._req("GET", "/api/dashboard")
         self.assertEqual(dash["summary"]["total_chapters"], 48)
+        self.assertEqual(dash["summary"]["ready_quiz_chapters"], 48)
         self.assertEqual(dash["summary"]["total_sub_points"], 131)
         self.assertGreaterEqual(len(dash["cross_edges"]), 20)
 
         # 2. Fetch co_03_cache quiz (recent real 408 first)
         quiz = self._req("GET", "/api/chapter/co_03_cache/quiz")
-        self.assertEqual(len(quiz["questions"]), 30)
+        self.assertGreaterEqual(len(quiz["questions"]), 30)
         self.assertEqual(quiz["questions"][0]["source"], "real_408")
-        self.assertEqual(quiz["questions"][0]["year"], 2024)
+        self.assertGreaterEqual(quiz["questions"][0]["year"], 2024)
+        real_years = [q["year"] for q in quiz["questions"] if q["source"] == "real_408"]
+        self.assertEqual(real_years, sorted(real_years, reverse=True))
 
         # 3. Submit mixed batch: 1 wrong on write, 1 guessed on map, 1 clean on locality
         sub = self._req(
@@ -209,7 +229,8 @@ class TestLocalAPIEndToEnd(unittest.TestCase):
                 "feynman_draft": "回写策略下只要发生替换且脏位为1，读缺失也会触发写回主存。",
             },
         )
-        self.assertIn("60 秒闭卷费曼", intent["wake_prompt"])
+        self.assertIn("闭卷费曼", intent["wake_prompt"])
+        self.assertIn("408_2015_16", intent["full_prompt"])
         pending_disk = read_json(self.paths.pending_session)
         self.assertEqual(pending_disk["status"], "pending")
 

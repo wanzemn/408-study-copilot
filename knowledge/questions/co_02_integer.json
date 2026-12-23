@@ -330,6 +330,336 @@
       ],
       "textbook_ref": "co_yuan_ch02_5",
       "concept_section": "co-02-integer-encoding"
+    },
+    {
+      "q_id": "408_2023_13",
+      "source": "real_408",
+      "year": 2023,
+      "sub_point_id": "co_02_code_range",
+      "q_type": "single_choice",
+      "stem": "【2023·408 第13题】若 `short` 型变量 `x = -8190`，则 `x` 的机器数是（ ）。",
+      "options": [
+        "A. `E002H`",
+        "B. `E001H`",
+        "C. `9FFFH`",
+        "D. `9FFEH`"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "`short` 为 16 位带符号补码整型。先求正数 $+8190$ 的 16 位十六进制：$8190 = 8192 - 2 = 2^{13} - 2 = \\text{2000H} - 2 = \\text{1FFEH}$。",
+        "求补码（按位取反、末位加 1）：`~1FFEH = E001H`（16 位反码），再加 1 得 **`E002H`**（校验：$-8190 + 65536 = 57346 = 14\\times 4096 + 2 = \\text{E002H}$）。",
+        "干扰项速排：B（`E001H`）是取反后忘记加 1 得到的反码；D（`9FFEH`）是把符号位置 1 拼成的原码（`8000H + 1FFEH`）。"
+      ],
+      "textbook_ref": "co_yuan_ch02_1",
+      "concept_section": "co-02-integer-encoding"
+    },
+    {
+      "q_id": "408_2016_13",
+      "source": "real_408",
+      "year": 2016,
+      "sub_point_id": "co_02_c_cast_ext",
+      "q_type": "single_choice",
+      "stem": "【2016·408 第13题】有如下 C 语言程序段：\n```c\nshort si = -32767;\nunsigned short usi = si;\n```\n执行上述两条语句后，`usi` 的值为（ ）。",
+      "options": [
+        "A. $-32767$",
+        "B. $32767$",
+        "C. $32768$",
+        "D. $32769$"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "16 位 `short` 与 `unsigned short` 同位宽，强制转换时**底层 16 位比特串保持完全不变**，仅改变解释规则。",
+        "`si = -32767 = -32768 + 1`，其 16 位补码机器数为 `1000 0000 0000 0001B = 8001H`。",
+        "将 `8001H` 按 16 位无符号整数重新解释：$2^{15} + 1 = 32768 + 1 = 32769$（也可速算 $2^{16} + (-32767) = 65536 - 32767 = 32769$）。"
+      ],
+      "textbook_ref": "co_yuan_ch02_2",
+      "concept_section": "co-02-integer-encoding"
+    },
+    {
+      "q_id": "408_2019_13",
+      "source": "real_408",
+      "year": 2019,
+      "sub_point_id": "co_02_c_cast_ext",
+      "q_type": "single_choice",
+      "stem": "【2019·408 第13题】考虑以下 C 语言代码：\n```c\nunsigned short usi = 65535;\nshort si = usi;\n```\n执行上述程序段后，`si` 的值是（ ）。",
+      "options": [
+        "A. $-1$",
+        "B. $-32767$",
+        "C. $-32768$",
+        "D. $-65535$"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "16 位无符号数 `usi = 65535 = 2^{16} - 1`，其底层 16 位机器数为全 1，即 `FFFFH`。",
+        "同位宽赋值给带符号 `short si`，比特串不变仍为 `FFFFH`；按 16 位补码解释，全 1 编码恒代表真值 **$-1$**。",
+        "选 B（$-32767$）是误把全 1 当成了原码最小值；选 C（$-32768$）则是把 `8000H` 与 `FFFFH` 混淆。"
+      ],
+      "textbook_ref": "co_yuan_ch02_2",
+      "concept_section": "co-02-integer-encoding"
+    },
+    {
+      "q_id": "yuan1_exp_02_01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_02_code_range",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·2.1.3 补码与移码权值逆向极值】由 **4 个“1”和 4 个“0”**组成的 8 位二进制机器数，当分别按**补码**解释所能表示的**最小整数**，以及按**标准移码（偏置常数 $2^7 = 128$）**解释所能表示的**最大整数**分别是（ ）。",
+      "options": [
+        "A. $-121$、$+112$",
+        "B. $-120$、$+112$",
+        "C. $-121$、$+120$",
+        "D. $-113$、$+120$"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "补码最小整数：依据权值展开式 $X = -b_7\\cdot 2^7 + \\sum_{i=0}^6 b_i 2^i$，必须置 $b_7 = 1$（贡献 $-128$）并把其余 3 个“1”放最低位 $b_2 b_1 b_0$（贡献 $4+2+1=7$），得 `1000 0111B` $= -128 + 7 = -121$。",
+        "标准移码最大整数：$[E]_{\\text{移}} = E + 128$ 随无符号数值单调递增，故应把 4 个“1”全放最高 4 位得 `1111 0000B`（无符号值 $240$），对应真值 $240 - 128 = +112$。",
+        "C 选项把移码错按补码最大正数 `0111 1000B = +120` 求解；D 选项把移码最小值 `0000 1111B = -113` 与补码最小值混淆。"
+      ],
+      "textbook_ref": "co_yuan_ch02_1",
+      "concept_section": "co-02-integer-encoding"
+    },
+    {
+      "q_id": "yuan1_exp_02_02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_02_code_range",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·2.1.3 定点小数补码表示边界】某机器采用 8 位定点小数格式（1 位符号位 + 7 位小数数值位，小数点隐含在符号位之后）。下列关于该格式在**原码、反码、补码**下表示范围的叙述，**正确**的是（ ）。",
+      "options": [
+        "A. 三种编码所能表示的最大正数均为 $1 - 2^{-8}$，最小负数均为 $-1$",
+        "B. 补码的表示范围为 $[-1,\\ 1 - 2^{-7}]$，其中编码 `1.0000000` 唯一表示真值 $-1$",
+        "C. 补码与原码的表示范围完全相同，均为 $[-(1 - 2^{-7}),\\ 1 - 2^{-7}]$",
+        "D. 补码中 `1.0000000` 表示 $-0$，因此最小负数为 $-(1 - 2^{-7})$"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "8 位定点小数含 7 位数值位（权值 $2^{-1} \\sim 2^{-7}$），最大正数编码为 `0.1111111`，真值为 $1 - 2^{-7}$（A 错写成 $1 - 2^{-8}$）。",
+        "原码和反码因存在 $+0$ 与 $-0$ 两种零编码，最小负数只能到 $-(1 - 2^{-7})$；而补码的 0 唯一为 `0.0000000`，将原码的 `-0` 编码 `1.0000000` 腾出来表示模 2 定义下的 **$-1$**（$2 + (-1) = 1.0000000_2$），故范围扩大为 $[-1, 1 - 2^{-7}]$。",
+        "C、D 均混淆了补码与原码的零表示及下界差异。"
+      ],
+      "textbook_ref": "co_yuan_ch02_1",
+      "concept_section": "co-02-integer-encoding"
+    },
+    {
+      "q_id": "yuan1_exp_02_03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_02_code_range",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·例 2.20 双符号位变形补码溢出判定】某定点整数采用 **6 位双符号位变形补码**（高 2 位为符号位、低 4 位为数值位，合法数值范围为 $[-16, +15]$）。已知 $[x]_{\\text{变补}} = 110110$、$[y]_{\\text{变补}} = 110101$，则计算 $[x + y]_{\\text{变补}}$ 所得 6 位机器结果及溢出判定结论是（ ）。",
+      "options": [
+        "A. `101011`；双符号位为 `10`，发生正溢出，正确真值符号为正",
+        "B. `011011`；双符号位为 `01`，发生负溢出，正确真值符号为负",
+        "C. `101011`；双符号位为 `10`，发生负溢出，且高位符号位 `1` 仍代表真实结果的负号",
+        "D. `101011`；因最高位有自然进位被舍弃，结果无溢出"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "先还原真值校验：`11,0110` $= -16 + 6 = -10$，`11,0101` $= -16 + 5 = -11$；真实数学和为 $-21 < -16$，发生**负溢出**。",
+        "6 位模 $2^6$ 相加：`110110 + 110101 = (1)101011`，截断自然进位得 `101011`。",
+        "双符号位（模 4 补码）判据：`00` 正无溢、`11` 负无溢、`01` 正溢、`10` 负溢，且发生溢出时**左符号位（最高位）始终保存运算结果的真实符号**（此处左符号位 `1` 对应负号）。"
+      ],
+      "textbook_ref": "co_yuan_ch02_1",
+      "concept_section": "co-02-integer-encoding"
+    },
+    {
+      "q_id": "yuan1_exp_02_04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_02_code_range",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·2.4 西文 ASCII 与 GB2312 汉字混合编码】某文本缓冲区连续存放着 4 个字节的十六进制内容：`41 B0 A1 30`，按标准 ASCII 与 GB2312 机内码解析该字节流，包含的西文字符与汉字个数分别是（ ）；且若已知汉字“啊”的 GB2312 十进制区位码为 `(16, 01)`，则其十六进制**国标码**与**机内码**分别是（ ）。",
+      "options": [
+        "A. 2 个西文字符、1 个汉字；`1001H`、`B0A1H`",
+        "B. 1 个西文字符、2 个汉字；`3021H`、`B0A1H`",
+        "C. 2 个西文字符、1 个汉字；`3021H`、`B0A1H`",
+        "D. 4 个西文字符、0 个汉字；`3021H`、`9081H`"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "ASCII 字符单字节最高位恒为 `0`（`< 80H`），GB2312 机内码双字节最高位均为 `1`（`>= 80H`）：`41H`（`'A'`）与 `30H`（`'0'`）为 2 个西文字符，中间 `B0H A1H` 两字节最高位均为 `1` 合构成 1 个汉字。",
+        "区位码转国标码与机内码：十进制区号 `16 = 10H`、位号 `01 = 01H` → 区位码十六进制为 `1001H`；**国标码** $= \\text{区位码} + \\text{2020H} = \\text{3021H}$；**机内码** $= \\text{国标码} + \\text{8080H} = \\text{B0A1H}$。",
+        "A 选项漏加了 `2020H` 把区位码误当国标码；D 选项算机内码漏加了 `2020H` 偏置。"
+      ],
+      "textbook_ref": "co_yuan_ch02_4",
+      "concept_section": "co-02-integer-encoding"
+    },
+    {
+      "q_id": "yuan1_exp_02_05",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_02_c_cast_ext",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·2.2.3 & 2025 Q12 对偶辨析】在 32 位系统中（`short` 占 16 位、`int` 占 32 位，补码表示），执行如下 C 语言语句：\n```c\nshort s = -2;\nunsigned short us = 65534;\nunsigned int u1 = s;\nint i2 = us;\n```\n则执行后 `u1` 与 `i2` 的 32 位十六进制机器数分别是（ ）。",
+      "options": [
+        "A. `0000 FFFEH`、`FFFF FFFEH`",
+        "B. `FFFF FFFEH`、`0000 FFFEH`",
+        "C. `FFFF FFFEH`、`FFFF FFFEH`",
+        "D. `0000 FFFEH`、`0000 FFFEH`"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "尽管 `s`（$-2$）与 `us`（$65534$）在 16 位下拥有**完全相同的底层比特串 `FFFEH`**，但跨位宽扩展时采用符号扩展还是零扩展**只取决于源操作数的类型**！",
+        "`u1 = s` 的源操作数 `s` 为带符号 `short`，故先做**符号扩展**得 `FFFF FFFEH`，再按 `unsigned int` 解释（$2^{32}-2$）。",
+        "`i2 = us` 的源操作数 `us` 为无符号 `unsigned short`，故先做**零扩展**得 `0000 FFFEH`，再按 `int` 解释（真值 $+65534$）。选 A 正好把扩位依据错看成了目标类型！"
+      ],
+      "textbook_ref": "co_yuan_ch02_2",
+      "concept_section": "co-02-integer-encoding"
+    },
+    {
+      "q_id": "yuan1_exp_02_06",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_02_c_cast_ext",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·2.2.3 无符号下溢引发的经典越界漏洞】在 32 位计算机上编译运行如下 C 函数：\n```c\nint sum_elements(int a[], unsigned len) {\n    int i, sum = 0;\n    for (i = 0; i <= len - 1; i++)\n        sum += a[i];\n    return sum;\n}\n```\n当调用 `sum_elements(a, 0)`（即 `len = 0`）时，函数并未直接返回 `0`，而是发生严重数组越界崩溃，其根本机器级原因是（ ）。",
+      "options": [
+        "A. `len` 为 `unsigned` 类型，计算 `0U - 1` 发生无符号回绕得到 `FFFF FFFFH`（$2^{32}-1$），随后 `i` 隐式转无符号与 $2^{32}-1$ 比较使循环条件恒为真直至越界",
+        "B. `len - 1` 的结果自动转换为带符号 `int` 类型的 `-1`，但补码比较器误判 `0 <= -1` 为真",
+        "C. 编译器对循环变量 `i` 执行零扩展后使其溢出为负数，从而跳过循环终止检查",
+        "D. 在 32 位机中不允许将无符号整型变量 `len` 与常数 `1` 相减"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "在 C 语言算术转换规则中，`unsigned len` 与 `int` 常量 `1` 做减法时，`1` 提升为 `unsigned`，按 32 位模 $2^{32}$ 无符号运算 `0x00000000U - 0x00000001U = 0xFFFFFFFFU`（真值 $2^{32} - 1$，而非 $-1$！）。",
+        "接着 `int i` 与 `unsigned` 表达式 `len - 1` 比较时，`i` 也被隐式转换为 `unsigned`，于是 `0U <= 4294967295U` 为真，程序疯狂读取 `a[0], a[1], ...` 直至触发非法访存段错误！",
+        "工程修复方案为改写循环条件为 `i < len`（避免无符号减法下溢）或将 `len` 改为带符号类型。"
+      ],
+      "textbook_ref": "co_yuan_ch02_2",
+      "concept_section": "co-02-integer-encoding"
+    },
+    {
+      "q_id": "yuan1_exp_02_07",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_02_c_cast_ext",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·2.2.3 & 2024 Q12 逆向截断推导】在 32 位机器上（`int` 为 32 位、`short` 为 16 位，补码表示），已知正整数 `int x > 0`，执行截断赋值 `short y = x;` 后测得 `y = -100`。则满足该结果的**最小正整数** `x` 是（ ）。",
+      "options": [
+        "A. $32668$",
+        "B. $32868$",
+        "C. $65436$",
+        "D. $65636$"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "32 位 `int` 截断为 16 位 `short` 仅保留低 16 位比特串，因此 `x` 与 `y` 在模 $2^{16} = 65536$ 意义下同余：`x mod 65536 == (y & 0xFFFF)`。",
+        "16 位补码 `y = -100` 的十六进制机器数为 `65536 - 100 = 65436 = FF9CH`。",
+        "因此所有满足 `x = 65536k + 65436`（$k \\ge 0$）的正整数截断后均得 `y = -100`，最小正整数取 $k = 0$ 即 **`65436`**（`0000 FF9CH`）。选 B（$32868 = 32768 + 100$）是误用原码符号位加绝对值拼算！"
+      ],
+      "textbook_ref": "co_yuan_ch02_2",
+      "concept_section": "co-02-integer-encoding"
+    },
+    {
+      "q_id": "yuan1_exp_02_08",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_02_endian_align",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·2.5 & 2025 结构体数组小端定位精算】某 32 位计算机按字节编址，采用**小端**方式存放数据，且编译器要求数据按自然边界对齐（`sizeof(char)=1`、`sizeof(int)=4`）。定义结构体数组：\n```c\nstruct record {\n    int id;\n    char name[10];\n    int salary;\n} emp[100];\n```\n已知数组 `emp` 的起始地址为 `0000 A0B0H`，且 `emp[1].id` 的机器数为 `1234 5678H`，则 `sizeof(struct record)` 以及字节 `56H` 所在的存储单元地址分别是（ ）。",
+      "options": [
+        "A. 18 B、`0000 A0C3H`",
+        "B. 20 B、`0000 A0C6H`",
+        "C. 20 B、`0000 A0C5H`",
+        "D. 20 B、`0000 A0C4H`"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "按自然边界对齐排布 `struct record`：`id`（偏移 `0..3`，4B）→ `name[10]`（偏移 `4..13`，10B）→ `salary` 需 4 字节对齐故偏移 `14..15` **填充 2B** → `salary`（偏移 `16..19`，4B），总长 `20 B = 14H`（已是 4 的倍数）。",
+        "`emp[1]`（第二个元素）的首地址即 `emp[1].id` 的起始地址 $= \\text{0000 A0B0H} + \\text{14H} = \\text{0000 A0C4H}$。",
+        "小端模式低字节放低地址：`A0C4H` 存 `78H`、**`A0C5H` 存 `56H`**、`A0C6H` 存 `34H`、`A0C7H` 存 `12H`。选 B（`A0C6H`）是错用大端；选 A（18B）是漏掉了 `name[10]` 后的 2 字节对齐填充！"
+      ],
+      "textbook_ref": "co_yuan_ch02_5",
+      "concept_section": "co-02-integer-encoding"
+    },
+    {
+      "q_id": "yuan1_exp_02_09",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_02_endian_align",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·2.5 含 `double` 结构体对齐与字段重排空间优化】在按自然边界对齐的机器上（`sizeof(char)=1`、`sizeof(short)=2`、`sizeof(double)=8`，各成员按自身大小对齐），定义如下两个结构体：\n```c\nstruct A { char c1; double d; short s; char c2; };\nstruct B { double d; short s; char c1; char c2; };\n```\n则 `sizeof(struct A)` 与 `sizeof(struct B)` 分别是（ ）。",
+      "options": [
+        "A. 24 B、16 B",
+        "B. 24 B、12 B",
+        "C. 19 B、12 B",
+        "D. 16 B、16 B"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "`struct A`：`c1`(0) + **填充 7B**(1..7) + `d`(8..15) + `s`(16..17) + `c2`(18) + **末尾填充 5B**(19..23，对齐最大成员 `double` 8B 的倍数) → 共 **24 B**。",
+        "`struct B`：`d`(0..7) + `s`(8..9) + `c1`(10) + `c2`(11) + **末尾填充 4B**(12..15，对齐 8B 的倍数) → 共 **16 B**。",
+        "选 B 是漏算了 `struct B` 的末尾 4B 整体对齐填充；该题揭示了系统编程中“按成员大小降序声明字段”可大幅压缩结构体内存占用。"
+      ],
+      "textbook_ref": "co_yuan_ch02_5",
+      "concept_section": "co-02-integer-encoding"
+    },
+    {
+      "q_id": "yuan1_exp_02_10",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_02_endian_align",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·例 2.26 大小端跨主机解析陷阱】某网络协议以**大端字节序**传输一个 32 位带符号整数，在线路上按低地址到高地址依次到达的 4 个字节为 `80H, 00H, 00H, 01H`。若某**小端**接收主机直接将这 4 个连续字节按 `int` 型变量读取而未执行字节序转换（`ntohl`），则接收主机读到的十六进制机器数及十进制真值分别是（ ）。",
+      "options": [
+        "A. `8000 0001H`、$-2^{31} + 1$",
+        "B. `0100 0080H`、$2^{24} + 128$",
+        "C. `1000 0008H`、$2^{28} + 8$",
+        "D. `0100 0080H`、$-2^{24} - 128$"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "按接收顺序存于内存 `addr+0: 80H`、`addr+1: 00H`、`addr+2: 00H`、`addr+3: 01H`。",
+        "小端主机把高地址 `addr+3` 当作最高有效字节（MSB），低地址 `addr+0` 当作最低有效字节（LSB），拼接出 32 位机器数 **`0100 0080H`**。",
+        "`0100 0080H` 最高位为 `0`（正数），其十进制真值 $= 1 \\times 16^6 + 8 \\times 16^1 = 2^{24} + 128 = 16,777,344$（原大端真值本为负的 $-2^{31}+1$，漏调 `ntohl` 直接变号！选 C 错把每个字节内部半字节也颠倒了）。"
+      ],
+      "textbook_ref": "co_yuan_ch02_5",
+      "concept_section": "co-02-integer-encoding"
+    },
+    {
+      "q_id": "yuan1_exp_02_11",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_02_endian_align",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·2.5 & 2019 Q15 逆向变形】某 32 位计算机按字节编址，采用**小端**方式。某 32 位操作数的机器数为 `A0B1 C2D3H`，采用基址寻址方式：基址寄存器内容为 `8000 0100H`，16 位补码形式地址为 `FFC0H`。则该操作数的 **MSB（最高有效字节 `A0H`）** 所在的存储单元地址是（ ）。",
+      "options": [
+        "A. `8001 00C0H`",
+        "B. `8000 00C0H`",
+        "C. `8000 00C3H`",
+        "D. `8001 00C3H`"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "16 位补码形式地址 `FFC0H` 为负数（$-64$），必须先**符号扩展**为 32 位 `FFFF FFC0H` 再与基址相加：`8000 0100H + FFFF FFC0H = (1)8000 00C0H`，丢弃最高进位得有效首地址 `8000 00C0H`（A、D 错用零扩展 `0000 FFC0H`！）。",
+        "该 4 字节操作数占据 `8000 00C0H ~ 8000 00C3H`；在小端方式下，低地址 `8000 00C0H` 存放 LSB（`D3H`），最高地址 **`8000 00C3H`** 存放 MSB（`A0H`）。",
+        "选 B 是混淆了小端下 LSB 与 MSB 的地址位置。"
+      ],
+      "textbook_ref": "co_yuan_ch02_5",
+      "concept_section": "co-02-integer-encoding"
+    },
+    {
+      "q_id": "yuan1_exp_02_12",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_02_endian_align",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·2.5 非边界对齐访存次数硬件机理】某 32 位计算机按字节编址，主存数据总线与存储体字宽均为 32 位（硬件每次只能从 4 的整数倍字地址读出一个 4 字节存储字）。若一个 32 位 `int` 变量未对齐地存放在首址 `0x1002`，一个 64 位 `double` 变量未对齐地存放在首址 `0x1001`，则 CPU 完整读出这两个变量各自至少需要访问主存的次数分别是（ ）。",
+      "options": [
+        "A. 1 次、2 次",
+        "B. 2 次、2 次",
+        "C. 1 次、3 次",
+        "D. 2 次、3 次"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "硬件按 4 字节对齐块读取：`0x1000..1003`、`0x1004..1007`、`0x1008..100B`。",
+        "`int` 占 `0x1002 ~ 0x1005`，横跨前 2 个 4B 存储字（`1000..1003` 与 `1004..1007`），故至少需访存 **2 次**并经移位拼接（对齐时只需 1 次）。",
+        "`double` 占 `0x1001 ~ 0x1008`，横跨 3 个 4B 存储字（`1000..1003`、`1004..1007`、`1008..100B`），故至少需访存 **3 次**（对齐时只需 2 次）。这正是边界对齐“以空间换时间”的底层硬件根因！"
+      ],
+      "textbook_ref": "co_yuan_ch02_5",
+      "concept_section": "co-02-integer-encoding"
     }
   ]
 }

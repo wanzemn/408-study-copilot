@@ -141,10 +141,18 @@ export interface LLMModelsResult {
   error?: string;
 }
 
+export interface ChatImageAttachment {
+  id: string;
+  data_url: string;
+  mime_type: string;
+  name?: string;
+}
+
 export interface ChatMessageItem {
   id: string;
   role: 'user' | 'assistant';
   content: string;
+  images?: ChatImageAttachment[];
   slice_sources?: Array<{ ref: string; source_mode: string; title: string; lines: string }>;
   receipts?: string[];
   needs_config?: boolean;

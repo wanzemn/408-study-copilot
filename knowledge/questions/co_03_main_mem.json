@@ -392,6 +392,480 @@
       ],
       "textbook_ref": "co_yuan_ch07_3",
       "concept_section": "co-05-ram-ssd-ecc"
+    },
+    {
+      "q_id": "408_2010_22",
+      "source": "real_408",
+      "year": 2010,
+      "sub_point_id": "co_03_sram_dram",
+      "q_type": "single_choice",
+      "stem": "【2010·408 第22题】假定一台计算机的显示存储器用 DRAM 芯片实现，若要求显示分辨率为 $1600 \\times 1200$，颜色深度为 24 位，帧频为 $85\\text{ Hz}$，显存总带宽的 $50\\%$ 用来刷新屏幕，则需要的显存总带宽至少约为（ ）。",
+      "options": [
+        "A. $245\\text{ Mbit/s}$",
+        "B. $979\\text{ Mbit/s}$",
+        "C. $1958\\text{ Mbit/s}$",
+        "D. $7834\\text{ Mbit/s}$"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "屏幕每秒刷新所需数据速率 $= \\text{分辨率} \\times \\text{颜色深度} \\times \\text{帧频} = 1600 \\times 1200 \\times 24\\text{ bit} \\times 85\\text{ Hz} = 3,916,800,000\\text{ bit/s} = 3916.8\\text{ Mbit/s}$。",
+        "题目规定显存总带宽的 $50\\%$ 用于刷新屏幕，故显存总带宽至少为 $3916.8 / 0.5 = 7833.6\\text{ Mbit/s} \\approx 7834\\text{ Mbit/s}$。",
+        "注意传输速率单位按十进制 $1\\text{ Mbit/s} = 10^6\\text{ bit/s}$ 换算；选 B（$979$）是错把 bit 除以 8 换成了 Byte 却仍标了 `Mbit/s`。"
+      ],
+      "textbook_ref": "co_yuan_ch07_2",
+      "concept_section": "co-05-ram-ssd-ecc"
+    },
+    {
+      "q_id": "408_2011_14",
+      "source": "real_408",
+      "year": 2011,
+      "sub_point_id": "co_03_sram_dram",
+      "q_type": "single_choice",
+      "stem": "【2011·408 第14题】下列各类存储器中，**不**采用随机存取方式的是（ ）。",
+      "options": [
+        "A. EPROM",
+        "B. CDROM",
+        "C. DRAM",
+        "D. SRAM"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "**随机存取（Random Access）**指按地址访问任意存储单元所需时间均相同，与单元物理位置无关。所有半导体存储器（包括 SRAM、DRAM 以及各种 ROM/EPROM/Flash）均采用随机存取方式。",
+        "**CD-ROM（只读光盘）**依靠激光头沿螺旋形光道机械寻道与光盘旋转来定位扇区，存取时间显著依赖物理位置，属于直接存取/顺序存取外存而非随机存取（A 选项 EPROM 虽带 ROM 字样但仍属半导体随机存取，最易误选！）。"
+      ],
+      "textbook_ref": "co_yuan_ch07_1",
+      "concept_section": "co-05-ram-ssd-ecc"
+    },
+    {
+      "q_id": "408_2016_16",
+      "source": "real_408",
+      "year": 2016,
+      "sub_point_id": "co_03_mem_expand",
+      "q_type": "single_choice",
+      "stem": "【2016·408 第16题】某存储器容量为 $64\\text{ KB}$，按字节编址，地址 `4000H ~ 5FFFH` 为 ROM 区，其余为 RAM 区。若采用 $8\\text{K} \\times 4$ 位的 SRAM 芯片进行设计，则需要该芯片的数量是（ ）。",
+      "options": [
+        "A. 7",
+        "B. 8",
+        "C. 14",
+        "D. 16"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "先算 ROM 区容量：`5FFFH - 4000H + 1 = 2000H = 8192 B = 8 KB`。",
+        "RAM 区容量 $= 64\\text{ KB} - 8\\text{ KB} = 56\\text{ KB} = 56\\text{K} \\times 8$ 位（按字节编址即主存数据位宽 8 位）。",
+        "用 $8\\text{K} \\times 4$ 位 SRAM 芯片做字位同时扩展：字扩展 $56\\text{K}/8\\text{K} = 7$ 组 × 位扩展 $8/4 = 2$ 片/组 $= 14$ 片！选 A（7）漏了位扩展，选 D（16）忘了扣除 8KB ROM 区。"
+      ],
+      "textbook_ref": "co_yuan_ch07_2",
+      "concept_section": "co-05-ram-ssd-ecc"
+    },
+    {
+      "q_id": "408_2023_15",
+      "source": "real_408",
+      "year": 2023,
+      "sub_point_id": "co_03_mem_expand",
+      "q_type": "single_choice",
+      "stem": "【2023·408 第15题】某计算机主存按字节编址，地址线为 30 条，主存由 ROM 和 RAM 两部分组成且全部编满地址空间。已知 ROM 与 RAM 的容量之比为 $3 : 1$，ROM 存放在低地址区域，RAM 存放在高地址区域，则 RAM 区的地址范围是（ ）。",
+      "options": [
+        "A. `0000 0000H ~ 0FFF FFFFH`",
+        "B. `1000 0000H ~ 2FFF FFFFH`",
+        "C. `3000 0000H ~ 3FFF FFFFH`",
+        "D. `4000 0000H ~ 4FFF FFFFH`"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "30 条地址线按字节编址，总地址空间大小 $= 2^{30}\\text{ B} = 1\\text{ GB} = \\text{4000 0000H}$ 字节，合法地址全集为 `0000 0000H ~ 3FFF FFFFH`（先排除越界的 D）。",
+        "将 `0000 0000H ~ 3FFF FFFFH` 均分为 4 个 $256\\text{ MB}$（`1000 0000H`）区块：`0xxx`、`1xxx`、`2xxx`、`3xxx`。",
+        "ROM 占低 3/4（`0000 0000H ~ 2FFF FFFFH`），RAM 占高 1/4，故 RAM 地址范围为 **`3000 0000H ~ 3FFF FFFFH`**！"
+      ],
+      "textbook_ref": "co_yuan_ch07_2",
+      "concept_section": "co-05-ram-ssd-ecc"
+    },
+    {
+      "q_id": "yuan1_exp_05_01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_sram_dram",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.2.4 DRAM 三种刷新方式定量对比】某 DRAM 芯片内部存储阵列组织为 $128 \\times 128$（128 行 × 128 列），存取周期为 $0.5\\ \\mu\\text{s}$，要求刷新周期不超过 $2\\text{ ms}$。若分别采用**集中刷新**与**分散刷新**，则集中刷新方式的“死时间”及死时间率，以及分散刷新方式下系统的实际有效存取周期分别是（ ）。",
+      "options": [
+        "A. $64\\ \\mu\\text{s}$、$3.2\\%$；$1.0\\ \\mu\\text{s}$",
+        "B. $64\\ \\mu\\text{s}$、$6.4\\%$；$0.5\\ \\mu\\text{s}$",
+        "C. $128\\ \\mu\\text{s}$、$6.4\\%$；$1.0\\ \\mu\\text{s}$",
+        "D. $15.6\\ \\mu\\text{s}$、$3.2\\%$；$1.0\\ \\mu\\text{s}$"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "DRAM 刷新**按行进行**，每次刷新 1 行耗时等于 1 个存取周期 $0.5\\ \\mu\\text{s}$。集中刷新在刷新周期末尾连续刷完 128 行，死时间 $= 128 \\times 0.5\\ \\mu\\text{s} = 64\\ \\mu\\text{s}$，死时间率 $= 64\\ \\mu\\text{s} / 2000\\ \\mu\\text{s} = 3.2\\%$。",
+        "分散刷新把每次读写周期拆成“前半拍读写 + 后半拍刷新 1 行”，无集中死时间，但使系统实际存取周期翻倍为 $0.5 + 0.5 = 1.0\\ \\mu\\text{s}$（严重过度刷新，刷新 128 行仅需 $128\\ \\mu\\text{s} \\ll 2\\text{ ms}$）。",
+        "D 中的 $15.6\\ \\mu\\text{s}$（$2000 / 128$）是**异步刷新**方式的相邻两行刷新间隔，而非集中刷新死时间！"
+      ],
+      "textbook_ref": "co_yuan_ch07_2",
+      "concept_section": "co-05-ram-ssd-ecc"
+    },
+    {
+      "q_id": "yuan1_exp_05_02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_sram_dram",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.2.4 逆向推导：由复用引脚与刷新计数器反推 DRAM 容量】某采用行列地址分时复用技术的 DRAM 芯片对外共有 **10 根地址引脚**和 **4 根数据引脚**。若测得该芯片内部用于按行刷新的行地址计数器宽度为 **9 位**，则该 DRAM 芯片的存储总容量为（ ）。",
+      "options": [
+        "A. $128\\text{ KB}$",
+        "B. $256\\text{ KB}$",
+        "C. $512\\text{ KB}$",
+        "D. $1\\text{ MB}$"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "DRAM 行地址计数器位数等于内部存储阵列的行地址位数，故行数 $r = 2^9 = 512$ 行。",
+        "行列地址分时复用时，芯片对外地址引脚数 $= \\max(\\log_2 r,\\ \\log_2 c) = 10$；因行地址仅 9 位，故列地址必为 10 位，列数 $c = 2^{10} = 1024$ 列。",
+        "芯片总单元数 $= 512 \\times 1024 = 512\\text{K}$ 个，每单元位宽等于数据引脚数 4 位，故总容量 $= 512\\text{K} \\times 4\\text{ bit} = 2\\text{ Mbit} = 256\\text{ KB}$！选 C（$512\\text{ KB}$）误把阵列当成 $1024 \\times 1024$。"
+      ],
+      "textbook_ref": "co_yuan_ch07_2",
+      "concept_section": "co-05-ram-ssd-ecc"
+    },
+    {
+      "q_id": "yuan1_exp_05_03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_sram_dram",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.2.2–7.2.4 SRAM 与 DRAM 芯片对比】分别考察一片 $64\\text{K} \\times 8$ 位的 **SRAM** 芯片与一片同规格 $64\\text{K} \\times 8$ 位的 **DRAM** 芯片（行列地址均分复用）。下列关于两片芯片的对比，**正确**的是（ ）。",
+      "options": [
+        "A. 两者均需 16 根地址引脚和 8 根数据引脚",
+        "B. SRAM 需周期刷新且为破坏性读出；DRAM 无需刷新且为非破坏性读出",
+        "C. SRAM 需 16 根地址引脚且无需 $\\overline{\\text{RAS}}/\\overline{\\text{CAS}}$ 选通信号；DRAM 仅需 8 根地址引脚但需 $\\overline{\\text{RAS}}/\\overline{\\text{CAS}}$ 选通且为破坏性读出",
+        "D. 两者的存储元均采用单管 MOS 加电容结构，仅封装引脚不同"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "$64\\text{K} = 2^{16}$：SRAM 不采用行列地址复用，需完整 **16 根地址引脚**，由 6 管双稳态触发器构成，属于非破坏性读出、无需刷新、也无需行/列选通信号。",
+        "DRAM 采用行列地址分时复用（8 位行 + 8 位列），地址引脚减半为 **8 根**，必须配合行选通 $\\overline{\\text{RAS}}$ 与列选通 $\\overline{\\text{CAS}}$ 分两次锁存地址；其单管电容结构读出时放电，属于**破坏性读出**（需读后再生重写）。",
+        "A 忽视 DRAM 地址复用；B 把 SRAM 与 DRAM 的核心物理性质完全颠倒。"
+      ],
+      "textbook_ref": "co_yuan_ch07_2",
+      "concept_section": "co-05-ram-ssd-ecc"
+    },
+    {
+      "q_id": "yuan1_exp_05_04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_mem_expand",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.2.5 字位扩展硬件连线与片选译码】某计算机 CPU 有 16 根地址线（$A_{15} \\sim A_0$）、8 根数据线，按字节编址。现欲在低地址 `0000H ~ 7FFFH` 处用若干 $4\\text{K} \\times 4$ 位的 SRAM 芯片搭建 $32\\text{ KB}$ 主存。则并联接入每片 SRAM 的片内地址线、送入组片选译码器的地址线以及所需总芯片数分别是（ ）。",
+      "options": [
+        "A. $A_{11} \\sim A_0$；$A_{14} \\sim A_{12}$（3-8 译码器，$A_{15}=0$ 使能）；16 片",
+        "B. $A_{11} \\sim A_0$；$A_{15} \\sim A_{12}$（4-16 译码器）；16 片",
+        "C. $A_{10} \\sim A_0$；$A_{14} \\sim A_{11}$（4-16 译码器）；32 片",
+        "D. $A_{11} \\sim A_0$；$A_{14} \\sim A_{12}$（3-8 译码器）；8 片"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "单片 $4\\text{K} \\times 4$ 芯片单元数 $4\\text{K} = 2^{12}$，故每片内部只需低 12 根地址线 **$A_{11} \\sim A_0$**。",
+        "字位同时扩展：每组用 2 片并联位扩展成 $4\\text{K} \\times 8$ 位，共需 $32\\text{KB} / 4\\text{KB} = 8$ 组，总芯片数 $= 8 \\times 2 = 16$ 片（D 漏算位扩展）。",
+        "地址区间 `0000H ~ 7FFFH` 的最高位 $A_{15}$ 恒为 `0`（作为译码器有效使能），用 **$A_{14} \\sim A_{12}$** 接 3-8 译码器即可精准产生 8 组片选信号（每组 2 片共用同一根片选 $\\overline{\\text{CS}}$）！"
+      ],
+      "textbook_ref": "co_yuan_ch07_2",
+      "concept_section": "co-05-ram-ssd-ecc"
+    },
+    {
+      "q_id": "yuan1_exp_05_05",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_mem_expand",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.2.6 低位多体交叉逆向指标推导】某计算机主存采用**低位交叉编址**，每个存储体的存储字宽为 64 位（$8\\text{ B}$），单体存取周期 $T = 40\\text{ ns}$。为满足 Cache 缺失时连续突发读取一个 **$64\\text{ B}$ 主存块**的总耗时不超过 $75\\text{ ns}$，且支持无停顿流水轮流启动各存储体，则总线传输周期 $\\tau$ 的最大允许值以及至少需要配置的存储体模块数 $m$ 分别是（ ）。",
+      "options": [
+        "A. $10\\text{ ns}$、4 体",
+        "B. $5\\text{ ns}$、8 体",
+        "C. $5\\text{ ns}$、4 体",
+        "D. $4.375\\text{ ns}$、16 体"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "$64\\text{ B}$ 主存块按每字 $8\\text{ B}$ 拆分，共需连续读取 $n = 64 / 8 = 8$ 个存储字。",
+        "低位交叉无冲突流水读 $n$ 字的总时间公式为 $t_n = T + (n - 1)\\tau$，代入 $40 + 7\\tau \\le 75 \\Rightarrow 7\\tau \\le 35 \\Rightarrow \\tau \\le 5\\text{ ns}$。",
+        "实现无停顿流水启动的必要条件为 $m \\ge T / \\tau = 40 / 5 = 8$ 体（若仅 4 体，第 5 个字落回 0 号体时 0 号体尚在 $20\\text{ ns} < 40\\text{ ns}$ 忙期中，必冲突停顿！故 C 错）。"
+      ],
+      "textbook_ref": "co_yuan_ch07_2",
+      "concept_section": "co-05-ram-ssd-ecc"
+    },
+    {
+      "q_id": "yuan1_exp_05_06",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_mem_expand",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.2.6 低位交叉存储体冲突延迟精算】某 4 体低位交叉主存（体号 $= \\text{字地址} \\bmod 4$），单体存取周期 $T = 4\\tau$，总线每 $1\\tau$ 最多启动 1 次访存。假设在 $t = 0$ 时刻启动第 1 次访存，CPU 依次顺序发出 5 个主存字地址请求：`0, 1, 4, 8, 9`（须按顺序依次启动）。则最后一次访存（地址 `9`）的**启动时刻**以及全部 5 次访存**彻底完成的时刻**分别是（ ）。",
+      "options": [
+        "A. $4\\tau$、$8\\tau$",
+        "B. $5\\tau$、$9\\tau$",
+        "C. $8\\tau$、$12\\tau$",
+        "D. $9\\tau$、$13\\tau$"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "先求各地址对应体号：`0 → 体0`，`1 → 体1`，`4 → 体0`，`8 → 体0`，`9 → 体1`。",
+        "逐拍追踪启动与释放时刻（每体被占 $4\\tau$）：① `0`（体 0）于 $t=0$ 启动（体 0 忙至 $4\\tau$）；② `1`（体 1）于 $t=1\\tau$ 启动（体 1 忙至 $5\\tau$）；③ `4`（体 0）遇体 0 冲突，最早等到 $t=4\\tau$ 启动（体 0 忙至 $8\\tau$）；④ `8`（体 0）再遇体 0 冲突，最早等到 $t=8\\tau$ 启动（体 0 忙至 $12\\tau$）；⑤ `9`（体 1，已空闲）紧接 `8` 之后于 **$t=9\\tau$ 启动**。",
+        "地址 `9` 耗时 $T = 4\\tau$，故彻底完成于 $9\\tau + 4\\tau = 13\\tau$！选 A（$4\\tau, 8\\tau$）完全忽略了同体冲突停顿。"
+      ],
+      "textbook_ref": "co_yuan_ch07_2",
+      "concept_section": "co-05-ram-ssd-ecc"
+    },
+    {
+      "q_id": "yuan1_exp_05_07",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_ecc_hamming",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.4.3 SEC-DED 区分 1 位错与 2 位错机理】在 `(12, 8)` 偶校验海明码（SEC）基础上增设 1 位总偶校验位 $P_{\\text{all}}$ 构成 `(13, 8)` **纠一检二（SEC-DED）**校验码。接收端同时计算 4 位分组故障字 $S$ 与 1 位总偶校验结果 $P$（$P = 0$ 表示全 13 位中 `1` 的个数为偶数，$P = 1$ 为奇数）。当收到码字测得 **`S != 0` 且 `P == 0`** 时，硬件应判定为（ ）。",
+      "options": [
+        "A. 发生了 **2 位错**（仅报错而不纠错，若强行按 `S` 取反则会引入第 3 位错）",
+        "B. 发生了 **1 位错**，直接按 `S` 指向的位号取反即可纠错",
+        "C. 仅总偶校验位 $P_{\\text{all}}$ 本身出错，8 位数据完全正确",
+        "D. 传输完全无错，直接输出 8 位数据"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "总偶校验位 $P$ 的奇偶敏感性：无错或偶数位错（如 2 位错）时全码字 `1` 的个数仍为偶，故 **`P = 0`**；奇数位错（如 1 位错）时 `1` 的个数变奇，故 **`P = 1`**。",
+        "四种 `(S, P)` 完整译码表：`S=0, P=0` → 无错；`S=0, P=1` → 仅 $P_{\\text{all}}$ 出错（数据无错，C 对应此项）；`S!=0, P=1` → 1 位错，按 `S` 精准纠错（B 对应此项）；**`S!=0, P=0` → 发生 2 位错**，此时 `S` 是两个出错位号的异或而非真实错误位置，必须仅报告双位错误而不做纠错！"
+      ],
+      "textbook_ref": "co_yuan_ch07_4",
+      "concept_section": "co-05-ram-ssd-ecc"
+    },
+    {
+      "q_id": "yuan1_exp_05_08",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_ecc_hamming",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.4.3 逆向求解：已知校验位数反推最大保护数据位】某服务器 ECC 内存模块为每个数据字配备了 **6 位校验位**。若要求该编码支持**纠一检二（SEC-DED）**能力，则这 6 位校验位最多能保护多少位有效数据？（ ）",
+      "options": [
+        "A. 57 位",
+        "B. 26 位",
+        "C. 32 位",
+        "D. 25 位"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "SEC-DED（纠一检二）需要从 6 位校验位中抽出 **1 位**作为全码字总偶校验位，其余 **$k = 5$ 位**用于组成单纠错（SEC）海明分组校验！",
+        "代入海明不等式 $2^k \\ge n + k + 1$：$2^5 \\ge n + 5 + 1 \\Rightarrow 32 \\ge n + 6 \\Rightarrow n \\le 26$ 位！",
+        "选 A（57 位）是直接把 6 位全当成 SEC 校验位（$2^6 - 6 - 1 = 57$），忘记扣留 1 位总校验位！选 C（32 位）漏减了 $k + 1 = 6$。"
+      ],
+      "textbook_ref": "co_yuan_ch07_4",
+      "concept_section": "co-05-ram-ssd-ecc"
+    },
+    {
+      "q_id": "yuan1_exp_05_09",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_ecc_hamming",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·表 7.1 实算 `(7, 4)` 偶校验海明码】对 4 位数据 $D_4 D_3 D_2 D_1 = 1011$ 构造偶校验 `(7, 4)` 海明码，规定校验位 $P_1, P_2, P_3$ 分别置于码字的第 1、2、4 位，数据位 $D_1 \\sim D_4$ 依次置于第 3、5、6、7 位（即码字从高到低为 $H_7 H_6 H_5 H_4 H_3 H_2 H_1 = D_4 D_3 D_2 P_3 D_1 P_2 P_1$）。则生成的 7 位海明码 $H_7 H_6 H_5 H_4 H_3 H_2 H_1$ 是（ ）。",
+      "options": [
+        "A. `1011101`",
+        "B. `1010111`",
+        "C. `1010101`",
+        "D. `1011110`"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "填入已知数据位：$H_3 = D_1 = 1$，$H_5 = D_2 = 1$，$H_6 = D_3 = 0$，$H_7 = D_4 = 1$。",
+        "按位号二进制分组执行偶校验异或：$P_1$ 覆盖位 `{3, 5, 7}` $= 1 \\oplus 1 \\oplus 1 = 1$；$P_2$ 覆盖位 `{3, 6, 7}` $= 1 \\oplus 0 \\oplus 1 = 0$；$P_3$ 覆盖位 `{5, 6, 7}` $= 1 \\oplus 0 \\oplus 1 = 0$。",
+        "按 $H_7 H_6 H_5 H_4 H_3 H_2 H_1$ 顺序拼接得 **`1010101`**（反向验算三组异或均得 0，验证零误差）。"
+      ],
+      "textbook_ref": "co_yuan_ch07_4",
+      "concept_section": "co-05-ram-ssd-ecc"
+    },
+    {
+      "q_id": "yuan1_exp_05_10",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_ecc_hamming",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.4.2 奇偶校验与错误逃逸边界】为 8 位数据字节 `1010 0110` 附加 1 位**奇校验位**形成 9 位传输码字。则该校验位的值，以及以下差错情形中奇偶校验**必然无法检出**的是（ ）。",
+      "options": [
+        "A. 校验位为 `1`；传输中任意 2 位同时翻转",
+        "B. 校验位为 `0`；传输中任意 2 位同时翻转",
+        "C. 校验位为 `1`；传输中任意 3 位同时翻转",
+        "D. 校验位为 `0`；仅校验位自身翻转 1 位"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "`1010 0110` 中包含 4 个 `1`（偶数）；**奇校验**要求 9 位码字中 `1` 的总个数为奇数，故附加奇校验位必须置 **`1`**（总计 5 个 `1`）。",
+        "奇偶校验码的最小码距 $d = 2$，只能检测任意**奇数位错**（1 位、3 位等，含仅校验位自身出错）；一旦传输中发生任意**偶数位同时翻转（如 2 位错）**，总 `1` 数的奇偶性保持不变，必然漏检！"
+      ],
+      "textbook_ref": "co_yuan_ch07_4",
+      "concept_section": "co-05-ram-ssd-ecc"
+    },
+    {
+      "q_id": "yuan1_exp_05_11",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_ecc_hamming",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.4.4 CRC 模 2 除计算与漏检边界】采用循环冗余校验（CRC）发送 4 位数据 `1101`，约定生成多项式为 $G(x) = x^4 + x + 1$（对应 5 位除数 `10011`）。则计算得到的 4 位 CRC 校验码是（ ），且若接收端用 `10011` 对收到的 8 位码字做模 2 除得余数 `0000`，则（ ）。",
+      "options": [
+        "A. `1111`；可以 100% 确定传输过程未发生任何比特错误",
+        "B. `0100`；可以 100% 确定传输过程未发生任何比特错误",
+        "C. `0100`；仍存在极小概率的漏检（当错误图样恰好是 $G(x)$ 的倍式时余数也为 0）",
+        "D. `1010`；说明必有偶数位发生翻转"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "$G(x)$ 最高次幂 $k = 4$，将被除数左移 4 位得 `11010000`，用 `10011` 执行模 2 除法（按位异或）：① `11010 ^ 10011 = 01001`，移下 `0` 得 `10010`；② `10010 ^ 10011 = 00001`，移下最后两位 `00` 得最终 4 位余数 **`0100`**！",
+        "数学上，若传输错误多项式 $E(x)$ 恰好能被 $G(x)$ 模 2 整除（即 $E(x) = Q(x)G(x)$），则接收码字 $T(x) + E(x)$ 对 $G(x)$ 取模余数仍为 `0000`，从而发生漏检，因此任何有限位检错码都无法“100% 杜绝一切错误模式”。"
+      ],
+      "textbook_ref": "co_yuan_ch07_4",
+      "concept_section": "co-05-ram-ssd-ecc"
+    },
+    {
+      "q_id": "yuan1_exp_05_12",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_ecc_hamming",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.4 三类校验码工程定位综合辨析】关于计算机存储与通信系统中**奇偶校验、海明码（ECC）与循环冗余校验（CRC）**的比较，下列叙述中**错误**的是（ ）。",
+      "options": [
+        "A. 奇偶校验硬件开销最小，但码距仅为 2，无法定位和纠正错误",
+        "B. 现代服务器 ECC 主存广泛采用 SEC-DED 海明码，能以极低延迟对单字访存实现纠 1 位错并检 2 位错",
+        "C. CRC 特别擅长检测磁盘扇区与网络数据帧等长数据块中的突发连续多位错误",
+        "D. 为了保证检错能力，CRC 校验码的位数必须随所保护数据块的长度增加而按 $\\log_2 n$ 同步增长"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "CRC 校验码的位数**仅取决于生成多项式 $G(x)$ 的最高次幂 $r$**，与待传输数据块的长度 $n$ 无关！例如以太网帧无论载荷是 46 字节还是 1500 字节，其帧尾 CRC-32（FCS）恒为固定 **32 位**（4 字节），故 D 错误。",
+        "A、B、C 准确对比了三类校验码在码距、硬件时延与典型工程场景（单字内存 vs 块状外存/网络帧）中的核心差异。"
+      ],
+      "textbook_ref": "co_yuan_ch07_4",
+      "concept_section": "co-05-ram-ssd-ecc"
+    },
+    {
+      "q_id": "yuan1_exp_05_13",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_ssd_ftl",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.3.6 & 408 大纲深化：SSD 异地写与写放大】某基于 NAND 闪存的 SSD，每个块（Block）包含 64 个页（Page），每页大小为 $4\\text{ KB}$。现某物理块内 64 页均存有有效数据，应用程序仅需**修改**其中 1 个逻辑页（$4\\text{ KB}$），且恰好触发该块垃圾回收（须将该块其余 63 个有效页搬移至新空闲块、再写入更新后的 1 页，随后整块擦除原块）。则此次操作引发的实际底层闪存物理写入量及**写放大倍数**分别是（ ）。",
+      "options": [
+        "A. $256\\text{ KB}$、64 倍",
+        "B. $4\\text{ KB}$、1 倍",
+        "C. $252\\text{ KB}$、63 倍",
+        "D. $8\\text{ KB}$、2 倍"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "由于 NAND 闪存“页写块擦、不能原地覆盖”，回收含 63 个有效页的满块时，FTL 必须先将 63 个有效页读出并写入新块（$63 \\times 4\\text{ KB} = 252\\text{ KB}$），再加上新修改的 1 个页（$4\\text{ KB}$），实际物理写入总量 $= 64 \\times 4\\text{ KB} = 256\\text{ KB}$！",
+        "**写放大（Write Amplification, WA）** $= \\text{实际底层闪存物理写入量} / \\text{主机逻辑写入量} = 256\\text{ KB} / 4\\text{ KB} = 64$ 倍。",
+        "高写放大既拉低随机写吞吐率又急剧消耗闪存 P/E 寿命，这正是 SSD 需要预留空间（OP）与 `TRIM` 优化的根本物理动因。"
+      ],
+      "textbook_ref": "co_yuan_ch07_3",
+      "concept_section": "co-05-ram-ssd-ecc"
+    },
+    {
+      "q_id": "yuan1_exp_05_14",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_ssd_ftl",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.3.5–7.3.6 SLC/MLC/TLC/QLC 闪存单元物理权衡】NAND 闪存按单个浮空栅存储单元所保存的比特数可分为 SLC（1 bit）、MLC（2 bit）、TLC（3 bit）、QLC（4 bit）。随着单单元存储比特数从 SLC 逐级增加到 QLC，下列变化规律中**正确**的是（ ）。",
+      "options": [
+        "A. 单元需区分的电荷阈值电压档位减少，读写速度加快，擦写寿命延长",
+        "B. 单元需区分的阈值电压档位呈 $2^b$ 增长（2→4→8→16 档），单位容量成本下降，但读写延迟增大且擦写寿命（P/E 次数）显著降低",
+        "C. 单位容量成本持续上升，但抗漏电与错误率显著改善",
+        "D. 改为支持按字节原地覆写，不再需要整块擦除"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "单单元存 $b$ 比特需要精确区分 $2^b$ 个不同的浮空栅电荷阈值电压区间（SLC 仅 2 档，QLC 高达 16 档）。",
+        "电压区间越密集、相邻档位安全裕量越窄：不仅编程写入和读取判定需要更精细的多步校验（延迟增大），而且浮空栅氧化层在反复高压擦写后的微小电荷漂移就极易造成比特误判，导致 **P/E 擦写寿命大幅下降**（SLC 约数万~十万次，QLC 仅数百~千次），换取的是极高的存储密度与低廉的每 GB 成本。"
+      ],
+      "textbook_ref": "co_yuan_ch07_3",
+      "concept_section": "co-05-ram-ssd-ecc"
+    },
+    {
+      "q_id": "yuan1_exp_05_15",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_ssd_ftl",
+      "q_type": "single_choice",
+      "stem": "【408大纲专项·OS 与 SSD FTL 跨层协同 `TRIM` 机制】当操作系统文件系统删除 SSD 上的大文件时，通常只更新文件系统元数据（如回收空闲位图）而不主动覆写磁盘数据区。现代操作系统在此基础上会向 SSD 发送 **`TRIM`** 命令，其核心硬件收益是（ ）。",
+      "options": [
+        "A. 让 SSD 绕过 FTL 直接允许操作系统按物理页地址原地覆写数据",
+        "B. 立即提高 SSD 的顺序读取接口带宽",
+        "C. 通知 SSD 内部的 FTL 将这些已删除逻辑块对应的物理页提前标为无效，避免垃圾回收时无谓搬移无效数据，从而降低写放大并延长寿命",
+        "D. 强制将 SSD 上的所有只读冷数据迁移到机械硬盘中"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "若没有 `TRIM`，文件系统删除文件仅修改 OS 自身空闲表，SSD 内部的 FTL 根本不知道对应逻辑块已被释放，仍以为这些物理页存着有效数据；后续垃圾回收（GC）时 FTL 会白白将这些“死页”搬移到新块，严重加剧写放大与性能掉速。",
+        "`TRIM` 命令打通了 OS 文件系统与 SSD FTL 之间的语义鸿沟，让 FTL 提前获知无效页并在后台空闲时高效擦除回收，大幅减少无效搬移写入。"
+      ],
+      "textbook_ref": "co_yuan_ch07_3",
+      "concept_section": "co-05-ram-ssd-ecc"
+    },
+    {
+      "q_id": "yuan1_exp_05_16",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_ssd_ftl",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.3.6 SSD 与机械硬盘 HDD 架构特性对比】关于基于 NAND 闪存的固态硬盘（SSD）与传统旋转磁盘（HDD）的对比，下列叙述中**错误**的是（ ）。",
+      "options": [
+        "A. SSD 没有磁头寻道与盘片旋转等待时间，随机读延迟通常比 HDD 低两个数量级以上",
+        "B. SSD 的读页速度快于写页速度，写页速度又显著快于块擦除速度",
+        "C. SSD 与 HDD 均可对外提供统一的块设备逻辑扇区接口，对上层应用程序透明",
+        "D. 为提升 SSD 的随机读性能，操作系统必须像管理机械硬盘一样采用 SCAN（电梯）调度算法按柱面号排序请求"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "SCAN/C-SCAN 电梯调度算法专为**机械磁头移动寻道**设计；SSD 是纯电子半导体随机访问介质，没有磁臂、磁道与柱面概念，随机读任意页的物理延迟几乎恒定，对 SSD 套用机械电梯调度不仅无益反而白白增加软件排队开销（现代 Linux 对 NVMe SSD 采用无机械排序的 `none`/多队列调度）！故 D 错误。",
+        "A、B、C 均准确对应袁春风 7.3.6 节对 SSD 延迟层级（读 < 写 < 块擦除）与块设备兼容性的阐述。"
+      ],
+      "textbook_ref": "co_yuan_ch07_3",
+      "concept_section": "co-05-ram-ssd-ecc"
+    },
+    {
+      "q_id": "yuan1_exp_05_17",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_ssd_ftl",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.3.5 NOR Flash 与 NAND Flash 辨析】计算机主板存放 BIOS/UEFI 启动固件与大容量固态硬盘（SSD）均采用闪存技术，但分别选用 **NOR Flash** 与 **NAND Flash**。关于两者的核心差异，下列叙述**正确**的是（ ）。",
+      "options": [
+        "A. NOR Flash 具有独立地址/数据总线，支持按字节随机读取与片内原地执行代码（XIP），适合存放引导固件；NAND Flash 集成度高、成本低，按页读写、按块擦除，适合大容量 SSD",
+        "B. NAND Flash 支持 CPU 直接按字节随机取指执行（XIP），因此常用于主板 BIOS",
+        "C. NOR Flash 的存储密度远高于 NAND Flash，广泛用于 TB 级数据中心固态硬盘",
+        "D. NOR Flash 属于易失性存储器，掉电后需靠主板电池维持 BIOS 内容"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "NOR Flash 存储单元并联在位线上，可直接按字节随机寻址，CPU 上电后可直接从 NOR Flash 取指执行（eXecute In Place, XIP），非常适合存放容量较小但要求高可靠性的 BIOS/Bootloader 固件。",
+        "NAND Flash 存储单元串联排布，单位面积存储密度极高、成本极低、擦写速度也快于 NOR，但必须按页经控制器读入 RAM 后才能执行，是 SSD 与 U 盘的绝对主流介质（两者均为非易失性存储器，D 错）。"
+      ],
+      "textbook_ref": "co_yuan_ch07_3",
+      "concept_section": "co-05-ram-ssd-ecc"
+    },
+    {
+      "q_id": "yuan1_exp_05_18",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_ssd_ftl",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.3.6 FTL 坏块管理与预留空间透明性】关于固态硬盘（SSD）运行期间的坏块管理与预留空间（Over-Provisioning）机制，下列叙述中**错误**的是（ ）。",
+      "options": [
+        "A. SSD 出厂时通常预留一部分对用户不可见的物理闪存块，既用于降低垃圾回收写放大，也用于替换后续磨损耗尽的坏块",
+        "B. 一旦某个物理闪存块达到擦写寿命上限变成坏块，操作系统必须重新格式化整个磁盘分区才能屏蔽该坏块并恢复正常使用",
+        "C. 闪存翻译层（FTL）维护的逻辑块到物理页映射表在断电前需持久化至闪存中，以确保重新上电后数据不丢失",
+        "D. 对同一逻辑块地址的反复覆写操作，经 FTL 重映射后会依次落到不同的物理页中，从而分摊物理磨损"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "坏块检测与备用块替换完全由 SSD 控制器内部的 **FTL 固件透明完成**：FTL 一旦发现某物理块擦写失败或 ECC 误码超限，即将其记入坏块表，并从预留备用块池中调配一个好块接管对应逻辑地址，**操作系统与用户程序完全无感知，绝不需要重新格式化分区**！故 B 错误。",
+        "A、C、D 准确阐明了 FTL 的预留空间、映射表持久化与异地写分摊磨损机制。"
+      ],
+      "textbook_ref": "co_yuan_ch07_3",
+      "concept_section": "co-05-ram-ssd-ecc"
     }
   ]
 }

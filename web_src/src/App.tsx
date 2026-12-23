@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  BookMarked,
   Clock,
   Cloud,
   Cpu,
-  Database,
   HardDrive,
   PanelRightClose,
   PanelRightOpen,
@@ -14,6 +14,7 @@ import { api } from './api';
 import { BriefingView } from './components/BriefingView';
 import { CopilotDock } from './components/CopilotDock';
 import { Galaxy3D } from './components/Galaxy3D';
+import { NotesHandbookView } from './components/NotesHandbookView';
 import { QuizView } from './components/QuizView';
 import { ResultWallView } from './components/ResultWallView';
 import { SyncModal } from './components/SyncModal';
@@ -49,12 +50,13 @@ import type {
   SubPointItem,
 } from './types';
 
-type ActiveView = 'galaxy' | 'briefing' | 'quiz' | 'result';
+type ActiveView = 'galaxy' | 'briefing' | 'quiz' | 'result' | 'notes';
 
 export default function App() {
   const [dashboard, setDashboard] = useState<DashboardPayload | null>(null);
   const [notes, setNotes] = useState<NoteCard[]>([]);
   const [view, setView] = useState<ActiveView>('galaxy');
+  const [notesFocusChapter, setNotesFocusChapter] = useState<string>('');
   const [chapterQuiz, setChapterQuiz] = useState<ChapterQuizPayload | null>(null);
   const [quizReviewMode, setQuizReviewMode] = useState(false);
   const [submitResult, setSubmitResult] = useState<QuizSubmitResponse | null>(null);
@@ -362,6 +364,7 @@ export default function App() {
     const res = await api.postFeynmanIntent(payload);
     setWakePrompt(res.wake_prompt);
     setDashboard((prev) => (prev ? { ...prev, pending_session: res.pending_session } : prev));
+    return res;
   };
 
   const handlePinQuestion = async (q: PinnedQuestion) => {
@@ -372,12 +375,16 @@ export default function App() {
     const nextQs = exists ? cur.pinned_questions : [...cur.pinned_questions, q];
     const nextSps = Array.from(new Set([...cur.target_sub_points, q.sub_point_id]));
     await syncIntent({
-      chapter_id: chapterQuiz?.chapter.id || submitResult?.chapter_id || cur.chapter_id || 'co_03_cache',
+      chapter_id:
+        (view === 'result' ? submitResult?.chapter_id : chapterQuiz?.chapter.id) ||
+        cur.chapter_id ||
+        'co_03_cache',
       trigger_mode: 'qa',
       target_sub_points: nextSps,
       pinned_questions: nextQs,
+      feynman_draft: '',
     });
-    showToast(`已将 ${q.q_id} 挂入右侧「答疑复盘」`);
+    showToast('已挂入右侧「答疑复盘」');
   };
 
   const handlePinSubPoint = async (sp: SubPointItem) => {
@@ -388,6 +395,7 @@ export default function App() {
       trigger_mode: 'feynman',
       target_sub_points: [sp.id],
       pinned_questions: [],
+      feynman_draft: '',
     });
     showToast(`已选中「${sp.name}」进入「费曼检验」`);
   };
@@ -423,10 +431,11 @@ export default function App() {
   const handleTriggerFeynman = async (spId: string) => {
     setDockOpen(true);
     await syncIntent({
-      chapter_id: submitResult?.chapter_id || chapterQuiz?.chapter.id || 'co_03_cache',
+      chapter_id: submitResult?.chapter_id || chapterQuiz?.chapter.id || dashboard?.pending_session?.chapter_id || 'co_03_cache',
       trigger_mode: 'feynman',
       target_sub_points: [spId],
       pinned_questions: [],
+      feynman_draft: '',
     });
     showToast('已就绪「费曼检验」，可随时开始 60 秒闭卷口述');
   };
@@ -441,7 +450,7 @@ export default function App() {
     });
     await refreshAll();
     scheduleAutoSync();
-    showToast('个人白话锚点已存入本地 feynman_notes/');
+    showToast('笔记已保存');
   };
 
   const handleCreateNote = async (payload: {
@@ -454,21 +463,29 @@ export default function App() {
     await api.createNote(payload);
     await refreshAll();
     scheduleAutoSync();
-    showToast('高价值短卡已保存');
+    showToast('笔记已保存');
   };
 
-  const handleUpdateNote = async (noteId: string, body: string) => {
-    await api.updateNote(noteId, { body });
+  const handleOpenNotesHandbook = (chapterId = '') => {
+    setNotesFocusChapter(chapterId);
+    setView('notes');
+  };
+
+  const handleUpdateNote = async (
+    noteId: string,
+    patch: string | { title?: string; body?: string; type?: NoteCardType }
+  ) => {
+    await api.updateNote(noteId, typeof patch === 'string' ? { body: patch } : patch);
     await refreshAll();
     scheduleAutoSync();
-    showToast('短卡已更新');
+    showToast('笔记已更新');
   };
 
   const handleDeleteNote = async (noteId: string) => {
     await api.deleteNote(noteId);
     await refreshAll();
     scheduleAutoSync();
-    showToast('短卡已删除');
+    showToast('笔记已删除');
   };
 
   if (loading || !dashboard) {
@@ -480,14 +497,25 @@ export default function App() {
   }
 
   const sc = dashboard.summary.status_counts;
-  const activeChapterId = chapterQuiz?.chapter.id || submitResult?.chapter_id || 'co_03_cache';
   const pending: PendingSession = dashboard.pending_session;
+  const activeChapterId =
+    view === 'result'
+      ? submitResult?.chapter_id || chapterQuiz?.chapter.id || pending.chapter_id || ''
+      : view === 'briefing' || view === 'quiz'
+      ? chapterQuiz?.chapter.id || pending.chapter_id || ''
+      : pending.chapter_id || (view === 'notes' ? notesFocusChapter : '') || '';
   const backupReminder = needsBackupReminder(syncCfg, backupMeta);
+  const subPointNames: Record<string, string> = {};
+  for (const ch of dashboard.chapters) {
+    for (const sp of ch.sub_points) {
+      subPointNames[sp.id] = sp.name;
+    }
+  }
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[#f4f1ea] text-[#2b2523]">
+    <div className="print-unclip flex h-screen flex-col overflow-hidden bg-[#f4f1ea] text-[#2b2523] print:block print:h-auto print:overflow-visible print:bg-white">
       {/* Top Quiet Obsidian Header */}
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#ddd6cc] bg-[#ece7e1] px-4 py-2">
+      <header className="no-print flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#ddd6cc] bg-[#ece7e1] px-4 py-2">
         <div className="flex items-center gap-3">
           <button
             onClick={() => setView('galaxy')}
@@ -523,13 +551,16 @@ export default function App() {
           </div>
         </div>
 
-        {/* FSRS Due Queue Quick Strip */}
+        {/* Plain-Chinese Spaced Repetition Reminder Strip */}
         <div className="flex items-center gap-2">
           {dashboard.due_queue.length > 0 ? (
-            <div className="flex items-center gap-1.5 rounded-xl border border-[#eab5b7] bg-[#fce8e8] px-2.5 py-1 text-xs">
+            <div
+              className="flex items-center gap-1.5 rounded-xl border border-[#eab5b7] bg-[#fce8e8] px-2.5 py-1 text-xs"
+              title="按遗忘曲线自动到期提醒的错题与薄弱考点"
+            >
               <Clock className="h-3.5 w-3.5 text-[#c8373b]" />
               <span className="text-[#9f1d24] font-medium">
-                FSRS 到期复盘 ({dashboard.due_queue.length})
+                今日待复习 ({dashboard.due_queue.length})
               </span>
               <button
                 onClick={() => {
@@ -538,13 +569,16 @@ export default function App() {
                 }}
                 className="ml-1 rounded-lg bg-[#c8373b] px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-[#ad2c30]"
               >
-                盲刷：{dashboard.due_queue[0].sub_point_name}
+                去复习：{dashboard.due_queue[0].sub_point_name}
               </button>
             </div>
           ) : (
-            <div className="hidden items-center gap-1.5 rounded-xl border border-[#dad3c8] bg-[#faf8f4] px-2.5 py-1 text-[11px] text-[#6f665e] md:flex">
-              <Database className="h-3 w-3 text-[#2f8f63]" />
-              今日 FSRS 队列清空 · 随时进入章节刷题筛漏
+            <div
+              className="hidden items-center gap-1.5 rounded-xl border border-[#dad3c8] bg-[#faf8f4] px-2.5 py-1 text-[11px] text-[#6f665e] md:flex"
+              title="系统会根据遗忘曲线自动排入错题复习，当前没有到期任务"
+            >
+              <Clock className="h-3 w-3 text-[#2f8f63]" />
+              今日暂无待复习 · 可选章节刷题
             </div>
           )}
 
@@ -619,28 +653,59 @@ export default function App() {
           </button>
 
           <button
+            onClick={() => handleOpenNotesHandbook('')}
+            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+              view === 'notes'
+                ? 'border-[#aed9c5] bg-[#e3f4ec] text-[#1d6444]'
+                : 'border-[#dad3c8] bg-[#faf8f4] text-[#4f4740] hover:bg-[#e4ddd4]'
+            }`}
+            title="在左侧主展示区展开完整《408 冲刺笔记手册》"
+          >
+            <BookMarked className="h-3.5 w-3.5 text-[#2f8f63]" />
+            <span className="hidden sm:inline">笔记手册</span>
+            <span className="rounded-full bg-[#e6dfd6] px-1.5 text-[10px] text-[#5c534b]">{notes.length}</span>
+          </button>
+
+          <button
             onClick={() => setDockOpen((o) => !o)}
             className="inline-flex items-center gap-1 rounded-lg border border-[#dad3c8] bg-[#faf8f4] px-2.5 py-1.5 text-xs text-[#4f4740] hover:bg-[#e4ddd4]"
-            title="切换右侧 AI 考官对话框"
+            title="切换右侧外脑助手"
           >
             {dockOpen ? <PanelRightClose className="h-3.5 w-3.5" /> : <PanelRightOpen className="h-3.5 w-3.5" />}
-            <span className="hidden sm:inline">AI 考官</span>
+            <span className="hidden sm:inline">外脑助手</span>
           </button>
         </div>
       </header>
 
       {/* Main 3:1 Responsive Split Body */}
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div className="print-unclip flex min-h-0 flex-1 overflow-hidden print:block print:h-auto print:overflow-visible">
         {/* Left 3/4 Primary Workspace */}
-        <main className="min-w-0 flex-[3] overflow-y-auto bg-[#f4f1ea]">
+        <main className="min-w-0 flex-[3] overflow-y-auto bg-[#f4f1ea] print:h-auto print:overflow-visible print:bg-white">
           {view === 'galaxy' && (
             <Galaxy3D
               subjects={dashboard.subjects}
               chapters={dashboard.chapters}
               crossEdges={dashboard.cross_edges}
               onOpenChapter={(chId) => openChapter(chId)}
+              onOpenNotes={(chId) => handleOpenNotesHandbook(chId || '')}
               onPinSubPoint={handlePinSubPoint}
               onQuickOverride={handleQuickOverride}
+            />
+          )}
+
+          {view === 'notes' && (
+            <NotesHandbookView
+              key={notesFocusChapter || '_all'}
+              subjects={dashboard.subjects}
+              chapters={dashboard.chapters}
+              notes={notes}
+              initialChapterId={notesFocusChapter}
+              onBack={() => setView('galaxy')}
+              onOpenChapter={(chId) => openChapter(chId)}
+              onCreateNote={handleCreateNote}
+              onUpdateNote={handleUpdateNote}
+              onDeleteNote={handleDeleteNote}
+              onExportMarkdown={handleExportMarkdown}
             />
           )}
 
@@ -680,16 +745,18 @@ export default function App() {
         {dockOpen && (
           <>
             <div
-              className="fixed inset-0 z-30 bg-[#2b2523]/25 backdrop-blur-[1px] lg:hidden"
+              className="no-print fixed inset-0 z-30 bg-[#2b2523]/25 backdrop-blur-[1px] lg:hidden"
               onClick={() => setDockOpen(false)}
             />
-            <div className="fixed inset-y-0 right-0 z-40 w-[min(92vw,390px)] shadow-2xl lg:static lg:z-auto lg:w-[330px] lg:min-w-[310px] lg:max-w-[400px] lg:flex-[1] lg:shrink-0 lg:shadow-none">
+            <div className="no-print fixed inset-y-0 right-0 z-40 w-[min(92vw,390px)] shadow-2xl lg:static lg:z-auto lg:w-[330px] lg:min-w-[310px] lg:max-w-[400px] lg:flex-[1] lg:shrink-0 lg:shadow-none">
               <CopilotDock
                 pending={pending}
                 wakePrompt={wakePrompt}
                 notes={notes}
                 activeChapterId={activeChapterId}
+                subPointNames={subPointNames}
                 runtimeMode={runtimeMode}
+                onOpenHandbook={() => handleOpenNotesHandbook('')}
                 onSyncIntent={syncIntent}
                 onDropItem={handleDropItem}
                 onCreateNote={handleCreateNote}
@@ -728,7 +795,7 @@ export default function App() {
 
       {/* Quiet Obsidian Floating Toast */}
       {toast && (
-        <div className="pointer-events-none fixed top-14 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-[#d6bddf] bg-[#faf8f4] px-4 py-2 text-xs font-medium text-[#2b2523] shadow-lg">
+        <div className="no-print pointer-events-none fixed top-14 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-[#d6bddf] bg-[#faf8f4] px-4 py-2 text-xs font-medium text-[#2b2523] shadow-lg">
           {toast}
         </div>
       )}

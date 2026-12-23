@@ -104,7 +104,7 @@ export const ResultWallView: React.FC<ResultWallViewProps> = ({
             <Flame className="h-4 w-4 text-[#c8373b]" />
             ③ 错题已归纳至微考点掌握度（刷题封顶浅绿，主动费曼方升深绿）
           </h2>
-          <span className="text-[11px] text-[#8d8379]">已自动更新图谱掌握度与 FSRS 排期（不打扰右侧对话框）</span>
+          <span className="text-[11px] text-[#8d8379]">已自动更新图谱掌握度与复习计划（不打扰右侧对话框）</span>
         </div>
 
         <div className="space-y-3">
@@ -127,7 +127,7 @@ export const ResultWallView: React.FC<ResultWallViewProps> = ({
                       {st.label}
                     </span>
                     <span className="text-[11px] text-[#7a7067]">
-                      错 {r.wrong} / 蒙 {r.guessed} / 共 {r.total} · 下次 FSRS: {r.next_review}
+                      错 {r.wrong} / 蒙 {r.guessed} / 共 {r.total} · 下次复习: {r.next_review}
                     </span>
                   </div>
                   {showFeynmanBtn && (
@@ -182,6 +182,7 @@ export const ResultWallView: React.FC<ResultWallViewProps> = ({
               q_id: q.q_id,
               sub_point_id: q.sub_point_id,
               sub_point_name: q.sub_point_name,
+              stem_preview: q.stem.slice(0, 60),
               selected: q.selected,
               official_answer: q.official_answer,
               guessed: q.guessed,
@@ -272,9 +273,9 @@ export const ResultWallView: React.FC<ResultWallViewProps> = ({
       <div className="rounded-2xl border border-[#c3dfd2] bg-[#f2f8f5] p-5 space-y-3">
         <div className="flex items-center justify-between">
           <div className="text-sm font-semibold text-[#1d6444]">
-            ⑤ 内化沉淀 · 亲手写一句属于你的白话避坑锚点
+            ⑤ 记一句自己的避坑笔记（可选）
           </div>
-          <span className="text-[11px] text-[#5e6e66]">绝不代写万字总结，考前 10 秒唤醒记忆</span>
+          <span className="text-[11px] text-[#5e6e66]">考前 10 秒速览，随时可编辑导出</span>
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
           <select
@@ -308,7 +309,7 @@ export const ResultWallView: React.FC<ResultWallViewProps> = ({
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#2f8f63] px-4 py-2 text-xs font-semibold text-white hover:bg-[#247550] transition"
           >
             <Save className="h-3.5 w-3.5" />
-            {savedOk ? '已写入本地 feynman_notes/！' : '保存白话锚点'}
+            {savedOk ? '已保存到「我的笔记」！' : '保存到我的笔记'}
           </button>
         </div>
       </div>

@@ -160,6 +160,12 @@ export function decodeUtf8Base64(b64: string): string {
 }
 
 // ---------- Obsidian Markdown Generator ----------
+const NOTE_EXPORT_LABELS: Record<string, string> = {
+  feynman_anchor: '一句话总结',
+  pitfall_refute: '易错避坑',
+  extension_insight: '拓展补充',
+};
+
 export function buildNotesMarkdown(notes: NoteCard[]): string {
   const grouped = new Map<string, NoteCard[]>();
   for (const n of notes) {
@@ -179,7 +185,9 @@ export function buildNotesMarkdown(notes: NoteCard[]): string {
     for (const [chId, list] of grouped.entries()) {
       lines.push(`## ${chId}`, '');
       for (const n of list) {
-        lines.push(`### [${n.type_label}] ${n.title}`);
+        const label = NOTE_EXPORT_LABELS[n.type] || n.type_label || '笔记';
+        const cleanTitle = (n.title || '').replace(/^(?:\[[^\]]+\]\s*)+/, '').trim() || label;
+        lines.push(`### [${label}] ${cleanTitle}`);
         if (n.sub_point_id) lines.push(`- 微考点：\`${n.sub_point_id}\``);
         lines.push('', n.body, '');
       }

@@ -325,6 +325,372 @@
       ],
       "textbook_ref": "co_yuan_ch04_3",
       "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "408_2025_16",
+      "source": "real_408",
+      "year": 2025,
+      "sub_point_id": "co_04_isa_format",
+      "q_type": "single_choice",
+      "stem": "【2025·408 第16题】下列关于 RISC（精简指令集计算机）特点的叙述中，**错误**的是（ ）。",
+      "options": [
+        "A. 控制器通常采用硬连线（硬布线）控制方式实现",
+        "B. 采用 Load/Store 架构，只有取数和存数指令访问主存",
+        "C. 优先使用通用寄存器传递过程调用的参数",
+        "D. 难以采用流水线数据通路实现微架构"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "RISC 架构采用定长指令字、规整译码字段、Load/Store 访存分离和大量通用寄存器，其核心设计目标之一就是**极利于实现高效指令流水线**，而非“难以采用流水线”，故 D 错误。",
+        "A、B、C 均为 RISC 的标准核心特征（对应袁春风第 3 版 4.2 节与 2009 第 17 题高频考点）：硬布线控制提速、Load/Store 收敛访存到 MEM 段、多通用寄存器加速过程调用。"
+      ],
+      "textbook_ref": "co_yuan_ch04_2",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "408_2025_18",
+      "source": "real_408",
+      "year": 2025,
+      "sub_point_id": "co_04_isa_format",
+      "q_type": "single_choice",
+      "stem": "【2025·408 第18题】下列选项中，属于指令集体系结构（ISA）所规定内容的是（ ）。",
+      "options": [
+        "A. 定长指令字",
+        "B. 阵列乘法器",
+        "C. 微程序控制器",
+        "D. 单总线数据通路"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "ISA（指令集体系结构）是软硬件交界面的功能契约，规定软件和编译器必须可见的内容，包括**指令格式（如定长/变长指令字）**、操作类型、寻址方式、数据类型、通用寄存器数量与编号及异常/中断接口，故选 A。",
+        "B（阵列乘法器）、C（微程序控制器）、D（单总线数据通路）均属于底层**微体系结构（Microarchitecture）**的具体硬件电路实现，对汇编程序员与编译器透明，不属于 ISA 规定内容。"
+      ],
+      "textbook_ref": "co_yuan_ch04_1",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "yuan2_exp_isa_01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_04_isa_format",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·4.2 扩展操作码逆向推算】某计算机采用 16 位定长指令字与扩展操作码编码，每个地址码字段占 4 位，支持三地址、二地址、一地址和零地址四类指令。若系统已定义了 14 条三地址指令、60 条一地址指令，且要求**至少还能定义 64 条零地址指令**，则该指令系统**最多**可定义多少条二地址指令？（ ）",
+      "options": [
+        "A. 26",
+        "B. 27",
+        "C. 28",
+        "D. 29"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "正向建立约束不等式：三地址操作码占 $16 - 3 \\times 4 = 4$ 位（共 $2^4 = 16$ 种状态），已用 14 条，剩余 $16 - 14 = 2$ 种前缀扩展给二地址，故二地址可用总状态数为 $2 \\times 2^4 = 32$ 种。",
+        "设定义 $x$ 条二地址指令，则留给一地址的状态数为 $(32 - x) \\times 16$；扣去 60 条一地址指令后，留给零地址的条数为 $[(32 - x) \\times 16 - 60] \\times 16 \\ge 64$，化简得 $(32 - x) \\times 16 \\ge 64 \\Rightarrow 32 - x \\ge 4 \\Rightarrow x \\le 28$。",
+        "验证临界值：若取 $x = 29$（选 D），则一地址总共只有 $3 \\times 16 = 48$ 个编码，连 60 条一地址指令都不够分配！"
+      ],
+      "textbook_ref": "co_yuan_ch04_2",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "yuan2_exp_isa_02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_04_isa_format",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·4.1 指令字段逆向反推寄存器数量】某计算机采用 32 位定长指令字格式，某双操作数指令由 7 位操作码（含寻址方式）、2 个等宽的通用寄存器编号字段和 1 个补码形式地址偏移量字段组成。若该偏移量字段的补码取值范围为 $-65536 \\sim +65535$，且两个寄存器字段均可任选系统中的任意通用寄存器，则该计算机最多可配备多少个通用寄存器？（ ）",
+      "options": [
+        "A. 8",
+        "B. 16",
+        "C. 32",
+        "D. 256"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "先逆向确定补码偏移量字段的位宽：$n$ 位补码表示范围为 $[-2^{n-1}, 2^{n-1}-1]$。由于 $-65536 = -2^{16}$、$+65535 = 2^{16}-1$，故 $n - 1 = 16 \\Rightarrow$ 偏移量字段必须占 **17 位**（高频死穴：切莫见 65536 就错当 16 位！）。",
+        "两个寄存器编号字段共占 $32 - 7 - 17 = 8$ 位，因此每个寄存器编号字段占 $8 / 2 = 4$ 位，最多可支持 $2^4 = 16$ 个通用寄存器，选 B。",
+        "选 D（256）是忘了指令中有 2 个寄存器字段而误把剩余 8 位全当成单个寄存器编号；选 C（32）是把 17 位偏移量漏算导致位宽出错。"
+      ],
+      "textbook_ref": "co_yuan_ch04_1",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "yuan2_exp_isa_03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_04_isa_format",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·例 4.12 RISC-V `lui + addi` 符号扩展陷阱】在 32 位 RISC-V（RV32I）架构中，`lui rd, imm20` 将 20 位立即数装入 `rd` 的高 20 位并将低 12 位清零，`addi rd, rs1, imm12` 将 12 位**补码**立即数符号扩展为 32 位后与 `R[rs1]` 相加。若要将 32 位整数 `8191`（十六进制 `0x00001FFF`）送入寄存器 `x5`，下列两条指令组合中**正确**的是（ ）。",
+      "options": [
+        "A. `lui x5, 1` 后接 `addi x5, x5, -1`",
+        "B. `lui x5, 1` 后接 `addi x5, x5, 0xFFF`",
+        "C. `lui x5, 2` 后接 `addi x5, x5, 1`",
+        "D. `lui x5, 2` 后接 `addi x5, x5, -1`"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "`8191 = 0x00001FFF`，其低 12 位 `0xFFF` 的最高位为 `1`，在 `addi` 执行 12 位补码符号扩展后会变成 `0xFFFFFFFF`（即 $-1$）而非 $+4095$！",
+        "若按常规拆高 20 位为 `1`（选 A 或 B），`lui x5, 1` 得 `0x00001000`（4096），加上 `SEXT(0xFFF) = -1` 结果仅为 `4095`（`0x00000FFF`），严重出错！",
+        "正确做法（袁春风例 4.12）：利用 $8191 = 8192 - 1$，先将高 20 位加 1 用 `lui x5, 2` 装入 `0x00002000`（8192），再以 `addi x5, x5, -1` 减 1 精确修正为 `0x00001FFF`（8191），选 D。"
+      ],
+      "textbook_ref": "co_yuan_ch04_4",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "yuan2_exp_isa_04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_04_isa_format",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·4.4 MIPS32 与 RV32I 条件分支寻址边界对比】按字节编址的 MIPS32 仅支持 32 位定长指令（4B 对齐），其条件分支指令含 16 位补码偏移字段；而 RISC-V（RV32I）需兼顾 16 位压缩扩展（RV32C，2B 对齐），其 B 型条件分支指令含 12 位补码偏移字段 `imm[12:1]`。关于两者的偏移移位规则与 RV32I 条件分支相对当前 `PC` 的最大字节跳转范围，下列说法**正确**的是（ ）。",
+      "options": [
+        "A. MIPS32 与 RV32I 均将偏移字段左移 2 位；RV32I 最大跳转范围为 $-8192\\text{ B} \\sim +8188\\text{ B}$",
+        "B. MIPS32 左移 1 位、RV32I 左移 2 位；RV32I 最大跳转范围为 $-4096\\text{ B} \\sim +4092\\text{ B}$",
+        "C. RV32I 不对偏移字段移位以直接按字节跳转；其最大跳转范围为 $-2048\\text{ B} \\sim +2047\\text{ B}$",
+        "D. MIPS32 左移 2 位（4B 对齐）、RV32I 左移 1 位（兼容 2B 对齐）；RV32I 最大跳转范围为 $-4096\\text{ B} \\sim +4094\\text{ B}$"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "移位位数由指令最小对齐粒度决定：MIPS32 所有指令均为 4B 对齐，地址最低 2 位恒为 `00`，故分支偏移左移 2 位（范围 $[-2^{15}\\times 4, (2^{15}-1)\\times 4] = [-131072, +131068]\\text{ B}$）。",
+        "RV32I 为兼容 2B 的压缩指令 RV32C，所有指令地址最低 1 位恒为 `0`，因此 B 型 12 位补码偏移 `imm[12:1]` 仅左移 1 位（乘 2），跳转范围为 $[-2^{11}\\times 2, (2^{11}-1)\\times 2] = [-4096\\text{ B}, +4094\\text{ B}]$，故选 D。"
+      ],
+      "textbook_ref": "co_yuan_ch04_4",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "408_2023_12",
+      "source": "real_408",
+      "year": 2023,
+      "sub_point_id": "co_04_addressing",
+      "q_type": "single_choice",
+      "stem": "【2023·408 第12题】运算型指令中有一个地址码是通用寄存器编号，其对应的通用寄存器中存放的是操作数或操作数地址，CPU 区分它们的依据是（ ）。",
+      "options": [
+        "A. 操作数的寻址方式",
+        "B. 操作数的编码方式",
+        "C. 通用寄存器编号",
+        "D. 通用寄存器的内容"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "指令地址码给出通用寄存器编号 `Rn` 时，若该操作数采用**寄存器直接寻址**，则 `Rn` 中存放的就是操作数本身；若采用**寄存器间接寻址**，则 `Rn` 中存放的是操作数所在主存单元的有效地址。",
+        "CPU 在指令译码阶段正是通过指令中指定的**操作数寻址方式**（而非编码方式、寄存器编号或寄存器内部比特串本身）来决定是直接取数还是将寄存器内容送往 MAR 访存，故选 A。"
+      ],
+      "textbook_ref": "co_yuan_ch04_2",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "yuan2_exp_isa_05",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_04_addressing",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·4.3 相对转移机器码逆向反推字节序与目标地址】某按字节编址的 32 位机器中，两条均采用相对寻址的指令位于同一代码段（`0x00401xxx`）：第 1 条 `jmp` 指令首址 `0x00401079`，机器码（按地址由低到高）为 `EB 09`，转移目标为 `0x00401084`；第 2 条 5 字节 `call f` 指令首址 `0x00401090`，机器码为 `E8 6B FF FF FF`（首字节为操作码，后 4 字节为 32 位补码偏移量）。据此推断该机字节序以及函数 `f` 的入口地址分别是（ ）。",
+      "options": [
+        "A. 大端存储，`0x00401000`",
+        "B. 小端存储，`0x00400FFB`",
+        "C. 小端存储，`0x00401000`",
+        "D. 小端存储，`0x00401005`"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "先由第 1 条 `jmp` 验证相对寻址基准：`0x00401079 + 2\\text{ (指令长)} + 0x09 = 0x00401084`，确证有效地址 `EA = next_PC + offset`。",
+        "第 2 条 `call f` 长 5 字节，`next_PC = 0x00401090 + 5 = 0x00401095`。后 4 字节为 `6B FF FF FF`：若按大端解析为 `0x6BFFFFFF` 将跳往约 `1.8 GB` 之外，而目标在同一代码段，故必为**小端存储**，32 位补码偏移量为 `0xFFFFFF6B = -0x95`（$-149$）。",
+        "目标地址 `f = 0x00401095 - 0x95 = 0x00401000`，选 C。选 B（`0x00400FFB`）忘了给 `PC` 加指令长度 5！"
+      ],
+      "textbook_ref": "co_yuan_ch04_3",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "yuan2_exp_isa_06",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_04_addressing",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·4.3 逆向反推 MIPS 分支偏移机器码】在 32 位定长指令字、按字节编址的 MIPS 计算机中，循环入口 `loop` 的虚拟地址为 `0x08048100`，循环末尾的条件分支指令 `bne $2, $6, loop` 位于 `0x08048114`，转移目标地址公式为 `Target = (PC + 4) + SEXT(offset16 << 2)`。则该 `bne` 指令低 16 位的补码偏移量字段 `offset16` 应为（ ）。",
+      "options": [
+        "A. `0xFFE8`",
+        "B. `0xFFEC`",
+        "C. `0xFFFB`",
+        "D. `0xFFFA`"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "逆向代入公式：`PC + 4 = 0x08048114 + 4 = 0x08048118`；字节偏移差 $= \\text{0x08048100} - \\text{0x08048118} = -\\text{0x18} = -24\\text{ B}$。",
+        "因 MIPS 分支偏移按 4 字节字计数（硬件左移 2 位），须将字节差除以 4：$\\text{offset16} = -24 / 4 = -6$；$-6$ 的 16 位补码为 $2^{16} - 6 = \\text{0xFFFA}$，选 D。",
+        "三大经典错项对照：选 C（`0xFFFB` 即 $-5$）忘了先给 `PC` 加 4；选 A（`0xFFE8` 即 $-24$）忘了除以 4；选 B（`0xFFEC` 即 $-20$）既忘加 4 又忘除 4！"
+      ],
+      "textbook_ref": "co_yuan_ch04_3",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "yuan2_exp_isa_07",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_04_addressing",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·4.2 前变址与后变址复合寻址实算】某按字编址的 16 位计算机，单字长取数指令中的形式地址 `D = 2000H`，变址寄存器内容 `(IX) = 0010H`，部分主存单元内容如下表所示：\n\n| 主存地址 | `2000H` | `2010H` | `3000H` | `3010H` | `4000H` |\n| :--- | :---: | :---: | :---: | :---: | :---: |\n| 存储内容 | `3000H` | `4000H` | `5000H` | `6000H` | `7000H` |\n\n若该指令分别采用①**先变址后间址**与②**先间址后变址**两种寻址方式，则取出的操作数以及从取指开始完成该指令的总访存次数分别是（ ）。",
+      "options": [
+        "A. `4000H`、`3010H`；共访存 2 次",
+        "B. `7000H`、`6000H`；共访存 3 次",
+        "C. `6000H`、`7000H`；共访存 3 次",
+        "D. `7000H`、`6000H`；共访存 2 次"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "**① 先变址后间址（前变址）**：先算变址地址 `D + (IX) = 2000H + 0010H = 2010H`，再间接访存得有效地址 `EA = M[2010H] = 4000H`，最终读出操作数 `M[4000H] = 7000H`。",
+        "**② 先间址后变址（后变址）**：先按形式地址间址得 `M[2000H] = 3000H`，再加变址量得有效地址 `EA = 3000H + 0010H = 3010H`，最终读出操作数 `M[3010H] = 6000H`。",
+        "全程访存次数 $= 1\\text{ (取指令)} + 1\\text{ (间址取有效地址)} + 1\\text{ (按 EA 取操作数)} = 3$ 次（选 D 漏了取指令；选 A 把有效地址错当成了操作数；选 C 搞反了前后变址顺序）。"
+      ],
+      "textbook_ref": "co_yuan_ch04_2",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "yuan2_exp_isa_08",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_04_addressing",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·4.2–4.3 二维数组比例变址寻址反推】在 32 位按字节编址的计算机中，二维数组 `short B[16][32]` 按行优先存放，首地址为 `0x1000`（`sizeof(short) = 2`）。编译器用基址加比例变址寻址 `EA = (EBX) + (ESI) * 2 + 0x1000` 访问数组元素 `B[i][j]`，其中 `EBX` 存放第 `i` 行相对于数组首址的字节偏移量，`ESI` 存放列下标 `j`。则访问 `B[5][12]` 时，`EBX`、`ESI` 的十进制值与有效地址 `EA` 分别是（ ）。",
+      "options": [
+        "A. `160`、`12`，`0x10B8`",
+        "B. `320`、`24`，`0x1170`",
+        "C. `320`、`12`，`0x1158`",
+        "D. `640`、`12`，`0x1298`"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "数组每行有 32 个 `short` 元素（每个占 2 B），故每行占 $32 \\times 2 = 64\\text{ B}$；第 5 行的行字节偏移 `(EBX) = 5 \\times 64 = 320`（选 A 忘了乘元素宽度 2 B，选 D 错把 `short` 当 4 B）。",
+        "`ESI` 直接存放列下标 `j = 12`（因为寻址公式已乘比例因子 2；选 B 把 `ESI` 重复乘了 2）。",
+        "总偏移 $= 320 + 12 \\times 2 = 344 = \\text{0x158}$，故有效地址 `EA = 0x1000 + 0x158 = 0x1158`，选 C。"
+      ],
+      "textbook_ref": "co_yuan_ch04_3",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "yuan2_exp_isa_09",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_04_addressing",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·4.2 寄存器间接自增寻址与按字编址辨析】某 16 位计算机主存**按字编址**，指令 `add (R4), (R5)+` 将源操作数（寄存器间接寻址）与目的操作数（寄存器间接自增寻址：先用原地址访存相加写回，再将目的寄存器内容按编址单位加 1）相加并写回目的单元。已知执行前 `(R4) = 1000H`、`(R5) = 2000H`，主存 `M[1000H] = 2000H`、`M[2000H] = 3456H`。执行完该指令后（不计 `PC` 与标志位），通用寄存器和主存中发生变化的项及其新值为（ ）。",
+      "options": [
+        "A. `R5 = 2001H`，`M[2000H] = 5456H`",
+        "B. `R5 = 2002H`，`M[2000H] = 5456H`",
+        "C. `R5 = 2001H`，`M[2001H] = 5456H`",
+        "D. `R5 = 5456H`，`M[2000H] = 3456H`"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "源操作数为 `M[(R4)] = M[1000H] = 2000H`；目的操作数原地址为 `(R5) = 2000H`，原内容 `M[2000H] = 3456H`；两者相加得 `2000H + 3456H = 5456H` 写回**原目的单元 `M[2000H]`**（排除 C、D）。",
+        "关键陷阱：审题锁定主存**按字编址**（每个地址对应 1 个 16 位字），因此自增步长为 1 而非 2，`R5` 由 `2000H` 变为 **`2001H`**（选 B 是按字节编址惯性错加了 2），故选 A。"
+      ],
+      "textbook_ref": "co_yuan_ch04_2",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "yuan2_exp_isa_10",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_04_c_asm_stack",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·例 4.13 无进位标志架构的 64 位加法合成】32 位 RISC-V（RV32I）不设进位标志 `CF`。计算 64 位整数 `long long z = x + y` 时，`x` 高/低 32 位存 `x13`/`x12`，`y` 高/低 32 位存 `x15`/`x14`，结果 `z` 高/低 32 位存 `x11`/`x10`。先执行 `add x10, x12, x14` 算得低 32 位和之后，为了准确算出低 32 位向高 32 位的进位（0 或 1）并暂存到 `x11` 中，下一条指令应是（ ）。",
+      "options": [
+        "A. `slt x11, x10, x12`",
+        "B. `sltu x11, x10, x12`",
+        "C. `sltu x11, x12, x10`",
+        "D. `xor x11, x10, x12`"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "多字精度加法中，低 32 位相加本质是模 $2^{32}$ 的**无符号加法**：设无符号和 $S = (A + B) \\bmod 2^{32}$，由于 $0 \\le A, B < 2^{32}$，产生进位（$A + B \\ge 2^{32}$）的充要条件是**无符号和 $S$ 严格小于任一加数**（即 $S < A$ 或 $S < B$）！",
+        "因此执行无符号小于置位指令 `sltu x11, x10, x12`（若无符号 `R[x10] < R[x12]` 则 `R[x11] ← 1`，否则 `0`）即可精确捕获低位进位，再加到高 32 位和中（袁春风例 4.13），选 B。",
+        "选 A（`slt`）按带符号补码比较会因符号位翻转出错；选 C 把比较方向写反了。"
+      ],
+      "textbook_ref": "co_yuan_ch04_4",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "yuan2_exp_isa_11",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_04_c_asm_stack",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·4.3 IA-32 栈帧地址精确反推】在 32 位 IA-32 机器中，调用者按 C 约定自右向左依次将 32 位整型实参 `b`、`a` 压栈后执行 `call foo`，进入被调函数 `foo` 后执行序言：\n```text\npush ebp\nmov  ebp, esp\nsub  esp, 12\n```\n若执行完 `mov ebp, esp` 时 `ebp = 0xBFFFE010`，则栈中保存的**返回地址**所在内存地址、实参 `b` 所在内存地址以及执行完 `sub esp, 12` 后的栈顶指针 `esp` 分别是（ ）。",
+      "options": [
+        "A. `0xBFFFE00C`、`0xBFFFE018`、`0xBFFFE01C`",
+        "B. `0xBFFFE014`、`0xBFFFE018`、`0xBFFFE004`",
+        "C. `0xBFFFE014`、`0xBFFFE01C`、`0xBFFFE004`",
+        "D. `0xBFFFE014`、`0xBFFFE01C`、`0xBFFFE01C`"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "IA-32 用户栈从**高地址向低地址**生长：压栈顺序依次为 `b`（最高址）→ `a` → `call` 压入的返回地址 → `push ebp` 压入的旧帧指针（恰好位于 `ebp = 0xBFFFE010`）。",
+        "因此由低向高回溯：返回地址在 `[ebp + 4] = 0xBFFFE014`；实参 `a` 在 `[ebp + 8] = 0xBFFFE018`；实参 `b` 在 `[ebp + 12] = 0xBFFFE01C`（选 B 搞反了自右向左压栈次序）。",
+        "`sub esp, 12` 为局部变量向低地址方向开辟 12 B（`0x0C`）空间，故 `esp = 0xBFFFE010 - 0x0C = 0xBFFFE004`（选 A/D 错以为栈向高地址增长），选 C。"
+      ],
+      "textbook_ref": "co_yuan_ch04_3",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "yuan2_exp_isa_12",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_04_c_asm_stack",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·4.3 IA-32 过程返回尾声与调用约定】在 32 位 IA-32 的标准 C 过程调用（cdecl 约定）中，被调函数结束前通常依次执行 `leave` 和 `ret` 指令。下列关于返回阶段硬件行为与寄存器约定的叙述中，**错误**的是（ ）。",
+      "options": [
+        "A. `leave` 指令等价于 `mov esp, ebp; pop ebp`，用于释放当前函数的局部变量栈帧并恢复调用者的 `ebp`",
+        "B. `ret` 指令从当前 `esp` 指向的栈顶弹出返回地址送入指令指针 `eip`，并使 `esp` 自动加 4",
+        "C. 32 位整型函数返回值通常存放在累加器 `eax` 中带回给调用者",
+        "D. 执行标准 `ret` 指令时，CPU 硬件会自动将调用者压入栈中的全部实参一并弹出并清零"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "标准无操作数 `ret` 指令只做一件事：弹出 4 字节返回地址送入 `eip`（同时 `esp += 4`）。在 C 语言的 `cdecl` 调用约定下，调用者压入的实参由**调用者在 `call` 返回后执行 `add esp, k` 自行平衡**（这样才能支持 `printf` 等可变参数函数），硬件 `ret` 绝不会自动弹出并清零实参，故 D 错误。",
+        "A、B、C 均准确对应 32 位 IA-32 栈帧销毁与返回值约定。"
+      ],
+      "textbook_ref": "co_yuan_ch04_3",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "yuan2_exp_isa_13",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_04_c_asm_stack",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·表 4.1 逆向标志位同时判别有/无符号条件转移】在 IA-32 处理器中，执行比较指令 `cmp eax, ebx`（硬件执行 `(eax) - (ebx)` 并置标志位）后，测得标志位状态为 **`ZF = 0, CF = 1, SF = 1, OF = 1`**（例如 8 位情形下 `0x70 - 0xF0 = 0x80`）。若紧随其后分别判断带符号转移 `jl`（小于跳）、`jg`（大于跳）和无符号转移 `jb`（低于跳）、`ja`（高于跳），则会发生转移的两条指令是（ ）。",
+      "options": [
+        "A. `jg` 和 `jb`",
+        "B. `jl` 和 `jb`",
+        "C. `jg` 和 `ja`",
+        "D. `jl` 和 `ja`"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "直击高频误区：带符号减法溢出（`OF = 1`）时，结果的符号位 `SF` 发生了翻转！此时 `SF = OF = 1` 且 `ZF = 0`，满足带符号大于条件 **`jg`（`SF == OF && ZF == 0`）**，而 `jl`（`SF != OF`）不跳转（如 $+112 > -16$，虽差为 `0x80` 使 `SF=1`，但真值明明更大！）。",
+        "按无符号数解释：只看借位标志 `CF = 1`（发生借位，如无符号 $112 < 240$），故无符号低于条件 **`jb`（`CF == 1`）** 跳转、`ja` 不跳转，选 A。"
+      ],
+      "textbook_ref": "co_yuan_ch04_2",
+      "concept_section": "co-07-isa-c-machine"
+    },
+    {
+      "q_id": "yuan2_exp_isa_14",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_04_c_asm_stack",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·4.4 RV32I 字节访存扩展与 `jalr` 复用机制】在 32 位 RISC-V（RV32I）机器中，主存地址 `0x1000` 处存放单字节 `0x85`，寄存器 `x10` 内容为 `0x1000`。依次执行 `lb x5, 0(x10)` 与 `lbu x6, 0(x10)` 后，寄存器 `x5`、`x6` 的 32 位内容以及过程返回指令 `jalr x0, x1, 0` 将目的寄存器指定为 `x0` 的设计意图分别是（ ）。",
+      "options": [
+        "A. `0x00000085`、`0xFFFFFF85`；将返回地址保存至 `x0` 供外层调用使用",
+        "B. `0xFFFFFF85`、`0x00000085`；清除返回地址寄存器 `x1` 中的旧值",
+        "C. `0xFFFFFF85`、`0x00000085`；丢弃 `PC + 4` 使同一条 `jalr` 指令即可复用实现无需保存返回地址的跳转/返回",
+        "D. `0x85000000`、`0x00000085`；通知硬件切换至内核态并恢复栈指针"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "`lb`（Load Byte）按**符号扩展**将 8 位 `0x85`（最高位为 1）扩展为 32 位 **`0xFFFFFF85`** 写入 `x5`；`lbu`（Load Byte Unsigned）按**零扩展**得 **`0x00000085`** 写入 `x6`（排除 A、D）。",
+        "`jalr rd, rs1, imm12` 的语义为 `R[rd] ← PC + 4; PC ← R[rs1] + SEXT(imm12)`。利用恒零且不可改写的 `x0` 作为 `rd`，可自然丢弃无用的 `PC + 4`，直接跳转到 `R[x1]`（即返回地址寄存器 `ra`），无需另设独立 `ret` 操作码（袁春风 p.137），选 C。"
+      ],
+      "textbook_ref": "co_yuan_ch04_4",
+      "concept_section": "co-07-isa-c-machine"
     }
   ]
 }

@@ -648,6 +648,270 @@
       ],
       "textbook_ref": "co_yuan_ch07_5_1",
       "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "408_2012_17",
+      "source": "real_408",
+      "year": 2012,
+      "sub_point_id": "co_03_cache_replace",
+      "q_type": "single_choice",
+      "stem": "【2012·408 第17题】假设某计算机按字编址，Cache 有 4 个行，Cache 和主存之间交换的块大小为 1 个字。若 Cache 的内容初始为空，采用 **2 路组相联**映射方式和 **LRU** 替换策略，当访问的主存地址依次为 `0, 4, 8, 2, 0, 6, 8, 6, 4, 8` 时，命中 Cache 的次数是（ ）。",
+      "options": [
+        "A. 1",
+        "B. 2",
+        "C. 3",
+        "D. 4"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "Cache 共 4 行、2 路组相联，故分为 $S = 4 / 2 = 2$ 组（第 0 组和第 1 组）；按字编址且块大小为 1 个字，故主存块号即主存字地址，映射组号 $= \\text{地址} \\bmod 2$。",
+        "致命审题发现：序列 `0, 4, 8, 2, 0, 6, 8, 6, 4, 8` **全部是偶数**，模 2 均等于 0，因此所有 10 次访问**全部挤在第 0 组（仅 2 槽）**中竞争！",
+        "逐次 LRU 模拟第 0 组（右侧为最近使用）：`0`→`[0]`、`4`→`[0,4]`、`8`→`[4,8]`、`2`→`[8,2]`、`0`→`[2,0]`、`6`→`[0,6]`、`8`→`[6,8]`、**`6` 命中！**→`[8,6]`、`4`→`[6,4]`、`8`→`[4,8]`。全程仅第 8 次访问 `6` 命中 **1 次**！"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_4",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan1_exp_06_01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_locality",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.5.6 二级 Cache AMAT 逆向约束】某处理器配备两级片上 Cache（L1 和 L2）：L1 命中时间为 $1\\text{ ns}$、缺失率为 $5\\%$；L2 命中时间为 $10\\text{ ns}$；L2 缺失时访问主存的额外开销为 $100\\text{ ns}$。若要求整个存储系统的平均访存时间 $\\text{AMAT} \\le 2.0\\text{ ns}$，则 L2 Cache 的**局部缺失率**最高不能超过（ ）。",
+      "options": [
+        "A. $10\\%$",
+        "B. $5\\%$",
+        "C. $20\\%$",
+        "D. $15\\%$"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "二级存储层次 AMAT 嵌套公式：$\\text{AMAT} = T_{\\text{L1}} + m_1 \\times (T_{\\text{L2}} + m_2 \\times T_{\\text{Mem}})$，其中 $m_2$ 是进入 L2 的访存请求中的**局部缺失率**。",
+        "代入数值逆向求解：$1 + 0.05 \\times (10 + 100 m_2) \\le 2.0 \\Rightarrow 0.05 \\times (10 + 100 m_2) \\le 1.0 \\Rightarrow 10 + 100 m_2 \\le 20 \\Rightarrow m_2 \\le 10\\%$。",
+        "注意区隔 L2 局部缺失率（$10\\%$）与全局缺失率（$m_1 \\times m_2 = 0.5\\%$）：选 B 误把 L1 缺失率套给了 L2，选 C 漏算了 L2 自身的 $10\\text{ ns}$ 命中延迟！"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_6",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan1_exp_06_02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_locality",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·例 7.3 拓展：同时访问 vs 顺序访问命中率临界值】设 Cache 存取时间为 $10\\text{ ns}$，主存存取时间为 $100\\text{ ns}$。分别在架构①“CPU **同时**访问 Cache 和主存，Cache 命中则立刻中止主存访问”与架构②“先查 Cache，确认**缺失后再**启动主存访问”下，欲使平均访存时间不超过 $15\\text{ ns}$，各自所需的最低 Cache 命中率分别是（ ）。",
+      "options": [
+        "A. 架构① $95.0\\%$；架构② $94.4\\%$",
+        "B. 架构① $85.0\\%$；架构② $95.0\\%$",
+        "C. 架构① $95.0\\%$；架构② $95.0\\%$",
+        "D. 架构① $94.4\\%$（$17/18$）；架构② $95.0\\%$"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "架构①（同时访问）：$T_{\\text{avg}} = 10H + 100(1 - H) \\le 15 \\Rightarrow 90(1 - H) \\le 5 \\Rightarrow 1 - H \\le 1/18 \\Rightarrow H \\ge 17/18 \\approx 94.4\\%$。",
+        "架构②（先查 Cache 再访主存）：缺失时耗时为 $10 + 100 = 110\\text{ ns}$，故 $T_{\\text{avg}} = 10 + 100(1 - H) \\le 15 \\Rightarrow 100(1 - H) \\le 5 \\Rightarrow H \\ge 95.0\\%$。",
+        "由于架构①将 Cache 检查与主存读取重叠，缺失时省下了 $10\\text{ ns}$，因此在同等平均访存时间目标下对命中率的要求略低于架构②（A 恰好颠倒了两者）。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_2",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan1_exp_06_03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_map",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.5.3 逆向核心三角：由地址切分反推相联度与容量】某按字节编址计算机的主存物理地址为 32 位，其数据 Cache 共有 **512 行**且采用组相联映射。若硬件将 32 位物理地址从高到低依次划分为 `Tag（19 位）| 组号 Index（7 位）| 块内偏移 Offset（6 位）`，请逆向推导该 Cache 的**主存块大小、组相联路数及数据区总容量**分别是（ ）。",
+      "options": [
+        "A. $64\\text{ B}$、4 路组相联、$32\\text{ KB}$",
+        "B. $64\\text{ B}$、8 路组相联、$32\\text{ KB}$",
+        "C. $32\\text{ B}$、4 路组相联、$16\\text{ KB}$",
+        "D. $64\\text{ B}$、4 路组相联、$8\\text{ KB}$"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "块内偏移 `Offset = 6` 位（按字节编址）$\\Rightarrow$ 主存块大小 $B = 2^6 = 64\\text{ B}$。",
+        "组号 `Index = 7` 位 $\\Rightarrow$ 组数 $S = 2^7 = 128$ 组；已知 Cache 总行数 $N = 512$ 行 $\\Rightarrow$ 组相联路数 $E = N / S = 512 / 128 = 4$ 路组相联。",
+        "数据区总容量 $= N \\times B = 512 \\times 64\\text{ B} = 32\\text{ KB}$（验证 $19 + 7 + 6 = 32$ 位严丝合缝；选 D 是误拿组数 $128 \\times 64\\text{ B} = 8\\text{ KB}$ 当成了总容量！）。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_3",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan1_exp_06_04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_size",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.5.3 逆向总位数推演：由 SRAM 总位数反推物理地址宽】某按字节编址计算机配有 **4 路组相联**数据 Cache，数据区容量为 $16\\text{ KB}$，主存块大小为 $32\\text{ B}$，采用**回写（Write Back）**策略与 **LRU** 替换算法（每行 2 位 LRU 计数位，外加 1 位有效位与 1 位脏位）。若测得该 Cache 的硬件 SRAM **总容量恰为 `141,312 bit`**，则该计算机的**物理地址位数**是（ ）。",
+      "options": [
+        "A. 26 位",
+        "B. 32 位",
+        "C. 28 位",
+        "D. 30 位"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "先求总行数与每行总位数：总行数 $= 16\\text{ KB} / 32\\text{ B} = 512$ 行；每行总位数 $= 141,312 / 512 = 276\\text{ bit}$。",
+        "剥离数据区与固定控制位反求 `Tag`：每行数据区 $= 32 \\times 8 = 256\\text{ bit}$；每行控制位总计 $276 - 256 = 20\\text{ bit} = \\text{Tag} + 1(\\text{V}) + 1(\\text{D}) + 2(\\text{LRU}) \\Rightarrow \\text{Tag} = 16$ 位！",
+        "求另外两段位宽：组数 $S = 512 / 4 = 128 = 2^7 \\Rightarrow \\text{Index} = 7$ 位；块大小 $32\\text{ B} = 2^5 \\Rightarrow \\text{Offset} = 5$ 位。相加得物理地址总位数 $= 16 + 7 + 5 = 28$ 位（对应 $256\\text{ MB}$ 主存空间）！"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_3",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan1_exp_06_05",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_size",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.5.3 What-if 推演：块大小翻倍对 Tag 与控制位总开销的影响】某 32 位按字节编址系统，保持 Cache 数据区容量 $32\\text{ KB}$、4 路组相联、回写策略和 LRU（2 bit/行）全部不变，仅将**主存块大小从 $64\\text{ B}$ 翻倍至 $128\\text{ B}$**。则改造后 `Tag` 字段位数、`Index` 组号位数，以及整个 Cache 所有**控制位（Tag + Valid + Dirty + LRU）的总比特数**分别如何变化？（ ）",
+      "options": [
+        "A. `Tag` 减 1 位、`Index` 不变、控制位总比特数减半",
+        "B. `Tag` 增 1 位、`Index` 减 2 位、控制位总比特数不变",
+        "C. `Tag` 不变、`Index` 减 1 位、控制位总比特数不变",
+        "D. `Tag` **不变**（仍 19 位）、`Index` 减 1 位（7→6 位）、控制位总比特数**减半**（11,776→5,888 bit）"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "反直觉硬件不变量：`Index + Offset` $= \\log_2(S \\times B) = \\log_2(\\text{Cache 数据区容量} / E)$！只要数据区容量 $32\\text{ KB}$ 与路数 $E = 4$ 不变，`Index + Offset` 恒为 $\\log_2(8\\text{ KB}) = 13$ 位，因此 **`Tag = 32 - 13 = 19` 位保持完全不变**！",
+        "块大小翻倍使 `Offset` 由 6 位增至 7 位，`Index` 由 7 位减至 6 位；每行控制位仍为 $19 + 1 + 1 + 2 = 23\\text{ bit}$。",
+        "但由于 Cache 总行数从 $32\\text{KB}/64\\text{B} = 512$ 行减半为 $256$ 行，因此整个 Cache 的控制位总硬件开销**直接减半**（从 $512\\times 23 = 11,776\\text{ bit}$ 降至 $256\\times 23 = 5,888\\text{ bit}$）！"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_3",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan1_exp_06_06",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_replace",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.5.4 LRU 计数器硬件更新规则走查】某 4 路组相联 Cache 为每行配置 2 位硬件 LRU 计数器（`0` 表示最近刚访问，`3` 表示最久未访问）。当前某组 4 行的标记与计数器如下表所示：\n\n| 路号 | 行 0 | 行 1 | 行 2 | 行 3 |\n| :--- | :---: | :---: | :---: | :---: |\n| **Tag** | `A` | `B` | `C` | `D` |\n| **LRU 计数** | `2` | `0` | `3` | `1` |\n\n若该组连续经历两次访问：① 命中 `Tag = A`；② 缺失调入新块 `Tag = E`。则第 ② 步淘汰的旧块以及完成两步后 `(行 0, 行 1, 行 2, 行 3)` 的 LRU 计数器值依次是（ ）。",
+      "options": [
+        "A. 淘汰 `C`；计数器变为 `(1, 2, 0, 3)`",
+        "B. 淘汰 `C`；计数器变为 `(0, 1, 2, 3)`",
+        "C. 淘汰 `D`；计数器变为 `(1, 2, 3, 0)`",
+        "D. 淘汰 `B`；计数器变为 `(2, 0, 3, 1)`"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "硬件 LRU 计数器命中更新铁律（袁书 7.5.4）：命中行原计数设为 $k$，则命中行清 `0`，**严格小于 $k$ 的同行计数器均加 1**，大于 $k$ 的计数器保持不变！",
+        "第 ① 步命中行 0（$k = 2$）：行 0 清 `0`，行 1（$0 < 2 \\to 1$）、行 3（$1 < 2 \\to 2$），行 2（$3 > 2$ 不变仍为 `3`）→ 状态更新为 `(0, 1, 3, 2)`。",
+        "第 ② 步缺失换入 `E`：淘汰计数器最大（`3`）的**行 2（`Tag = C`）**，将其置 `0`，同组其余三行计数器全部加 1 → 最终状态为 **`(1, 2, 0, 3)`**！"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_4",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan1_exp_06_07",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_write",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.5.5–7.5.6 回写脏块率耦合实际 CPI 精算】某处理器理想无缺失 $\\text{CPI}_0 = 1.0$，平均每条指令访问 Cache $1.5$ 次，采用回写 + 写分配策略。测得 Cache 缺失率为 $4\\%$，且每次缺失替换出的牺牲行中有 $50\\%$ 已被修改（`Dirty = 1`）。已知从主存读入一个块或将一个脏块写回主存各需 $40$ 个时钟周期，则该处理器运行时的实际综合 CPI 是（ ）。",
+      "options": [
+        "A. $3.4$",
+        "B. $2.8$",
+        "C. $4.6$",
+        "D. $5.8$"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "回写策略下的单次平均缺失损失 $= \\text{读新块周期} + \\text{脏块率} \\times \\text{写回周期} = 40 + 0.50 \\times 40 = 60$ 个时钟周期！",
+        "平均每条指令因 Cache 缺失导致的停顿周期 $= 1.5 \\times 4\\% \\times 60 = 0.06 \\times 60 = 3.6$ 拍。",
+        "实际综合 $\\text{CPI} = 1.0 + 3.6 = 4.6$。选 A（$3.4$）是彻底漏算了 $50\\%$ 脏块写回的额外 20 拍开销（仅算了 $1.0 + 1.5 \\times 0.04 \\times 40 = 3.4$）！"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_5",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan1_exp_06_08",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_write",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.5.5 写策略四象限主存事务精算】某初始为空的数据 Cache（块大小 $16\\text{ B}$，可容纳 4 个 `int`），CPU 连续执行 4 条写指令，依次修改位于同一主存块内的 `a[0]`、`a[1]`、`a[2]`、`a[3]`，期间未发生任何替换。分别采用策略① **直写 + 非写分配** 与策略② **回写 + 写分配** 时，完成这 4 条写指令共触发的**主存读块次数与主存写次数**分别是（ ）。",
+      "options": [
+        "A. 策略①：读主存 1 次、写主存 4 次；策略②：读主存 1 次、写主存 1 次",
+        "B. 策略①：读主存 0 次、写主存 1 次；策略②：读主存 0 次、写主存 0 次",
+        "C. 策略①：读主存 0 次、写主存 4 次；策略②：读主存 0 次、写主存 0 次",
+        "D. 策略①：读主存 0 次、写主存 4 次；策略②：读主存 1 次、写主存 0 次"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "策略①（直写 + 非写分配）：初始为空，第 1 次写 `a[0]` 写缺失，按非写分配**直接写主存而不调块入 Cache**；同理后 3 次写均写缺失直接写主存，总计**读主存 0 次、写主存 4 次**。",
+        "策略②（回写 + 写分配）：第 1 次写 `a[0]` 写缺失，按写分配**先从主存读入整块（读 1 次）**再修改 Cache 并置 `Dirty = 1`；后 3 次写 `a[1]..a[3]` 全部写命中，仅修改 Cache 而不访主存，且因未发生替换故**写主存 0 次**！",
+        "选 C 漏掉了策略②“写分配”首次写缺失必须先从主存把整块调入 Cache（防止仅改 4B 而其余 12B 成垃圾）的关键动作！"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_5",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan1_exp_06_09",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_array_hit",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.5.1 & 2010 第44题变形：非块对齐首址跨块缺失】某初始为空的数据 Cache 块大小为 $32\\text{ B}$，总容量远大于数组长度（无容量/冲突替换）。现顺序读取 `int a[16]`（每个 `int` 占 $4\\text{ B}$，总长 $64\\text{ B}$）全部 16 个元素各一次。若数组 `a` 的起始字节地址分别为① `0x1000`（按块对齐）和② `0x1004`（未按块对齐），则两种情况下发生的 Cache 缺失次数分别是（ ）。",
+      "options": [
+        "A. 2 次、3 次",
+        "B. 2 次、2 次",
+        "C. 4 次、5 次",
+        "D. 1 次、2 次"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "块大小 $32\\text{ B} = \\text{20H}$ 字节，主存块边界依次为 `0x1000..101F`、`0x1020..103F`、`0x1040..105F`。",
+        "情况①（首址 `0x1000`）：数组占据 `0x1000 ~ 0x103F`，严丝合缝落在前 **2 个**主存块内，仅访问 `a[0]` 与 `a[8]` 时缺失，共缺失 **2 次**（命中率 $14/16 = 87.5\\%$）。",
+        "情况②（首址 `0x1004`）：数组占据 `0x1004 ~ 0x1043`，`a[0..6]` 占块 1、`a[7..14]` 占块 2、最后一个元素 `a[15]`（`0x1040..1043`）溢出落入**第 3 块**，导致缺失增至 **3 次**（命中率降至 $13/16 = 81.25\\%$）！这解释了为何 408 真题常强调“数组按块边界对齐存放”。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_1",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan1_exp_06_10",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_array_hit",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.5.1 & 2010 第44题深度优化：数组填充消除冲突颠簸】在 2010 年经典模型中，数据 Cache 为 $512\\text{ B}$ 直接映射（8 行 × $64\\text{ B}$），按列访问 `int a[256][256]`（每行 $1024\\text{ B} = 16$ 块）时因相邻行同列元素全映射到同一 Cache 行而产生 $0\\%$ 命中率。若将数组微调声明为 `int a[256][272]`（每行末尾填充 16 个 `int` 使行宽增至 $1088\\text{ B} = 17$ 块），然后反复循环按列读取前 8 行第 0 列元素 `a[0][0], a[1][0], ..., a[7][0]`，则稳态命中率从 $0\\%$ 跃升至接近 $100\\%$ 的根本硬件原因是（ ）。",
+      "options": [
+        "A. 填充后主存块大小自动增大为 $128\\text{ B}$，使 Cache 容量翻倍",
+        "B. 填充后编译器自动将直接映射硬件改造为 8 路组相联映射",
+        "C. 填充使数组的每一行长度恰好缩短到 1 个 Cache 行以内",
+        "D. 行跨度由 16 块变为 17 块后与 Cache 行数 8 互素，$0, 17, 34, \\dots \\pmod 8$ 均匀散列到全部 8 个 Cache 行中，彻底消除了 8 行同列元素的冲突互踢"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "原数组每行 16 块恰为 Cache 行数 8 的整数倍，故 `a[i][0]` 所在主存块号 $16i \\equiv 0 \\pmod 8$，全部 8 行死磕第 0 个 Cache 行引发 100% 冲突缺失（颠簸）。",
+        "每行增加 1 个主存块（$64\\text{ B} = 16$ 个 `int`）的填充后，行步长变为 17 块，因 $\\gcd(17, 8) = 1$，前 8 行首元素的映射行号依次为 $17i \\bmod 8 = 0, 1, 2, 3, 4, 5, 6, 7$，完美占满 8 个独立 Cache 行互不覆盖！",
+        "这是高性能计算中极经典的“阵列填充（Array Padding）破除 2 的幂次步长冲突缺失”技术，直接打通了软件数据结构与底层 Cache 模映射的因果链。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_1",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan1_exp_06_11",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_map",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.5.3 十六进制物理地址位切分与同组竞争判定】某 32 位计算机按字节编址，数据 Cache 容量为 $16\\text{ KB}$，块大小为 $64\\text{ B}$，采用 **4 路组相联**映射方式。下列四对主存物理地址中，属于**不同主存块但映射到同一个 Cache 组**（因此会在该组内竞争槽位）的是（ ）。",
+      "options": [
+        "A. `0001 2340H` 与 `0001 2368H`",
+        "B. `0001 2340H` 与 `0001 2380H`",
+        "C. `0001 2340H` 与 `0001 5350H`",
+        "D. `0001 2340H` 与 `0001 3440H`"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "切分 32 位物理地址：块大小 $64\\text{ B} = 2^6 \\Rightarrow \\text{Offset}$ 占低 6 位（bit 5..0）；总行数 $= 16\\text{KB}/64\\text{B} = 256$；4 路组相联组数 $S = 256/4 = 64 = 2^6 \\Rightarrow \\text{Index}$ 占中间 6 位（bit 11..6）；$\\text{Tag}$ 占高 20 位（bit 31..12，恰好为十六进制高 5 位！）。",
+        "提取各地址的 `(Tag, Index)`（低 3 位十六进制共 12 位拆成高 6 位 Index + 低 6 位 Offset）：`0001 2340H` 的 `340H = 0011 0100 0000B` $\\Rightarrow$ `Tag = 00012H, Index = 001101B (13)`。",
+        "逐项比对：A 的 `0001 2368H`（`Tag = 00012H, Index = 13`）与前者**同属一个主存块**（并非不同块）；B 的 `380H` 对应 `Index = 14`（不同组）；**C 的 `0001 5350H`（`Tag = 00015H, Index = 13`）组号同为 13 而 Tag 不同，属不同主存块落入同一组！** D 的 `440H` 对应 `Index = 17`。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_3",
+      "concept_section": "co-06-cache-mapping"
     }
   ]
 }

@@ -2,6 +2,7 @@ import { localEngine } from './localEngine';
 import type {
   BackupPackage,
   ChapterQuizPayload,
+  ChatImageAttachment,
   DashboardPayload,
   LegacyChatMode,
   LLMConfigPublic,
@@ -106,7 +107,7 @@ export const api = {
     target_sub_points?: string[];
     pinned_questions?: PinnedQuestion[];
     feynman_draft?: string;
-  }): Promise<{ pending_session: PendingSession; wake_prompt: string }> {
+  }): Promise<{ pending_session: PendingSession; wake_prompt: string; full_prompt?: string }> {
     if ((await detectRuntimeMode()) === 'standalone_pwa') {
       return localEngine.postFeynmanIntent(payload);
     }
@@ -177,7 +178,7 @@ export const api = {
     trigger_mode: LegacyChatMode;
     target_sub_points: string[];
     pinned_questions: PinnedQuestion[];
-    messages: Array<{ role: 'user' | 'assistant'; content: string }>;
+    messages: Array<{ role: 'user' | 'assistant'; content: string; images?: ChatImageAttachment[] }>;
   }): Promise<{
     needs_config: boolean;
     reply: string;

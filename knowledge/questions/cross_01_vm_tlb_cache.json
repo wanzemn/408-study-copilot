@@ -266,6 +266,314 @@
       ],
       "textbook_ref": "袁春风第3版 7.6.3（图7.40 三类虚页与页表项6字段）",
       "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "cross_01_exp_01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cross_01_dual_ruler",
+      "q_type": "single_choice",
+      "stem": "【逆向设问·VIPT 别名边界翻转】某 32 位按字节编址系统采用请求分页管理，页面大小 $4\\text{ KB}$；其 L1 数据 Cache 数据区容量为 $32\\text{ KB}$，采用 **4 路组相联**、块大小为 $64\\text{ B}$。架构师发现该 Cache 索引所需低位地址超出页内偏移 1 位，导致采用 VIPT 并行索引时存在同义别名隐患。若仅单独修改以下某一项硬件/OS 参数（其余参数保持不变），下列改造方案中**无法消除**该 VIPT 别名隐患的是（ ）。",
+      "options": [
+        "A. 将操作系统页面大小由 $4\\text{ KB}$ 扩大至 $8\\text{ KB}$",
+        "B. 将 L1 Cache 相联度由 4 路提高至 8 路",
+        "C. 将 L1 Cache 数据区容量由 $32\\text{ KB}$ 缩减至 $16\\text{ KB}$",
+        "D. 将 L1 Cache 主存块大小由 $64\\text{ B}$ 扩大至 $128\\text{ B}$"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "无别名 VIPT 并行索引的充要条件为 $\\text{Index 位数} + \\text{Offset 位数} \\le \\text{VPO 位数}$，等价于**单路容量不超页面大小**：$C / E \\le P$。原配置单路容量 $32\\text{ KB} / 4 = 8\\text{ KB} > 4\\text{ KB}$（$\\text{Index}=7$ 位、$\\text{Offset}=6$ 位，共 13 位 $> 12$ 位 VPO）。",
+        "D 无法消除（经典反直觉陷阱）：仅把块大小 $B$ 从 $64\\text{ B}$ 翻倍至 $128\\text{ B}$ 时，组数减半使 Index 由 7 位降为 6 位，但 Offset 同时由 6 位升为 7 位，两者之和仍是 $6 + 7 = 13$ 位 $> 12$ 位（$C / E = 8\\text{ KB}$ 根本未变！）。",
+        "A、B、C 均可满足 $C/E \\le P$：A 使 VPO 升至 13 位；B 与 C 均使单路容量 $C/E$ 降至 $4\\text{ KB}$（$\\text{Index}+\\text{Offset}=12$ 位），完全落入虚实不变的页内偏移区间。"
+      ],
+      "textbook_ref": "袁春风第3版 7.6.3 TLB 与 Cache 并行访问 / 汤小丹第4版 4.5",
+      "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "cross_01_exp_02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cross_01_dual_ruler",
+      "q_type": "single_choice",
+      "stem": "【全链路三级译码·两级页表 × 组相联 TLB × 物理组相联 Cache】某 32 位按字节编址计算机，虚拟地址与物理地址均为 32 位，页面大小 $4\\text{ KB}$，采用两级页表（高 10 位页目录号、中 10 位二级页表号、低 12 位页内偏移），每项占 $4\\text{ B}$；页目录基址寄存器 `PDBR = 0010 0000H`。硬件配备 64 项 **4 路组相联 TLB**，以及数据区 $32\\text{ KB}$、**8 路组相联**、块大小 $64\\text{ B}$ 的 PIPT 数据 Cache。CPU 访问虚拟地址 `0080 54B8H` 且发生 TLB 缺失，查页目录得二级页表所在物理页框号为 `00234H`，查二级页表得目标数据页框号为 `005A1H`。则本次查表访问的页目录项物理地址、二级页表项物理地址，以及最终数据映射到的 TLB 组号和 Cache 组号（十进制）依次为（ ）。",
+      "options": [
+        "A. `0010 0002H`、`0023 4005H`、TLB 组 5、Cache 组 18",
+        "B. `0010 0008H`、`0023 4014H`、TLB 组 5、Cache 组 18",
+        "C. `0010 0008H`、`0023 4014H`、TLB 组 5、Cache 组 56",
+        "D. `0010 0008H`、`0023 4014H`、TLB 组 2、Cache 组 18"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "拆解虚拟地址 `0080 54B8H`：二进制高 20 位虚页号 `VPN = 00805H`（其中高 10 位页目录索引 `PDI = 2`，中 10 位页表索引 `PTI = 5`），低 12 位页内偏移 `VPO = 4B8H`。",
+        "两级页表物理地址（每项占 $4\\text{ B}$，切勿漏乘 4！）：页目录项地址 $= \\text{0010 0000H} + 2 \\times 4 = \\text{0010 0008H}$；二级页表首址为页框 `00234H` 拼 12 个 0 即 `0023 4000H`，故二级页表项地址 $= \\text{0023 4000H} + 5 \\times 4 = \\text{0023 4014H}$（A 漏乘 4）。",
+        "双尺定位：TLB 共 $64/4 = 16 = 2^4$ 组，取 `VPN = 00805H` 低 4 位得 **TLB 组号 = 5**（D 错用 PDI）；最终物理地址 `PA = 005A 14B8H`，Cache 块内偏移占低 6 位（`38H = 56`，C 误把偏移当组号），Cache 共 $32\\text{ KB}/(64\\text{ B}\\times 8)=64=2^6$ 组，取 bit 11..6（`4B8H = 0100 1011 1000B` 高 6 位 `010010B`）得 **Cache 组号 = 18**。"
+      ],
+      "textbook_ref": "袁春风第3版 7.6.3 图7.43 / 汤小丹第4版 4.5.4 两级页表",
+      "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "cross_01_exp_03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cross_01_dual_ruler",
+      "q_type": "single_choice",
+      "stem": "【逆向设问·由 TLB 与 Cache 标记阵列容量反推虚实地址宽度】某按字节编址请求分页计算机，页面大小为 $4\\text{ KB}$。其直接映射回写（PIPT）数据 Cache 的数据区容量为 $16\\text{ KB}$、块大小为 $64\\text{ B}$，每行标记阵列仅含 1 位有效位、1 位修改位及 Cache 标记，整个标记阵列总容量为 `3584 bit`。另知该机全相联 TLB 的每个表项仅存放 1 位有效位、1 位修改位、TLB 标记和物理页框号（PPN），每项恰好占 `38 bit`。据此反推，该计算机的**物理地址位数**和**虚拟地址位数**分别是（ ）。",
+      "options": [
+        "A. 24 位，32 位",
+        "B. 26 位，32 位",
+        "C. 28 位，34 位",
+        "D. 26 位，34 位"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "由 Cache 标记阵列反推物理地址（尺子②）：Cache 行数 $= 16\\text{ KB} / 64\\text{ B} = 256 = 2^8$ 行（Index = 8 位，Offset = 6 位）。每行标记阵列位宽 $= 3584 / 256 = 14$ 位；扣除 1 位有效位与 1 位修改位，得 $\\text{Cache Tag} = 14 - 2 = 12$ 位。因此物理地址总位数 $= 12 + 8 + 6 = \\mathbf{26}$ 位！",
+        "由物理地址得物理页框号位宽：页面大小 $4\\text{ KB} = 2^{12}\\text{ B} \\Rightarrow \\text{PPO} = 12$ 位，故 $\\text{PPN} = 26 - 12 = 14$ 位。",
+        "代入全相联 TLB 表项反推虚拟地址（尺子①）：全相联 TLB 组号为 0 位，其标记即为完整虚页号 VPN，故 $1 + 1 + \\text{VPN} + 14 = 38 \\Rightarrow \\text{VPN} = 22$ 位。拼接 12 位页内偏移得虚拟地址总位数 $= 22 + 12 = \\mathbf{34}$ 位！"
+      ],
+      "textbook_ref": "袁春风第3版 7.5.3 Cache 容量与 7.6.3 TLB 表项结构",
+      "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "cross_01_exp_04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cross_01_dual_ruler",
+      "q_type": "single_choice",
+      "stem": "【参数翻转·大页（Superpage）引发的 TLB/页表/VIPT/碎片跨层连锁反应】某 32 位请求分页服务器配备 64 项全相联 TLB，运行内存占用 $200\\text{ MB}$ 的大型矩阵随机访问程序。若操作系统将该数据区的页面大小由标准 **$4\\text{ KB}$** 切换为 **$4\\text{ MB}$ 大页**（其余硬件规格不变），下列关于跨层连锁后果的分析中，**错误**的是（ ）。",
+      "options": [
+        "A. TLB 覆盖范围（TLB Reach）由 $256\\text{ KB}$ 骤增至 $256\\text{ MB}$，可一次性覆盖全部 $200\\text{ MB}$ 矩阵，几乎消除 TLB 缺失",
+        "B. 虚实地址页内偏移由 12 位增至 22 位，使数据 Cache 命中率必然同步提升至接近 $100\\%$",
+        "C. 32 位地址下页表项总数缩减为原来的 $1/1024$，原需两级页表映射的区间可直接退化为单级页目录映射",
+        "D. 代价是小数据区或零散文件的页内碎片（内部碎片）显著增大，且单次缺页的磁盘交换数据量暴涨"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "B 错（经典概念嫁接陷阱！）：扩大页面大小能放大 **TLB 覆盖范围**并让更多地址位落入 VPO（从而更易满足 VIPT 并行索引条件），但 **L1/L2 数据 Cache 的总容量、块大小与映射规则并未改变**！对 $200\\text{ MB}$ 矩阵随机访问仍远超 KB/MB 级 Cache 容量，Cache 命中率绝不会因此升至近 $100\\%$。",
+        "A 正确：TLB 覆盖范围 $= \\text{TLB 表项数} \\times \\text{页面大小}$。$4\\text{ KB}$ 时仅 $64 \\times 4\\text{ KB} = 256\\text{ KB}$；切换 $4\\text{ MB}$ 后达 $64 \\times 4\\text{ MB} = 256\\text{ MB} > 200\\text{ MB}$，可大幅消除 TLB 抖动。",
+        "C、D 正确：大页减少页表级数和内存占用，但以更高的内部碎片和更大的单次缺页调入代价为权衡（袁春风 7.6.3 / 汤小丹 4.5）。"
+      ],
+      "textbook_ref": "袁春风第3版 7.6.3 页面大小权衡 / 汤小丹第4版 4.5.4",
+      "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "cross_01_exp_05",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cross_01_dual_ruler",
+      "q_type": "single_choice",
+      "stem": "【两级页表 × PIPT Cache 缓存页表项的有效访存时间精算】某采用两级页表的请求分页系统中，TLB 访问时间为 $1\\text{ ns}$、命中率为 $90\\%$（未命中时才进行硬件页表遍历，不计缺页）。主存单次访问时间为 $40\\text{ ns}$，PIPT 数据 Cache 命中访问时间为 $2\\text{ ns}$、命中率为 $95\\%$（Cache 缺失时先查 Cache 再访主存，总耗时 $42\\text{ ns}$）。若比较**方案甲（页表项也经由 PIPT Cache 缓存，命中率同样为 $95\\%$）**与**方案乙（硬件页表遍历绕过 Cache 直接访主存，仅最终数据访问经 Cache）**，则方案甲与方案乙的平均有效访存时间（EAT）分别是（ ）。",
+      "options": [
+        "A. $5.8\\text{ ns}$，$13.0\\text{ ns}$",
+        "B. $5.0\\text{ ns}$，$13.0\\text{ ns}$",
+        "C. $5.8\\text{ ns}$，$9.0\\text{ ns}$",
+        "D. $4.8\\text{ ns}$，$12.0\\text{ ns}$"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "先求单次经由 Cache 的平均物理访存时间：$t_C = 0.95 \\times 2 + 0.05 \\times 42 = 1.9 + 2.1 = \\mathbf{4.0\\text{ ns}}$。",
+        "方案甲（页表项与数据均经 Cache）：无论 TLB 是否命中，都先耗时 $1\\text{ ns}$ 查 TLB；TLB 命中（90%）只需 1 次数据访问（$t_C = 4\\text{ ns}$）；TLB 缺失（10%）需查 2 级页表 + 1 次数据访问共 3 次经 Cache 访存（$3 t_C = 12\\text{ ns}$）。故 $\\text{EAT}_{\\text{甲}} = 1 + 0.9 \\times 4 + 0.1 \\times 12 = 1 + 3.6 + 1.2 = \\mathbf{5.8\\text{ ns}}$。",
+        "方案乙（两级页表绕过 Cache 直访主存 $2 \\times 40 = 80\\text{ ns}$）：$\\text{EAT}_{\\text{乙}} = 1 + 0.9 \\times 4 + 0.1 \\times (80 + 4) = 1 + 3.6 + 8.4 = \\mathbf{13.0\\text{ ns}}$。可见将页表项本身纳入 PIPT Cache 缓存，可令两级页表 TLB 缺失惩罚骤降逾半（B 漏算 TLB 缺失时的页表查表开销，C 错按单级页表计算）。"
+      ],
+      "textbook_ref": "袁春风第3版 7.6.3 硬件页表遍历与 Cache 层次 / 汤小丹第4版 5.2",
+      "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "cross_01_exp_06",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cross_01_dual_ruler",
+      "q_type": "single_choice",
+      "stem": "【64 位虚存痛点·反相页表（倒置页表）的硬件结构与共享内存局限】某 64 位虚拟地址服务器配置 $16\\text{ GB}$ 物理主存、页面大小 $4\\text{ KB}$。为克服多进程下传统多级页表随虚拟地址空间及进程数膨胀的问题，系统改用**反相页表（倒置页表，Inverted Page Table）**配哈希锚表与 TLB。下列关于该反相页表机制的叙述中，**错误**的是（ ）。",
+      "options": [
+        "A. 整个操作系统全局仅维护一张反相页表，其表项总数为 $2^{22}$ 项，仅取决于物理页框数而与并发进程数无关",
+        "B. 因为不同进程可使用相同的虚拟页号，反相页表表项中除虚页号外还必须记录进程标识符（PID/ASID）",
+        "C. 反相页表按物理页框号直接顺序索引，因此不同进程将各自虚拟页映射到同一物理页框实现共享内存比多级页表更简单直接",
+        "D. 若不配置散列表与 TLB，硬件将虚拟地址翻译为物理地址时在最坏情况下不得不顺序检索整张反相页表"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "C 错（反相页表核心短板！）：反相页表中**每个物理页框仅对应唯一的 1 个表项**，只能直接登记 1 个 `(PID, VPN)` 映射；当多个进程需要将不同虚拟地址映射到同一物理页框以共享内存时，单个表项无法同时存多组 `(PID, VPN)`，反而必须借助额外的外部链接结构或允许同一时刻仅 1 个进程映射生效，**远比多级页表复杂**（多级页表只需各进程 PTE 填同一 PPN 即可）。",
+        "A 正确：物理页框数 $= 16\\text{ GB} / 4\\text{ KB} = 2^{34} / 2^{12} = 2^{22}$ 项，全系统仅此一张表。",
+        "B、D 正确：由于反相页表以 PPN 为下标、按 `(PID, VPN)` 内容反查，必须存 PID 消歧，且必须依赖哈希表与 TLB 避免 $O(N_{\\text{frame}})$ 线性检索。"
+      ],
+      "textbook_ref": "袁春风第3版 7.6.3 倒置页表 / 汤小丹第4版 4.5.5 反置页表",
+      "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "cross_01_exp_07",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cross_01_dual_ruler",
+      "q_type": "single_choice",
+      "stem": "【端到端写指令联动·组相联 TLB × 回写写分配 Cache 脏块替换物理首址】某按字节编址计算机，虚拟地址 28 位，物理地址 24 位，页面大小 $4\\text{ KB}$；TLB 为 **2 路组相联**共 8 项；数据 Cache 采用 **4 路组相联**、**回写（Write Back）+ 写分配（Write Allocate）**及 LRU 替换策略，共 16 组、主存块大小 $64\\text{ B}$。某时刻 TLB 组 2 与 Cache 组 10 的有效表项（均为十六进制）如下：\n- TLB 组 2：`路0: Valid=1, Tag=04DH, PPN=2B5H`；`路1: Valid=1, Tag=112H, PPN=08FH`\n- Cache 组 10（4 路均满且有效）：`路0: Dirty=0, Tag=3A1H`；`路1: Dirty=1, Tag=220H`；`路2 (LRU最久未用): Dirty=1, Tag=1C3H`；`路3: Dirty=0, Tag=099H`\n\n此时 CPU 执行一条 `sw` 写指令写入虚拟地址 `013629CH`，则 TLB 命中情况、转换后 Cache 缺失是否触发脏块写回，以及被写回主存块的**物理起始地址**分别是（ ）。",
+      "options": [
+        "A. TLB 未命中；无需写回主存",
+        "B. TLB 命中；Cache 缺失且触发写回，被写回主存块物理首址为 `070C00H`",
+        "C. TLB 命中；Cache 写缺失因采用写分配而不触发脏块写回",
+        "D. TLB 命中；Cache 缺失且触发写回，被写回主存块物理首址为 `070E80H`"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "尺子①切 28 位虚拟地址 `013629CH`：低 12 位 `VPO = 29CH`，高 16 位 `VPN = 0136H = 0000 0001 0011 0110B`。TLB 分 $8/2 = 4 = 2^2$ 组，故低 2 位 `10B` = **组 2**，高 14 位 `TLB Tag = 00 0000 0100 1101B = 04DH`。查 TLB 组 2 路 0 恰好匹配，`TLB 命中`，得 `PPN = 2B5H`，拼出 24 位物理地址 **`PA = 2B529CH`**。",
+        "尺子②切 24 位物理地址 `2B529CH`：块长 $64\\text{ B} \\Rightarrow \\text{Offset} = 6$ 位（`1CH = 28`）；16 组 $\\Rightarrow \\text{Index} = 4$ 位（bit 9..6 为 `1010B = 10`）；高 14 位 $\\text{Cache Tag} = \\text{AD4H}$。查 Cache 组 10 无 `AD4H`，发生**写缺失**！因采用**写分配**，必须将目标块调入组 10，故需淘汰 LRU 最久未用的**路 2**（`Dirty=1, Tag=1C3H`），触发**脏块写回主存**！",
+        "还原被写回主存块的物理起始地址（Tag 14 位 + Index 4 位 + Offset 6 位全 0）：`(1C3H << 10) | (10 << 6) | 0 = 070C00H + 000280H = 070E80H`（B 漏拼组号 `10 << 6 = 280H`！）。"
+      ],
+      "textbook_ref": "袁春风第3版 7.5.5 写分配回写策略与 7.6.3 TLB-Cache 联合译码",
+      "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "cross_01_exp_08",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cross_01_8_combos",
+      "q_type": "single_choice",
+      "stem": "【约束翻转·PIPT 改为无 ASID 的 VIVT Cache 后的进程切换与共享内存后果】某请求分页单核处理器原采用**物理索引物理标记（PIPT）**的回写 L1 Data Cache；现为缩短命中延迟，硬件设计师将其替换为**无 ASID 标记的虚拟索引虚拟标记（VIVT）**回写 L1 Data Cache。关于这一架构改动带来的软硬件连锁变化，下列叙述**正确**的是（ ）。",
+      "options": [
+        "A. 进程切换更新 `CR3` 时仍只需清空 TLB，无需清空 VIVT Cache，因为不同进程的虚拟页会映射到不同物理页框",
+        "B. 当 VIVT Cache 命中时可省去 TLB 地址翻译；但进程切换时必须写回脏块并冲刷 VIVT Cache，且共享内存会引发同义别名（Synonym）一致性问题",
+        "C. 同一进程内发生线程切换时，由于线程栈不同，必须全局清空 VIVT Cache 与 TLB",
+        "D. VIVT Cache 彻底消除了 OS 换出物理页框前清理 Cache 脏块的必要性"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "B 正确：VIVT 直接用虚拟地址索引和比对标记，**命中时完全绕过 TLB**；但致命代价有二：① **同名异义（Homonym）**——不同进程相同虚址指向不同物理数据，无 ASID 时进程切换必须写回脏行并全局冲刷 VIVT Cache；② **同义别名（Synonym）**——共享内存映射使不同虚址对应同一物理块，可能在 VIVT Cache 中同时存在两份互不同步的副本！",
+        "A 错：那是 PIPT 物理标记 Cache 的优势，VIVT 标记是虚拟地址，进程切换不冲刷必然导致新进程错命中旧进程数据。",
+        "C 错：同进程内的多线程共享同一虚拟地址空间与同一页表（各自栈位于不同虚拟地址段），线程切换无需清空 TLB 或 VIVT Cache；D 错：换出物理页前只要 Cache 中存在对应脏块，无论 PIPT 还是 VIVT 都必须先写回主存并作废！"
+      ],
+      "textbook_ref": "袁春风第3版 7.6.3 虚拟地址与 Cache 一致性 / 汤小丹第4版 5.2",
+      "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "cross_01_exp_09",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cross_01_8_combos",
+      "q_type": "single_choice",
+      "stem": "【OS 写时复制 COW × 硬件页表保护位 × TLB 失效全链】在采用请求分页与无 ASID TLB 的单核 Linux 系统中，父进程调用 `fork()` 创建子进程，内核采用**写时复制（Copy-on-Write）**策略：将父子进程页表中指向共享数据页 `PPN=0x1A` 的表项均设为 `Valid=1, 写权限 W=0`（只读）。若随后父进程先恢复运行并执行一条 `sw` 指令修改该共享页，下列软硬件协同步骤中**完全正确**的是（ ）。",
+      "options": [
+        "A. MMU 检查发现 `Valid=1` 且 `W=0` 触发写保护异常（Fault）→ OS 分配新页框拷贝数据、更新父进程页表指向新页框并置 `W=1` → 作废父进程 TLB 中旧的只读表项 → 返回**重执原 `sw` 指令**",
+        "B. 因为该页 `Valid=1` 已在主存，CPU 硬件自动在后台复制物理页框并将 `W` 置 1，全程无需陷入操作系统内核",
+        "C. MMU 触发终止异常（Abort），OS 拷贝新页框并更新页表后，因页表已更新无需处理 TLB，直接返回**下一条指令**继续执行",
+        "D. `fork()` 时内核已将父子进程该页的 `Valid` 均清为 0，故写该页触发的是普通缺页异常且必须从磁盘重新调入该页"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "A 准确串联了 OS 写时复制与硬件 MMU/TLB 的完整闭环：① `Valid=1` 但 `W=0` 的写操作触发硬件**保护异常（Fault）**陷入内核；② 内核查 `vm_area_struct` 确认该区逻辑上可写且处于 COW 状态，于是分配新物理页框、复制旧页数据、更新父进程 PTE 的 `PPN` 并将 `W` 恢复为 1；③ **必须刷新/作废 TLB 中旧的只读缓存项**，否则重执 `sw` 命中旧 TLB 项仍会报错；④ Fault 返回**重执原 `sw` 指令**！",
+        "B 错：物理页框分配、内存拷贝及页表维护均由 OS 内核软件完成，纯硬件 MMU 不具备动态分配物理页的能力。",
+        "C 错：写保护 COW 属可修复故障（Fault），必须返回**原指令**重执（否则写操作丢失），且修改 PTE 后必须同步更新/作废 TLB；D 错：COW 读操作全程零缺页，故 `Valid` 保持为 1，仅撤销写权限 `W=0`。"
+      ],
+      "textbook_ref": "袁春风第3版 7.6.3 存储保护与异常 / 汤小丹第4版 5.2",
+      "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "cross_01_exp_10",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cross_01_8_combos",
+      "q_type": "single_choice",
+      "stem": "【跨层时序铁律·换出已修改页面时 TLB、回写 Cache 与磁盘写回的严格顺序】某采用请求分页虚存与**回写（Write Back）PIPT 数据 Cache** 的单核系统发生缺页，OS 置换算法选中了一个装入位 `Valid=1`、修改位 `Dirty=1` 的物理页框 `PF_7` 准备将其换出到磁盘。若 `PF_7` 的部分最新修改数据仍滞留在 L1 Data Cache 的脏行中且尚未写回主存 DRAM，同时 TLB 中仍缓存有该页表项，则下列操作步骤顺序**唯一安全正确**的是（ ）。",
+      "options": [
+        "A. 启动 DMA 将 `PF_7` 从主存写回磁盘 → 强制刷回并作废 Cache 中属于 `PF_7` 的行 → 清零页表 `Valid` 位并作废 TLB 项",
+        "B. 清零页表 `Valid` 位 → 启动 DMA 将 `PF_7` 写回磁盘 → 保留 Cache 行以备下次该页再调入时直接命中",
+        "C. 直接从 Cache 脏行跳过主存写回磁盘 → 仅清零页表 `Valid` 位即可，无需作废 TLB 项",
+        "D. 清零页表 `Valid` 位并作废对应 TLB 项 → 强制将 Cache 中属于 `PF_7` 的脏行写回主存并作废对应 Cache 行 → 启动 DMA 将主存 `PF_7` 写回磁盘"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "D 完整守住硬件×OS 一致性防线：① 先清零页表 `Valid` 位并作废 TLB 对应表项，切断该页的虚实映射入口；② 在 DMA 读取主存 `PF_7` 之前，**必须先把回写 Cache 中属于 `PF_7` 的所有脏块写回主存并作废对应 Cache 行**，否则 DMA 绕过 Cache 直接读 DRAM 会把陈旧数据写入磁盘！③ 待主存拿到最新副本后，再启动 DMA 写盘，并保证后续分给新虚页时 Cache 中不含旧残留块。",
+        "A 错：先 DMA 写盘再刷 Cache 脏块，会导致磁盘保存过时数据（严重数据丢失！）。",
+        "B、C 错：物理页框 `PF_7` 即将重新分配给新页面，若不作废 Cache 行和 TLB 项，会导致新旧页面数据串扰或出现非法的 `(TLB/Cache Hit, Page Miss)` 状态。"
+      ],
+      "textbook_ref": "袁春风第3版 7.6.3 & 8.4.3 / 汤小丹第4版 5.2–5.3",
+      "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "cross_01_exp_11",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cross_01_8_combos",
+      "q_type": "single_choice",
+      "stem": "【硬件特性翻转·引入 ASID/PCID 进程标识位后的 TLB 维护边界】现代处理器常在每个 TLB 表项中增设**地址空间标识符（ASID/PCID）**字段，查 TLB 时同时比较 `ASID` 与 `TLB Tag`。相较于无 ASID 的传统 TLB，引入 ASID 后下列硬件或 OS 操作场景的描述**正确**的是（ ）。",
+      "options": [
+        "A. 进程切换更新 `CR3` 时无需清空整个 TLB，且进程某页被置换换出到磁盘时也无需作废对应的 TLB 表项",
+        "B. 进程切换更新 `CR3` 时仍必须清空整个 TLB，仅在同进程线程切换时可以保留 TLB",
+        "C. 进程切换更新 `CR3` 时无需全局清空 TLB；但当 OS 换出当前进程某页或收回该页写权限时，仍必须定向使该 `(ASID, VPN)` 对应的 TLB 表项无效",
+        "D. 引入 ASID 后，即便页面不在主存（`Page Miss`），只要 `ASID` 匹配也可能合法出现 `(TLB Hit, Page Miss)`"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "C 精准界定了 ASID 的真实作用边界：ASID 仅解决**不同进程间相同 VPN 的同名冲突**，因此进程切换改 `CR3`（并更新当前 ASID 寄存器）时无需全局冲刷 TLB，显著减轻高频上下文切换后的冷缺失；但一旦**本进程内部的页表项发生失效或权限收紧**（如页面换出、COW 撤写权、`munmap`），OS 仍必须通过定向失效指令（如 `invlpg`）清除该 `(ASID, VPN)` 的 TLB 项！",
+        "A、D 错：无论有无 ASID，TLB 永远必须是主存有效页表的子集，`Page Miss` 时绝对不能留存有效 TLB 项！",
+        "B 错：同进程线程切换本就不改 `CR3`、本就无需清空 TLB（哪怕没有 ASID）；ASID 正是为消除**进程切换**时的全局 TLB 冲刷而生的。"
+      ],
+      "textbook_ref": "袁春风第3版 7.6.3 / 汤小丹第4版 5.2",
+      "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "cross_01_exp_12",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cross_01_8_combos",
+      "q_type": "single_choice",
+      "stem": "【袁春风图 7.41 `vm_area_struct` 与三类虚页实战辨析】在 IA-32/Linux 请求分页系统中，OS 通过 `task_struct -> mm_struct -> vm_area_struct` 链表记录进程的合法虚拟地址区域及权限（如只读代码段起于 `0804 8000H`、可读写数据段、堆、用户栈）。某用户进程调用 `malloc(8192)` 申请了一段尚未写入的堆内存后，依次执行以下 3 次访存操作（均在用户态）：\n- 操作①：首次读取刚 `malloc` 所得堆空间内的某地址；\n- 操作②：试图向只读代码段 `.text` 中的地址 `0804 8100H` 写入一个整数；\n- 操作③：试图读取位于堆顶与共享库之间未映射空洞内的虚拟地址。\n\n则硬件 MMU 与 OS 内核对操作①、②、③的处理结果依次是（ ）。",
+      "options": [
+        "A. 正常访问无异常；触发缺页异常并调页；触发越界保护错终止进程",
+        "B. 触发缺页异常（分配物理页框并置 `Valid=1` 后重执原指令）；触发写保护错终止进程；触发未分配页越界保护错终止进程",
+        "C. 触发越界保护错终止进程；触发写保护错终止进程；触发缺页异常并调页",
+        "D. 三次操作均触发缺页异常并由操作系统从磁盘交换区调入相应页面"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "操作①（袁春风 7.6.3 书p.256 原文机制！）：`malloc` 仅扩展堆区 `vm_area_struct` 范围，对应虚页尚为**未缓存页**（`Valid=0`，尚未绑定物理页框，延迟按需分配）；首次访问触发**缺页异常（Fault）**，OS 查 `vm_area_struct` 确认合法后分配零页、更新 PTE 置 `Valid=1` 并返回重执原指令。",
+        "操作②：地址虽在 `.text` 合法区域内，但 `vm_prot` 与 PTE 访问权限位为只读/可执行，用户态写操作触发**写保护错（段错误 SIGSEGV）**并终止进程。",
+        "操作③：空洞地址不在任何 `vm_area_struct` 区间内，属袁春风图 7.40 中的**未分配页**（`Valid=0` 且存放位置为空），触发**越界访问保护错（段错误 SIGSEGV）**，绝不会从磁盘调页！"
+      ],
+      "textbook_ref": "袁春风第3版 7.6.3（图7.40 三类虚页 & 图7.41 `vm_area_struct`）",
+      "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "cross_01_exp_13",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cross_01_8_combos",
+      "q_type": "single_choice",
+      "stem": "【8 种组合实战轨迹追踪】某配备**无 ASID 的 2 项全相联 TLB（LRU）**、请求分页（驻留集 4 物理页框，足够容纳全部工作页）与**大容量 8 路组相联 PIPT Cache** 的单核系统初始状态为：页 0、页 1、页 2 均已在主存中且各自块 0 均已缓存在 Cache 中，但 TLB 中当前仅存有页 1 和页 2 的表项；页 3 尚在磁盘中（`Valid=0`）。接下来进程依次读访问：\n1. 页 0 的块 0；\n2. 页 3 的块 0（触发缺页后调入空闲页框并回填 TLB 与 Cache）；\n3. 发生进程切换转去执行另一进程再切回本进程（期间本进程物理页未被换出、Cache 中页 3 块 0 也未被替换），随后再次读访问页 3 的块 0。\n\n则这 3 次访问首次查询时的 `(TLB, Page, Cache)` 命中组合依次是（ ）。",
+      "options": [
+        "A. `(Miss, Hit, Miss)` → `(Miss, Miss, Miss)` → `(Hit, Hit, Hit)`",
+        "B. `(Miss, Hit, Hit)` → `(Miss, Miss, Hit)` → `(Miss, Hit, Miss)`",
+        "C. `(Hit, Hit, Hit)` → `(Miss, Miss, Miss)` → `(Miss, Hit, Hit)`",
+        "D. `(Miss, Hit, Hit)` → `(Miss, Miss, Miss)` → `(Miss, Hit, Hit)`"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "第 1 次访问页 0 块 0：TLB 仅含页 1、页 2 故 `TLB Miss`；页 0 已在主存故 `Page Hit`；块 0 已在 Cache 故 `Cache Hit` → 经典合法反直觉组合 **`(Miss, Hit, Hit)`**！",
+        "第 2 次访问页 3 块 0：页 3 不在主存（`Page Miss`），根据包含与一致性铁律，其必不在 TLB 也不在 Cache，故必为 **`(Miss, Miss, Miss)`**（B 出现非法的 `(Miss, Miss, Hit)` 直接排除！）。",
+        "第 3 次访问页 3 块 0（经进程切换切出再切回）：由于 TLB **无 ASID**，进程切换必须全局冲刷 TLB，故切回后首次查页 3 必 `TLB Miss`；但 **PIPT Cache 按物理地址标记**无需随进程切换清空，且页 3 仍驻留主存、块 0 未被替换，故再次出现 **`(Miss, Hit, Hit)`**！"
+      ],
+      "textbook_ref": "袁春风第3版 7.6.3 / 汤小丹第4版 5.2",
+      "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "cross_01_exp_14",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cross_01_8_combos",
+      "q_type": "single_choice",
+      "stem": "【汤小丹 5.3.4 页面缓冲算法 PBA × 硬件 MMU/TLB 软缺页协同】采用**页面缓冲算法（PBA，如 VAX/VMS）**的请求分页系统在内存中维护“空闲页面链表”和“修改页面链表”。当进程 P 的某已修改页面 `VP_k` 被 FIFO 置换算法选中移出 P 的驻留集时，OS 并不立即将其写回磁盘，而是暂挂在**修改页面链表**末尾等待批量写盘。在此瞬间，OS 对 `VP_k` 的页表项（PTE）与 TLB 的处理，以及随后 P 在该页被写盘覆写前再次访问 `VP_k` 时的系统行为，下列叙述**正确**的是（ ）。",
+      "options": [
+        "A. 因为 `VP_k` 的数据仍在物理内存中，OS 应保持其 PTE `Valid=1` 且不作废 TLB，以免多触发一次无意义的缺页中断",
+        "B. OS 必须将 `VP_k` 的 PTE 置 `Valid=0` 并作废对应 TLB 表项；若 P 稍后再次访问它，会触发一次无磁盘 I/O 的“软缺页”，OS 将其从修改页面链表摘回驻留集并恢复 `Valid=1`",
+        "C. 只要将 `VP_k` 挂入修改页面链表，就必须同时将其立即写入磁盘，因此再次访问必然产生 1 次读磁盘 I/O",
+        "D. OS 只需清除 `VP_k` 的修改位 `Dirty=0`，无需修改 `Valid` 位，硬件 MMU 会自动追踪修改页面链表"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "B 深度打通汤小丹 5.3.4（PBA）与硬件 MMU：页面一旦移出进程驻留集挂到全局空闲/修改缓冲链表，随时可能被批量写盘或分配给其他进程！因此 OS **必须将其 PTE `Valid` 清 0 并作废 TLB**；若 P 在其被覆写前再次访问，MMU 触发缺页异常（软缺页/Minor Fault）通知 OS，OS 将其从链表安全摘回驻留集并恢复 `Valid=1`，**免除磁盘读 I/O**！",
+        "A 错（致命并发竞态！）：若保留 `Valid=1` 和 TLB 项，进程会绕过 OS 直接继续读写已挂入全局待回收链表的物理页框，一旦该页框被批量写盘或另作他用就会造成数据损毁与内存越权。",
+        "C 错：PBA 的核心价值正是延迟批量写回磁盘并允许“失而复得”地从内存链表直接回收页面（零磁盘 I/O）；D 错：修改页面链表是 OS 纯软件数据结构，硬件 MMU 对其一无所知。"
+      ],
+      "textbook_ref": "汤小丹第4版 5.3.4 页面缓冲算法（PBA）/ 袁春风第3版 7.6.3",
+      "concept_section": "cross-01-vm-tlb-cache"
     }
   ]
 }

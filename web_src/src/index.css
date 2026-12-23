@@ -48,3 +48,25 @@
   font-size: 1.04em;
   color: #2b2523;
 }
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  html,
+  body,
+  #root,
+  main,
+  .print-unclip {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+  article {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

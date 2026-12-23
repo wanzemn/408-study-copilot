@@ -328,6 +328,410 @@
       ],
       "textbook_ref": "ds_yan_ch05_5",
       "concept_section": "ds-05-binary-tree"
+    },
+    {
+      "q_id": "yan_exp_ch05a_01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_05_bt_props",
+      "q_type": "single_choice",
+      "stem": "【408 2009 Q5 举一反三 · 完全二叉树极值区间】已知一棵完全二叉树的第 6 层（设根结点在第 1 层）恰好有 8 个叶结点，则该完全二叉树结点总数的**最小值**与**最大值**分别是（ ）。",
+      "options": [
+        "A. `39` 与 `103`",
+        "B. `38` 与 `111`",
+        "C. `39` 与 `119`",
+        "D. `39` 与 `111`"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "完全二叉树叶结点只可能出现在最后两层，故本题树高必为 **6**（取最小总结点数）或 **7**（取最大总结点数）。",
+        "**最小值（树高 6）**：前 5 层为满二叉树共 $2^5 - 1 = 31$ 个结点，第 6 层恰有这 8 个叶结点，总计 $31 + 8 = 39$ 个。",
+        "**最大值（树高 7）**：前 6 层为满二叉树共 $2^6 - 1 = 63$ 个结点；第 6 层 32 个结点中右侧 8 个为叶结点、左侧 24 个均带满 2 个孩子（第 7 层共 $24 \\times 2 = 48$ 个），总计 $63 + 48 = 111$ 个（选 C `119` 是错把第 7 层少算成减 8 而非减 $8\\times 2$）。"
+      ],
+      "textbook_ref": "ds_yan_ch05_4",
+      "concept_section": "ds-05-binary-tree"
+    },
+    {
+      "q_id": "yan_exp_ch05a_02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_05_bt_props",
+      "q_type": "single_choice",
+      "stem": "【408 2022 第41题口径 · 0-based 完全二叉树】一棵含 $n = 1001$ 个结点的完全二叉树按层序存放在 **0-based** 一维数组 `A[0..1000]` 中。则该树中度为 1 的结点数 $n_1$、叶结点数 $n_0$，以及最后一个非叶结点在数组 `A` 中的下标分别是（ ）。",
+      "options": [
+        "A. $n_1 = 1$，$n_0 = 500$，下标 `499`",
+        "B. $n_1 = 0$，$n_0 = 501$，下标 `500`",
+        "C. $n_1 = 1$，$n_0 = 501$，下标 `499`",
+        "D. $n_1 = 0$，$n_0 = 501$，下标 `499`"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "由完全二叉树奇偶性质 $n = 2n_0 + n_1 - 1$：总结点数 $n = 1001$ 为**奇数** $\\Rightarrow n_1 = 0$，解得 $n_0 = (1001 + 1)/2 = 501$（同时 $n_2 = 500$）。",
+        "**0-based 下标防坑（排除 B）**：在 1-based 编号中最后一个非叶结点是第 $\\lfloor 1001/2 \\rfloor = 500$ 个结点，换算到 **0-based 数组** `A[0..1000]` 中其下标必须减 1 为 **`499`**（校验其左右孩子：`2*499 + 1 = 999` 与 `2*499 + 2 = 1000`，恰好覆盖数组末两位！）。"
+      ],
+      "textbook_ref": "ds_yan_ch05_4",
+      "concept_section": "ds-05-binary-tree"
+    },
+    {
+      "q_id": "yan_exp_ch05a_03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_05_bt_props",
+      "q_type": "single_choice",
+      "stem": "【408 2016 第42题核心结论 · 正则 $k$ 叉树】若一棵非空树中每个结点要么是叶结点（度为 0），要么恰有 $k$ 个孩子（度为 $k$），则称其为正则 $k$ 叉树。对于一棵正则 **3 叉树**，若含有 $m$ 个分支结点，则其叶结点数表达式，以及高度为 $h = 4$（根为第 1 层）时总结点数的**最小值**与**最大值**分别是（ ）。",
+      "options": [
+        "A. $2m + 1$；最少 `10` 个，最多 `40` 个",
+        "B. $3m + 1$；最少 `10` 个，最多 `40` 个",
+        "C. $2m + 1$；最少 `7` 个，最多 `40` 个",
+        "D. $2m - 1$；最少 `10` 个，最多 `27` 个"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "由一般树度方程 $n_0 + m = km + 1$，解得叶结点数 $n_0 = (k - 1)m + 1$；代入 $k = 3$ 得 **$2m + 1$**。",
+        "**最小结点数**：除第 1 层仅 1 个根外，第 $2 \\sim h$ 层每层只需 1 个分支结点向下延伸，即每层恰好放 $k = 3$ 个结点（第 2、3 层各 1 支 2 叶，第 4 层 3 叶），总计 $1 + (h - 1)k = 1 + 3 \\times 3 = 10$ 个！",
+        "**最大结点数**：满 3 叉树，总计 $\\frac{3^4 - 1}{3 - 1} = \\frac{80}{2} = 40$ 个。"
+      ],
+      "textbook_ref": "ds_yan_ch05_4",
+      "concept_section": "ds-05-binary-tree"
+    },
+    {
+      "q_id": "yan_exp_ch05a_04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_05_bt_props",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 5.4.1 拓展 · 完全二叉树编号与 LCA】在一棵按 **1-based** 层序编号（根为 `1`）的完全二叉树中，编号为 `25` 和 `29` 的两个结点的**最近公共祖先（LCA）**编号，以及它们之间的**简单路径边数**分别是（ ）。",
+      "options": [
+        "A. `3`，`5`",
+        "B. `3`，`6`",
+        "C. `1`，`6`",
+        "D. `6`，`4`"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "利用完全二叉树 1-based 双亲公式 `parent = i // 2` 分别向上追溯祖先链：`25 -> 12 -> 6 -> 3 -> 1`；`29 -> 14 -> 7 -> 3 -> 1`。",
+        "两条祖先链首次汇合于结点 **`3`**（即最近公共祖先 LCA = `3`）；`25` 到 `3` 经过 3 条边，`29` 到 `3` 经过 3 条边，故两结点间简单路径总边数为 $3 + 3 = 6$。"
+      ],
+      "textbook_ref": "ds_yan_ch05_4",
+      "concept_section": "ds-05-binary-tree"
+    },
+    {
+      "q_id": "yan_exp_ch05a_05",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_05_bt_props",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 5.4.2 顺序存储最坏空间】将一棵含有 $n = 10$ 个结点的普通二叉树采用**完全二叉树顺序存储方式**存放在 1-based 一维数组中（缺失结点处填特殊空标记）。为保证能容纳任意形态的 10 结点二叉树，该数组至少需要开辟多少个存储单元？（ ）",
+      "options": [
+        "A. `10`",
+        "B. `20`",
+        "C. `512`",
+        "D. `1023`"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "顺序存储按满二叉树位置编号映射结点：最坏形态是一棵高度为 $h = 10$ 的**右单支斜树**（每个结点只有右孩子），各层结点编号依次为 $1, 3, 7, 15, \\dots, 2^{10} - 1 = 1023$。",
+        "易错陷阱（选 C `512`）：左单支斜树最深结点编号为 $2^9 = 512$，但题目要求能容纳**任意形态**的 10 结点二叉树，故必须按最极端的右单支树预留 $2^{10} - 1 = 1023$ 个单元（可见一般二叉树顺序存储的空间浪费可达指数级 $O(2^n)$）！"
+      ],
+      "textbook_ref": "ds_yan_ch05_4",
+      "concept_section": "ds-05-binary-tree"
+    },
+    {
+      "q_id": "yan_exp_ch05a_06",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_05_bt_props",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 习题5.1(4) 深化】一棵具有 `1025` 个结点的任意二叉树，其高度 $h$（根为第 1 层）的可能取值范围，以及若它恰是一棵完全二叉树时，其第一个叶结点的 **1-based** 层序编号分别是（ ）。",
+      "options": [
+        "A. $10 \\sim 1025$；`512`",
+        "B. $11 \\sim 1025$；`512`",
+        "C. $11 \\sim 1025$；`513`",
+        "D. $10 \\sim 1024$；`513`"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "高度为 10 的满二叉树至多容纳 $2^{10} - 1 = 1023 < 1025$ 个结点，故 1025 个结点的二叉树最小高度为 $\\lfloor \\log_2 1025 \\rfloor + 1 = 11$，最大高度为单支斜树的 $1025$，范围 **$11 \\sim 1025$**（排除 A、D）。",
+        "对于 1025 个结点的完全二叉树，最后一个分支（非叶）结点的 1-based 编号为 $\\lfloor 1025 / 2 \\rfloor = 512$，紧随其后的编号 **`513`** 即为第一个叶结点（选 B 混淆了“最后分支结点”与“首叶结点”）。"
+      ],
+      "textbook_ref": "ds_yan_ch05_4",
+      "concept_section": "ds-05-binary-tree"
+    },
+    {
+      "q_id": "yan_exp_ch05a_07",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_05_bt_traverse",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 习题5.2(1) 深化】对于一棵结点数**大于 1** 的非空二叉树，下列关于两种遍历序列关系的充要条件判断中，**错误**的是（ ）。",
+      "options": [
+        "A. 先序序列与中序序列完全相同 $\\iff$ 所有非叶结点均无左孩子（右单支树）",
+        "B. 中序序列与后序序列完全相同 $\\iff$ 所有非叶结点均无右孩子（左单支树）",
+        "C. 先序序列与后序序列互为逆序 $\\iff$ 树中不存在度为 2 的结点（每层仅有 1 个结点）",
+        "D. 先序序列与后序序列完全相同 $\\iff$ 所有非叶结点均无左孩子"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "D 错误：先序遍历（NLR）必将**根结点**排在最首位，而后序遍历（LRN）必将**根结点**排在最末位！当结点数 $n > 1$ 时，根结点不可能同时位于序列首尾，因此先序与后序序列**绝对不可能相同**（仅当空树或 $n = 1$ 单结点树时才相同）。",
+        "A、B、C 均正确：无左孩时 NLR 与 LNR 均退化为 NR；无右孩时 LNR 与 LRN 均退化为 LN；无度 2 结点时整棵树退化为单枝链，先序自顶向下、后序自底向上恰好互逆。"
+      ],
+      "textbook_ref": "ds_yan_ch05_5",
+      "concept_section": "ds-05-binary-tree"
+    },
+    {
+      "q_id": "yan_exp_ch05a_08",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_05_bt_traverse",
+      "q_type": "single_choice",
+      "stem": "【408 2024 Q3 逆向拓展】设 `p`、`v`、`q` 是二叉树 `T` 中的三个结点，`T` 的中序遍历序列为 `..., p, v, q, ...`。若已知结点 `v` **有左孩子、但没有右孩子**，则下列结论中**一定正确**的是（ ）。",
+      "options": [
+        "A. `p` 没有右孩子，`q` 没有左孩子",
+        "B. `p` 没有右孩子，且 `v` 位于 `q` 的左子树中",
+        "C. `p` 是 `v` 的左孩子，`q` 是 `v` 的双亲结点",
+        "D. `p` 没有左孩子，`q` 是 `v` 的祖先结点"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "因为 `v` 有左孩子，中序前驱 `p` 必是 `v` 左子树的最右下结点，故 **`p` 必无右孩子**（但 `p` 可能有左孩子，排除 D；且 `p` 不一定是 `v` 的直接左孩子，排除 C）。",
+        "因为 `v` **没有右孩子**，中序遍历完 `v`（即完结了以 `v` 为最右端点的某棵左子树）后，必须沿着双亲链向上回溯直到**首次从左支拐入某祖先 `q`**，因此 `q` 必有左孩子（排除 A），且 **`v` 必然位于 `q` 的左子树中**（注意 `q` 不必是 `v` 的直接双亲，排除 C）！"
+      ],
+      "textbook_ref": "ds_yan_ch05_5",
+      "concept_section": "ds-05-binary-tree"
+    },
+    {
+      "q_id": "yan_exp_ch05a_09",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_05_bt_traverse",
+      "q_type": "single_choice",
+      "stem": "【408 举一反三 · 层序 + 中序唯一重构】已知一棵二叉树的**层序遍历**序列为 `A, B, C, D, E, F`，**中序遍历**序列为 `D, B, E, A, C, F`。则该二叉树的**后序遍历**序列是（ ）。",
+      "options": [
+        "A. `D, E, B, C, F, A`",
+        "B. `D, B, E, F, C, A`",
+        "C. `E, D, B, F, C, A`",
+        "D. `D, E, B, F, C, A`"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "层序首元素 `A` 为根，将中序切分为左子树 `{D, B, E}` 与右子树 `{C, F}`；在层序中按相对顺序抽取出左子树层序 `B, D, E`（根 `B`，左孩 `D`，右孩 `E`）和右子树层序 `C, F`（根 `C`，无左孩，右孩 `F`）。",
+        "对重构出的唯一二叉树做后序遍历（左—右—根）：左子树得 `D, E, B`，右子树得 `F, C`，最后访问根 `A`，得 **`D, E, B, F, C, A`**。"
+      ],
+      "textbook_ref": "ds_yan_ch05_5",
+      "concept_section": "ds-05-binary-tree"
+    },
+    {
+      "q_id": "yan_exp_ch05a_10",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_05_bt_traverse",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 算法5.2 & 非递归中序栈轨迹】对一棵先序序列为 `1, 2, 3, 4, 5`、中序序列为 `3, 2, 4, 1, 5` 的二叉树执行标准**非递归中序遍历**（沿左链一路入栈，触空时弹栈访问并转向右子树）。遍历过程中辅助栈同时存放结点的**最大个数**，以及刚刚弹出并访问结点 `4` 之后紧接着位于**栈顶**的结点分别是（ ）。",
+      "options": [
+        "A. `3`，`1`",
+        "B. `3`，`2`",
+        "C. `4`，`1`",
+        "D. `2`，`1`"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "重构二叉树：根 `1`，左孩 `2`（左 `3`、右 `4`），右孩 `5`。非递归中序栈轨迹：`1, 2, 3` 依次压栈（**最大深度 3**）$\\to$ 弹 `3`（栈 `[1, 2]`）$\\to$ **弹 `2`**（栈 `[1]`）并转向右孩 `4` $\\to$ `4` 压栈（栈 `[1, 4]`）$\\to$ 弹 `4`（此时**栈顶为 `1`**！）$\\to$ 弹 `1` 转 `5`。",
+        "超级辨析陷阱（选 B `2`）：把非递归**中序**和**后序**搞混了！在非递归中序中，父结点 `2` 在进入其右子树 `4` **之前**就已经弹栈访问，故访问 `4` 时 `2` 已不在栈中（只有在非递归**后序**里 `2` 才会留在栈顶等待右子树归来）！"
+      ],
+      "textbook_ref": "ds_yan_ch05_5",
+      "concept_section": "ds-05-binary-tree"
+    },
+    {
+      "q_id": "yan_exp_ch05a_11",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_05_bt_traverse",
+      "q_type": "single_choice",
+      "stem": "【408 深度辨析 · 无度 1 结点的先序 + 后序重构】已知一棵**每个非叶结点度均为 2**（即不含度为 1 的结点）的二叉树，其先序遍历序列为 `A, B, D, E, C, F, G`，后序遍历序列为 `D, E, B, F, G, C, A`。关于该二叉树的唯一性及其中序遍历序列，下列说法**正确**的是（ ）。",
+      "options": [
+        "A. 仅凭先序和后序序列无论如何都无法唯一确定二叉树，因此无法得出唯一的中序序列",
+        "B. 该二叉树可以唯一确定，中序遍历序列为 `D, B, E, A, C, F, G`",
+        "C. 该二叉树可以唯一确定，中序遍历序列为 `D, B, E, A, F, C, G`",
+        "D. 该二叉树形态共有 2 种可能，对应 2 种不同的中序遍历序列"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "打破死背口诀（排除 A、D）：一般二叉树仅凭先序+后序无法唯一重构，唯一根源是遇到**度为 1 的结点**时分不清独生子在左还是在右！若题设保证**不存在度为 1 的结点**，则任一非叶结点必同时有非空左、右子树，先序紧随根后的结点必为**左子树根**，在后序中定位该结点即可唯一切分左右子树！",
+        "递归切分：根 `A`，左子树先序 `B D E` / 后序 `D E B`（根 `B`、左 `D`、右 `E`），右子树先序 `C F G` / 后序 `F G C`（根 `C`、左 `F`、右 `G`），唯一中序序列为 **`D, B, E, A, F, C, G`**。"
+      ],
+      "textbook_ref": "ds_yan_ch05_5",
+      "concept_section": "ds-05-binary-tree"
+    },
+    {
+      "q_id": "yan_exp_ch05a_12",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_05_bt_traverse",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 习题5.1(7) 改编】对一棵非空二叉树的所有结点从 `1` 开始连续编号，要求满足：① 每个结点的编号均**大于**其左、右孩子结点的编号；② 同一结点的左孩子编号**小于**其右孩子编号。则以下遍历方式中，按访问次序依次编号一定满足上述全部要求的是（ ）。",
+      "options": [
+        "A. 先序遍历（NLR）",
+        "B. 中序遍历（LNR）",
+        "C. 按层遍历（自顶向下、从左到右）",
+        "D. 后序遍历（LRN）"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "条件①要求左右孩子都必须排在根结点之前（$L < N$ 且 $R < N$），条件②要求左孩子排在右孩子之前（$L < R$），两者合并唯一锁死相对次序为 **左 $\\to$ 右 $\\to$ 根（LRN）**，即后序遍历。",
+        "先序（NLR）与层序均让根小于孩子，违反①；中序（LNR）让根小于右孩子，同样违反①。"
+      ],
+      "textbook_ref": "ds_yan_ch05_5",
+      "concept_section": "ds-05-binary-tree"
+    },
+    {
+      "q_id": "yan_exp_ch05a_13",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_05_bt_traverse",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 5.5.1 综合重构】已知一棵二叉树的后序遍历序列为 `G, D, H, E, B, F, C, A`，中序遍历序列为 `D, G, B, H, E, A, C, F`。则该二叉树的**高度**（设根为第 1 层）和**叶结点个数**分别是（ ）。",
+      "options": [
+        "A. `4`、`4`",
+        "B. `4`、`3`",
+        "C. `5`、`3`",
+        "D. `3`、`4`"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "由后序末元素定根递归还原：根 `A`（第 1 层）；左子树中序 `D G B H E` / 后序 `G D H E B` $\\Rightarrow$ 根 `B`（第 2 层），`B` 左孩 `D`（第 3 层，`D` 右孩 `G` 为第 4 层叶），`B` 右孩 `E`（第 3 层，`E` 左孩 `H` 为第 4 层叶）。",
+        "右子树中序 `C F` / 后序 `F C` $\\Rightarrow$ 根 `C`（第 2 层），`C` 无左孩、右孩 `F`（第 3 层叶）。",
+        "综上，该树高度为 **`4`**，叶结点仅为 `G, H, F` 共 **`3`** 个（易漏判 `D`、`E` 各有 1 个孩子不是叶结点）。"
+      ],
+      "textbook_ref": "ds_yan_ch05_5",
+      "concept_section": "ds-05-binary-tree"
+    },
+    {
+      "q_id": "yan_exp_ch05a_14",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_05_bt_threaded",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 5.5.2 & 2014 Q4 自包含变式】已知二叉树 `T` 含 6 个结点：根 `a` 的左孩子为 `b`、右孩子为 `c`；`b` 的左孩子为 `d`、右孩子为 `x`；`d` 无左孩子、右孩子为 `e`；`c`、`x`、`e` 均为叶结点。若对 `T` 进行不带头结点的**中序线索化**（首尾空线索置 `NULL`），则结点 `x` 的左、右线索以及结点 `d` 的左、右指针状态分别是（ ）。",
+      "options": [
+        "A. `x` 左右线索分别指向 `e`、`a`；`d` 左线索 `NULL`、右线索指向 `e`",
+        "B. `x` 左右线索分别指向 `b`、`c`；`d` 左线索 `NULL`、右指针指向右孩子 `e`（`RTag = 0`）",
+        "C. `x` 左右线索分别指向 `b`、`a`；`d` 左线索 `NULL`、右线索指向 `e`（`RTag = 1`）",
+        "D. `x` 左右线索分别指向 `b`、`a`；`d` 左线索 `NULL`、右指针指向右孩子 `e`（`RTag = 0`）"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "先写出 `T` 的中序遍历序列（左—根—右）：`d, e, b, x, a, c`。",
+        "叶结点 `x` 左右链域均空，线索化后左线索指向中序前驱 **`b`**、右线索指向中序后继 **`a`**（排除 A、B）。",
+        "结点 `d` 是中序首结点且无左孩，故左线索为 `NULL`（`LTag = 1`）；但 `d` **本来就有右孩子 `e`**，线索化绝不覆写非空孩子指针，故 `d->rchild` 仍指向右孩子 `e` 且 **`RTag = 0`**（排除误标 `RTag = 1` 的 C）！"
+      ],
+      "textbook_ref": "ds_yan_ch05_5",
+      "concept_section": "ds-05-binary-tree"
+    },
+    {
+      "q_id": "yan_exp_ch05a_15",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_05_bt_threaded",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 算法5.8 书p.156 · 带头结点中序线索树】在严蔚敏教材实现的**带头结点 `Thrt`** 的中序线索二叉树中（非空树根为 `T`，中序首结点为 `first`，中序末结点为 `last`），下列指针与遍历性质中**全部正确**的是（ ）。\nⅠ. `Thrt->LTag = 0`，`Thrt->lchild` 指向根结点 `T`\nⅡ. `Thrt->RTag = 1`，`Thrt->rchild` 指向中序遍历最后一个结点 `last`\nⅢ. `first->lchild` 和 `last->rchild` 均指向头结点 `Thrt`（且对应标志位均为 `1`）\nⅣ. 中序遍历循环结束条件为工作指针 `p == NULL`",
+      "options": [
+        "A. 仅Ⅰ、Ⅱ、Ⅲ",
+        "B. 仅Ⅰ、Ⅲ、Ⅳ",
+        "C. 仅Ⅱ、Ⅲ、Ⅳ",
+        "D. Ⅰ、Ⅱ、Ⅲ、Ⅳ"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "严蔚敏算法 5.8（`InOrderThreading`）将头结点 `Thrt` 与树构成双向闭环：`Thrt->lchild` 指向根 `T`（`LTag = 0`），`Thrt->rchild` 回指中序末结点 `last`（`RTag = 1`），且首结点 `first` 的前驱线索和末结点 `last` 的后继线索均指向 `Thrt`——Ⅰ、Ⅱ、Ⅲ 全部正确！",
+        "Ⅳ 错误：由于首尾线索均闭环连回 `Thrt`，整个结构中不再出现 `NULL` 线索，算法 5.9 的遍历终止条件是 **`p != Thrt`** 而非 `p != NULL`！"
+      ],
+      "textbook_ref": "ds_yan_ch05_5",
+      "concept_section": "ds-05-binary-tree"
+    },
+    {
+      "q_id": "yan_exp_ch05a_16",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_05_bt_threaded",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 5.5.2 拓展 · 先序线索树找后继】在不带头结点的**先序线索二叉树**中，设任意结点 `p` 的标志位为 `LTag`、`RTag`（`0` 表孩子，`1` 表线索），则直接查找 `p` 的**先序直接后继**的正确规则是（ ）。",
+      "options": [
+        "A. 若 `p->RTag == 1` 则为 `p->rchild`；否则为 `p` 右子树的最左下结点",
+        "B. 只要 `p->lchild != NULL` 则后继就是 `p->lchild`；否则为 `p->rchild`",
+        "C. 若 `p->LTag == 0` 则后继为 `p->lchild`；否则（无论 `RTag` 为 0 还是 1）后继均为 `p->rchild`",
+        "D. 若 `p->RTag == 0` 则后继为 `p->rchild`；否则若 `p->LTag == 0` 则后继为 `p->lchild`"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "先序遍历顺序为“根—左—右”：刚访问完 `p` 后，若 `p` 真有左孩子（`p->LTag == 0`），下一个必是 `p->lchild`；若 `p` 无左孩子（`p->LTag == 1`），则有右孩子（`RTag == 0`）时下一个是右孩子 `p->rchild`，无右孩子（`RTag == 1`）时 `p->rchild` 正是先序后继线索，故统一为 `p->rchild`！",
+        "经典死循环陷阱（选 B）：先序线索化后，无左孩子结点的 `p->lchild` 已改成指向其**前驱**的非空线索指针！若只判 `p->lchild != NULL` 而不查 `LTag == 0`，指针会顺着前驱线索倒退回去引发死循环！A 项则是中序线索树的规则。"
+      ],
+      "textbook_ref": "ds_yan_ch05_5",
+      "concept_section": "ds-05-binary-tree"
+    },
+    {
+      "q_id": "yan_exp_ch05a_17",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_05_bt_threaded",
+      "q_type": "single_choice",
+      "stem": "【408 举一反三 · 后序线索树找前驱】在不含双亲指针域的**后序线索二叉树**中，虽然无法直接找到有右孩子结点的后序后继，但可以在 $O(1)$ 时间内直接找到任意结点 `p` 的**后序直接前驱**。其正确规则是（ ）。",
+      "options": [
+        "A. 若 `p->LTag == 0` 则为 `p->lchild`；否则为 `p->rchild`",
+        "B. 若 `p->RTag == 0` 则为 `p->rchild`；否则（无论 `LTag` 为 0 还是 1）均为 `p->lchild`",
+        "C. 若 `p->LTag == 1` 则为 `p->lchild`；否则为 `p` 左子树的最右下结点",
+        "D. 若 `p->RTag == 1` 则为 `p->rchild`；否则为 `p` 右子树的最左下结点"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "后序遍历顺序为“左—右—根”：紧挨 `p` 之前最后被访问的结点，若 `p` 有右子树（`p->RTag == 0`）必是右子树的根 `p->rchild`；若 `p` 无右子树（`p->RTag == 1`），有左子树（`LTag == 0`）时为左子树根 `p->lchild`，无左子树（`LTag == 1`）时 `p->lchild` 已是后序前驱线索，故统一为 `p->lchild`！",
+        "对称记忆：先序找**后继**（先看左孩，再统一右指针）与后序找**前驱**（先看右孩，再统一左指针）严格互为镜像；C、D 是中序线索树的规则。"
+      ],
+      "textbook_ref": "ds_yan_ch05_5",
+      "concept_section": "ds-05-binary-tree"
+    },
+    {
+      "q_id": "yan_exp_ch05a_18",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_05_bt_threaded",
+      "q_type": "single_choice",
+      "stem": "【408 深度易错计数 · 不带头结点线索树 `NULL` 指针数】对一棵含 $n$（$n \\ge 3$）个结点且**根结点既有左子树又有右子树**的二叉树，分别进行不带头结点的**先序、中序、后序**线索化（首结点无前驱、末结点无后继时对应空链域置 `NULL`）。则这三种线索二叉树中，最终仍为 **`NULL`** 的指针域个数依次是（ ）。",
+      "options": [
+        "A. `2`、`2`、`2`",
+        "B. `1`、`1`、`1`",
+        "C. `2`、`1`、`2`",
+        "D. `1`、`2`、`1`"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "**先序线索树**：先序首结点是根结点，因根有左子树（`lchild` 非空），首结点不产生 `NULL` 线索；先序末结点必是叶结点，其 `rchild` 无后继置 `NULL` $\\Rightarrow$ 仅 **1** 个 `NULL`！",
+        "**中序线索树**：中序首结点必无左孩（`lchild = NULL`），中序末结点必无右孩（`rchild = NULL`）$\\Rightarrow$ 共 **2** 个 `NULL`！",
+        "**后序线索树**：后序首结点必是叶结点（`lchild = NULL`）；后序末结点是根结点，因根有右子树（`rchild` 非空），末结点不产生 `NULL` 线索 $\\Rightarrow$ 仅 **1** 个 `NULL`！选 A `2, 2, 2` 是忽略了先序首/后序尾的根结点本就不含空链域！"
+      ],
+      "textbook_ref": "ds_yan_ch05_5",
+      "concept_section": "ds-05-binary-tree"
+    },
+    {
+      "q_id": "yan_exp_ch05a_19",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_05_bt_threaded",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 5.5.2 编码 Debug · 线索化收尾处理】在递归执行不带头结点的中序线索化函数 `InThreading(p)` 时，递归主体仅负责置 `p` 的空左链指向 `pre` 及 `pre` 的空右链指向 `p`。递归返回主调函数后，若**忘记**对全局最后停留的 `pre` 指针做收尾处理（`pre->rchild = NULL; pre->RTag = 1;`），则会造成的直接后果是（ ）。",
+      "options": [
+        "A. 中序遍历第一个结点的左线索标志 `LTag` 仍为 0，导致找不到遍历起点",
+        "B. 根结点的左右孩子指针被错误覆盖成线索",
+        "C. 整棵树中所有叶结点的右线索均未被建立",
+        "D. 中序遍历最后一个结点的 `RTag` 标志未被置为 `1`（仍保持 `0`），按线索顺访后继时可能误把 `NULL` 当作右孩子而解引用空指针"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "递归体中修改 `pre->RTag = 1` 是在访问**下一个结点 `p`** 时才延迟触发的；对于中序遍历的**最后一个结点**，后面再无新结点到来，因此 `InThreading` 返回时，该末结点的 `RTag` 尚未置 `1`！",
+        "如果忘记在主调函数末尾补上 `pre->rchild = NULL; pre->RTag = 1;`，后续查后继代码看到 `RTag == 0` 就会误以为该末结点还有右子树，执行 `q = p->rchild` 得到 `NULL` 后再读 `q->LTag` 直接崩溃！"
+      ],
+      "textbook_ref": "ds_yan_ch05_5",
+      "concept_section": "ds-05-binary-tree"
     }
   ]
 }

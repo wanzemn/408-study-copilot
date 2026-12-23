@@ -326,6 +326,353 @@
       ],
       "textbook_ref": "os_tang_ch07_3_1",
       "concept_section": "os-08-file-structure-dir"
+    },
+    {
+      "q_id": "tang2_exp_dir_01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_fcb_inode",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·7.3.1 逆向推算文件总数与目录项大小】某文件系统磁盘块大小为 $2\\text{ KB}$，某目录下所有文件等概率顺序检索。未采用索引结点分离时，每个完整 FCB 占 $64\\text{ B}$，查找到目标文件并获取其物理地址平均需读盘 $16.5$ 次；采用目录项与磁盘索引结点（inode）分离后，查找到目标文件并**读出其磁盘 inode** 总平均需读盘 $5.5$ 次（每个目录块恰好装满且目录项大小为 2 的幂）。则该目录中的文件总数以及分离后每个目录项的大小分别是（ ）。",
+      "options": [
+        "A. 1024 个、16 B",
+        "B. 1024 个、32 B",
+        "C. 512 个、16 B",
+        "D. 1056 个、16 B"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "由分离前平均读盘次数反推目录块数 $B_1$：$(B_1 + 1) / 2 = 16.5 \\implies B_1 = 32$ 块。每盘块可存放完整 FCB 个数 $= 2\\,048 / 64 = 32$，故目录中文件总数 $= 32 \\times 32 = 1\\,024$ 个。",
+        "由分离后“查目录 + 读出磁盘 inode（额外 +1 次！）”总平均读盘 $5.5$ 次反推目录块数 $B_2$：$(B_2 + 1) / 2 + 1 = 5.5 \\implies (B_2 + 1) / 2 = 4.5 \\implies B_2 = 8$ 块。",
+        "分离后每盘块存放目录项个数 $= 1\\,024 / 8 = 128$，故单个目录项大小 $= 2\\,048 / 128 = 16\\text{ B}$（A 正确；若忘减读 inode 的 1 次会错算出 $B_2 = 10$ 而无法匹配整数幂）。"
+      ],
+      "textbook_ref": "os_tang_ch07_3_1",
+      "concept_section": "os-08-file-structure-dir"
+    },
+    {
+      "q_id": "tang2_exp_dir_02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_fcb_inode",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·7.2.4 多级索引顺序文件查找复杂度】某按关键字有序排列的有结构文件包含 $N = 10^6$ 条记录。分别按以下三种方式组织并均采用**顺序查找**（忽略边界加 1 的微小差异）：① 无索引的顺序文件；② 单级索引顺序文件（均匀分为 $\\sqrt{N}$ 组）；③ 两级索引顺序文件（每级按 $\\sqrt[3]{N}$ 均匀分组）。则查找一条指定记录的平均比较次数分别约为（ ）。",
+      "options": [
+        "A. $5 \\times 10^5$、$500$、$100$",
+        "B. $5 \\times 10^5$、$1\\,000$、$150$",
+        "C. $10^6$、$1\\,000$、$100$",
+        "D. $5 \\times 10^5$、$2\\,000$、$300$"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "直接套用汤小丹第 4 版 7.2.4 经典公式（$N = 10^6 \\implies \\sqrt{N} = 1\\,000,\\; \\sqrt[3]{N} = 100$）：",
+        "① 无索引顺序文件平均查找 $\\dfrac{N}{2} = 5 \\times 10^5$ 次；② 单级索引顺序文件需顺序查主索引表（$\\dfrac{\\sqrt{N}}{2} = 500$）+ 顺序查组内记录（$\\dfrac{\\sqrt{N}}{2} = 500$），合计 $\\sqrt{N} = 1\\,000$ 次；",
+        "③ 两级索引顺序文件需依次顺序查一级索引（50）、二级索引（50）与组内记录（50），合计 $\\dfrac{3}{2}\\sqrt[3]{N} = 150$ 次（B 正确；选 A 误把单级漏乘 2 或两级漏算 $\\frac{3}{2}$ 系数）。"
+      ],
+      "textbook_ref": "os_tang_ch07_2_4",
+      "concept_section": "os-08-file-structure-dir"
+    },
+    {
+      "q_id": "tang2_exp_dir_03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_fcb_inode",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·7.2.2 & 7.2.3 变长记录寻址与索引文件】某未建立索引表的**变长记录顺序文件**存储在磁盘上，每条记录前附带记录长度字段 $L_i$。若应用程序需要高频执行“按记录号 $k$ 随机读取第 $k$ 条记录”以及“修改记录长度”，下列叙述中**正确**的是（ ）。",
+      "options": [
+        "A. 可直接按公式 $k \\times L_0$ 在 $O(1)$ 时间内计算出第 $k$ 条记录的起始逻辑偏移",
+        "B. 在串结构顺序文件中，即使记录定长且按存入时间排列，也能直接采用折半查找按关键字检索",
+        "C. 顺序文件最适合高频单记录随机插删，但无法用于磁带等顺序存储设备",
+        "D. 必须从文件头顺序读出前 $k-1$ 条记录的长度并累加才能定位第 $k$ 条记录；为此可改用**索引文件**实现随机存取"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "依据汤小丹第 4 版 7.2.3：变长记录顺序文件中每条记录长度不等，第 $k$ 条记录的起始偏移为 $\\sum_{i=0}^{k-1} (L_i + \\text{长度域})$，无法用 $k \\times L$ 直接计算（A 错），只能顺序扫描累加；为其建立定长表项的**索引文件**即可通过表项下标 $O(1)$ 随机定位（D 正确）。",
+        "C 错：正好说反——顺序文件在磁带上唯一有效且批量存取最快，但随机插删极困难；B 错：**串结构**记录按存入时间排列而非按关键字有序，不能执行折半查找（只有按关键字排序的**顺序结构**定长顺序文件才支持折半查找）。"
+      ],
+      "textbook_ref": "os_tang_ch07_2_3",
+      "concept_section": "os-08-file-structure-dir"
+    },
+    {
+      "q_id": "tang2_exp_dir_04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_fcb_inode",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·7.3.2 绝对路径 vs 相对路径磁盘 I/O 对比】某 UNIX 风格文件系统采用目录项与磁盘 inode 分离结构，每个目录文件均仅占 1 盘块，普通文件采用直接索引，且未启用路径名高速缓存（dcache）。假设进程访问文件 `/home/user/proj/src/main.c` 的第 1 个数据块：① 仅根目录 `/` 的目录数据块在内存时，按**绝对路径**查找并读出该数据块；② 当前工作目录为 `/home/user/proj` 且其目录数据块已在内存时，按**相对路径** `src/main.c` 查找并读出该数据块。这两种方式分别需要访问磁盘的次数是（ ）。",
+      "options": [
+        "A. 5 次、2 次",
+        "B. 8 次、3 次",
+        "C. 10 次、4 次",
+        "D. 10 次、5 次"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "① 绝对路径（`/` 数据块在内存，0 次）：依次跨过 4 级子目录 `home`（读 inode + 读目录块 = 2 次）、`user`（2 次）、`proj`（2 次）、`src`（2 次），再读 `main.c` 的 inode（1 次）和第 1 个数据块（1 次），总计 $4 \\times 2 + 2 = 10$ 次。",
+        "② 相对路径 `src/main.c`（当前目录 `proj` 数据块已在内存，0 次）：只需跨过 `src`（读 inode + 读目录块 = 2 次），再读 `main.c` 的 inode（1 次）和第 1 个数据块（1 次），总计 $2 + 2 = 4$ 次（C 正确）。",
+        "高频陷阱排雷：选 A（5、2）是忘了每级子目录自身必须先读其磁盘 inode 才能拿到目录数据块地址；相对路径直接省去中间 3 级目录共 6 次磁盘 I/O，直观解释了 2010 年 408 第 31 题设置当前工作目录的核心价值。"
+      ],
+      "textbook_ref": "os_tang_ch07_3_2",
+      "concept_section": "os-08-file-structure-dir"
+    },
+    {
+      "q_id": "tang2_exp_dir_05",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_fcb_inode",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·7.3.2 目录结构演进与哈希目录特征】关于单级目录、两级目录、树形目录、无环图（DAG）目录与哈希目录的对比，下列叙述中**错误**的是（ ）。",
+      "options": [
+        "A. 两级目录（MFD + UFD）解决了不同用户之间的文件重名问题，但仍不便于用户间合作共享文件",
+        "B. 树形目录层次清晰且允许不同子目录下出现同名文件，但纯树形结构本身不能直接表达多路径文件共享",
+        "C. 哈希目录通过散列函数将文件名直接映射为目录项位置，可实现近 $O(1)$ 查找，但需要处理散列冲突且不便于按文件名有序遍历",
+        "D. 采用单级目录结构时，只要不同用户将文件存放在不同的磁盘柱面上，就可以允许多个文件使用相同的文件名"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "**单级目录**全系统只有唯一一张目录表，所有文件名都在同一命名空间内线性排布，无论文件物理上存放在哪个柱面或磁道，都**绝对不允许重名**，故 D 错误。",
+        "A、B、C 均准确概括了汤小丹第 4 版 7.3.2–7.3.3 核心演进逻辑：两级目录隔绝不同用户的命名空间；树形目录通过路径名实现多级分类，引入共享后演进为无环图（DAG）目录；哈希目录查询极快但丧失字典序且需解决冲突。"
+      ],
+      "textbook_ref": "os_tang_ch07_3_2",
+      "concept_section": "os-08-file-structure-dir"
+    },
+    {
+      "q_id": "tang2_exp_dir_06",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_fcb_inode",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·7.5 文件保护、ACL 与目录权限语义】在 UNIX/Linux 权限模型与文件保护机制中，若普通用户 Alice 对目录 `/shared` 拥有读和写权限（`rwx`），而对 `/shared/note.txt`（属主为 Bob）仅拥有只读权限（`r--`），则下列判断中**正确**的是（ ）。",
+      "options": [
+        "A. Alice 无法修改 `note.txt` 的内容，但**可以删除** `/shared/note.txt`（未设粘滞位时），因为删除目录项取决于所在目录的写权限",
+        "B. Alice 既不能修改 `note.txt` 的内容，也绝对无法删除 `/shared/note.txt`，因为删除文件只取决于该文件本身的写权限",
+        "C. 目录文件的执行权限 `x` 表示允许将该目录文件作为二进制可执行程序直接加载运行",
+        "D. 访问控制表（ACL）按“主体（用户）”切分访问控制矩阵的行，而访问能力表（Capability List）按“客体（文件）”切分列"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "在 UNIX 目录与 inode 分离架构中，“删除文件（`unlink`）”实质上是从**父目录文件**中删去一条目录项，因此受控于**父目录的写与执行权限（`wx`）**，而非目标文件本身的写权限（除非父目录设置了粘滞位 `t`），故 Alice 可以删除 `note.txt`（A 正确，B 错误）。",
+        "C 错：目录文件的 `x` 权限含义是**允许搜索/穿越进入该目录**（作为路径名分量解析其下级目录项），而非执行二进制程序。",
+        "D 错：正好说反——**访问控制表（ACL）**按客体（文件）的列存储，记录“哪些用户能访问本文件”；**能力表（Capability List）**按主体（用户/进程）的行存储，记录“本用户持有哪些文件的访问权”。"
+      ],
+      "textbook_ref": "os_tang_ch07_5",
+      "concept_section": "os-08-file-structure-dir"
+    },
+    {
+      "q_id": "tang2_exp_dir_07",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_hard_soft_link",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·7.4 深度拓展：已打开文件的 `unlink()` 延迟回收】磁盘文件 `/a/f1` 初始硬链接计数 `nlink = 1`。系统依次执行：① 创建硬链接 `/a/f2` 指向 `/a/f1`；② 进程 $P$ 调用 `open(\"/a/f1\", O_RDONLY)` 打开该文件且暂不关闭；③ 管理员依次执行 `unlink(\"/a/f1\")` 和 `unlink(\"/a/f2\")` 删除两个目录项；④ 进程 $P$ 调用 `read()` 读取该文件，最后调用 `close()` 关闭。下列叙述中**正确**的是（ ）。",
+      "options": [
+        "A. 步骤 ③ 执行 `unlink(\"/a/f1\")` 时因文件正被进程 $P$ 打开而必然报错失败",
+        "B. 步骤 ③ 完成后，因 `nlink` 已降为 0，OS 立即回收该文件数据块，导致步骤 ④ 中 $P$ 的 `read()` 读出乱码或报错",
+        "C. 步骤 ③ 完成后，`nlink` 降为 0 但内存索引结点的打开计数仍为 1，进程 $P$ 仍可正常读完原数据；直至步骤 ④ 调用 `close()` 后才真正回收磁盘 inode 与数据块",
+        "D. 步骤 ③ 仅删除目录项但不修改 `nlink`，因此该文件在 $P$ 关闭后仍永久占用磁盘空间无法回收"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "UNIX/Linux 文件系统的双计数回收铁律：一个文件的磁盘 inode 与数据块只有在**磁盘硬链接计数 `nlink == 0` 且 内存打开引用计数 `open_count == 0`** 两个条件同时满足时，才真正被系统回收！",
+        "步骤 ③ 删除两个目录项后，虽然所有路径名都已消失（`nlink = 0`，其他新进程再也找不到它），但进程 $P$ 的打开文件表仍持有内存 inode 引用（`open_count = 1`），故 $P$ 在步骤 ④ 仍可完整读取原数据，直到 `close()` 使 `open_count` 也归零后才释放磁盘空间（C 正确）。",
+        "干扰项排除：A 错（UNIX 允许对已打开文件执行 `unlink`，常用于创建退出即自动清理的匿名临时文件）；B 错（忽视了内存打开计数保护）。"
+      ],
+      "textbook_ref": "os_tang_ch07_4",
+      "concept_section": "os-08-file-structure-dir"
+    },
+    {
+      "q_id": "tang2_exp_dir_08",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_hard_soft_link",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·7.4.2 符号链接跨目录解析的磁盘 I/O 精算】某 UNIX 文件系统根目录 `/` 的目录数据块已常驻内存，其余所有目录及普通文件的 inode 与数据块均在磁盘上，每个目录仅占 1 盘块，普通文件采用直接索引且未启用 dcache。已知 `/d1/sym` 是指向 `/d2/target.dat` 的**符号链接（软链接）**（路径字符串存放在 `sym` 的 1 个磁盘数据块中）。现进程要打开并读取 `/d1/sym` 所指向目标文件的第 1 个数据块，共需访问磁盘多少次？若改用位于 `/d1/hard` 的**硬链接**直接指向同一目标文件，又需访问磁盘多少次？（ ）",
+      "options": [
+        "A. 6 次、4 次",
+        "B. 7 次、4 次",
+        "C. 8 次、4 次",
+        "D. 8 次、5 次"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "符号链接 `/d1/sym` 全链路拆解（根目录 `/` 在内存，0 次）：① 读 `d1` inode → ② 读 `d1` 目录块得 `sym` inode 号 → ③ 读 `sym` inode（识别为符号链接类型！）→ ④ 读 `sym` 数据块取出路径字符串 `\"/d2/target.dat\"` → ⑤ 回到内存中的 `/` 查得 `d2` inode 号，读 `d2` inode → ⑥ 读 `d2` 目录块得 `target.dat` inode 号 → ⑦ 读 `target.dat` inode → ⑧ 读 `target.dat` 第 1 个数据块，共计 **8 次**磁盘 I/O！",
+        "硬链接 `/d1/hard` 链路拆解：① 读 `d1` inode → ② 读 `d1` 目录块直接拿到 `target.dat` 的同一个 inode 号 → ③ 读 `target.dat` inode → ④ 读 `target.dat` 第 1 个数据块，仅需 **4 次**磁盘 I/O！",
+        "选 A（6 次）是漏读了 `sym` 自身的数据块或目录 inode；本题直观量化了软链接比硬链接额外多出整整一轮路径解析的 I/O 代价（C 正确）。"
+      ],
+      "textbook_ref": "os_tang_ch07_4_2",
+      "concept_section": "os-08-file-structure-dir"
+    },
+    {
+      "q_id": "tang2_exp_dir_09",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_hard_soft_link",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·7.4 硬链接绑定 inode vs 软链接绑定路径名】初始时目录中存在文件 `F1`（内容为 `\"V1\"`，对应磁盘索引结点 `#10`，链接计数为 1）。依次执行如下 4 步操作：① 为 `F1` 建立硬链接 `H1`；② 为 `F1` 建立符号链接（软链接）`S1`（对应独立索引结点 `#20`）；③ 删除 `F1`；④ 在同一目录下新建同名文件 `F1`（内容为 `\"V2\"`，分配新索引结点 `#30`）。此时通过 `H1` 和 `S1` 分别读出的内容以及 `#10` 的链接计数是（ ）。",
+      "options": [
+        "A. `\"V1\"`、`\"V1\"`、1",
+        "B. `\"V2\"`、`\"V2\"`、0",
+        "C. `\"V1\"`、`\"V2\"`、2",
+        "D. `\"V1\"`、`\"V2\"`、1"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "步骤 ① 后 `F1` 与 `H1` 均指向 `#10`（`#10.count = 2`）；步骤 ② 建软链接 `S1`（`#20` 内仅存路径名 `\"F1\"`，不改 `#10.count`）；步骤 ③ 删除 `F1` 目录项后，`#10.count` 减为 **1**，底层数据 `\"V1\"` 借 `H1` 得以保留，而 `S1` 暂时悬空。",
+        "步骤 ④ 新建同名文件 `F1` 分配了全新 inode `#30`（存 `\"V2\"`），与 `#10` 无关！因此：硬链接 `H1` 仍绑定旧 `#10`，读出 **`\"V1\"`** 且 `#10.count` 仍为 **1**；而软链接 `S1` 按路径名 `\"F1\"` 动态重新解析，命中新建的 `F1`（`#30`），读出 **`\"V2\"`**（D 正确）！",
+        "选 A/C 是误以为软链接也静态绑定 inode 或误把新文件 `F1` 算进了 `#10` 的链接计数。"
+      ],
+      "textbook_ref": "os_tang_ch07_4",
+      "concept_section": "os-08-file-structure-dir"
+    },
+    {
+      "q_id": "tang2_exp_dir_10",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_hard_soft_link",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·7.4 无环图目录约束：为何禁止对目录建立硬链接】现代 UNIX/Linux 文件系统通常禁止普通用户对**目录**建立硬链接，却允许对目录建立符号链接（软链接）。其最根本的系统级原因在于，若允许对目录自由建立硬链接，可能直接引发（ ）。\nⅠ. 在目录树中引入环路，使递归目录遍历（如备份、查找）陷入无限循环\nⅡ. 破坏无环图（DAG）性质，导致环内子目录与父目录相互保持非零引用计数，删除后成为无法回收的磁盘孤岛\nⅢ. 目录硬链接无法在同一磁盘分区内找到目标目录的 inode 号",
+      "options": [
+        "A. 仅Ⅰ、Ⅱ",
+        "B. 仅Ⅰ、Ⅲ",
+        "C. 仅Ⅱ、Ⅲ",
+        "D. Ⅰ、Ⅱ和Ⅲ"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "Ⅰ、Ⅱ 正确：若允许在子目录 `/a/b` 中建立指向祖先目录 `/a` 的硬链接，目录图将从无环图（DAG）退化为**有环图**：① 递归遍历命令（如 `find`/`du`）若无环检测将死循环；② 更致命的是，当外部删除 `/a` 后，环内节点仍相互指向使各自 `nlink >= 1`，基于引用计数的回收机制永远无法释放这批孤立目录及文件，造成永久磁盘泄漏。",
+        "Ⅲ 错误：同一分区内完全可以通过 inode 号指向任意目录（事实上每个目录自带的 `.` 与 `..` 就是由内核严格受控维护的特殊目录硬链接）；而允许目录软链接是因为软链接不增加目标 `nlink` 计数，且内核可通过限制最大解析层数（返回 `ELOOP`）轻易阻断死循环（A 正确）。"
+      ],
+      "textbook_ref": "os_tang_ch07_4",
+      "concept_section": "os-08-file-structure-dir"
+    },
+    {
+      "q_id": "tang2_exp_dir_11",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_hard_soft_link",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·7.3 & 7.4 同分区移动文件 vs 跨分区移动文件】某 $2\\text{ GB}$ 的视频文件原位于 `/data/a.mp4`（ext4 根分区）。管理员分别执行：① 同分区移动 `mv /data/a.mp4 /archive/b.mp4`（耗时不足 $1\\text{ ms}$）；② 跨分区移动 `mv /archive/b.mp4 /mnt/usb/c.mp4`（`/mnt/usb` 挂载了另一块 U 盘，耗时约 $40\\text{ s}$）。造成两者耗时相差数万倍的根本机制差异是（ ）。",
+      "options": [
+        "A. 同分区 `mv` 仅需修改目录项指针，原文件 inode 号与 $2\\text{ GB}$ 数据块均保持原位不动；跨分区 `mv` 必须在新分区分配新 inode、完整拷贝 $2\\text{ GB}$ 数据后再删除源文件",
+        "B. 同分区 `mv` 使用 DMA 高速拷贝了 $2\\text{ GB}$ 数据块，而跨分区 `mv` 只能用 CPU 程序查询方式逐字节搬运",
+        "C. 同分区 `mv` 实际上只为 `/data/a.mp4` 建立了一个符号链接，因此无需移动数据",
+        "D. 同分区 `mv` 直接在原文件的磁盘 inode 内部将“文件名”字段从 `a.mp4` 改写为 `b.mp4` 即可"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "同一文件系统分区内所有目录共享同一套 inode 编号空间，因此同分区 `mv`（即 `rename()` 系统调用）只需在目标目录 `/archive` 写入 `(b.mp4, 原 inode 号)` 并删去 `/data` 中的旧目录项，完全不触动 $2\\text{ GB}$ 数据块（$O(1)$ 毫秒级完成）。",
+        "跨分区移动因两分区 inode 表与空闲数据块池完全独立，内核无法复用原 inode 号，只能退化为“新建目标文件 + 完整读写拷贝 $2\\text{ GB}$ 数据 + `unlink` 删除原文件”（A 正确）。",
+        "高频概念排雷：D 错在以为磁盘 **inode 内部存放文件名**（文件名只存于目录项中！）；C 错在 `mv` 移动后旧路径已不存在，绝非建符号链接。"
+      ],
+      "textbook_ref": "os_tang_ch07_3_1",
+      "concept_section": "os-08-file-structure-dir"
+    },
+    {
+      "q_id": "tang2_exp_dir_12",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_open_table",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·7.3 深度拓展：`fork()` 共享偏移 vs 独立 `open()` 偏移隔离】磁盘文件 `data.txt` 的内容为 8 字节 `\"ABCDEFGH\"`。考察如下两种场景（均按顺序先完前一次读再执行后一次读）：\n- **场景甲**：父进程先调用 `fd = open(\"data.txt\", O_RDONLY)`，随后调用 `fork()` 创建子进程；父进程先从 `fd` 读 2 字节，子进程紧接着从继承的 `fd` 读 2 字节；\n- **场景乙**：两个独立进程 $P_1$ 和 $P_2$ 各自调用 `open(\"data.txt\", O_RDONLY)`；$P_1$ 先读 2 字节，随后 $P_2$ 读 2 字节。\n\n则场景甲中子进程读到的内容与场景乙中 $P_2$ 读到的内容分别是（ ）。",
+      "options": [
+        "A. `\"AB\"`、`\"AB\"`",
+        "B. `\"CD\"`、`\"CD\"`",
+        "C. `\"CD\"`、`\"AB\"`",
+        "D. `\"AB\"`、`\"CD\"`"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "**场景甲（先 `open` 后 `fork`）**：`fork()` 会复制父进程的**进程打开文件表**，使父子进程各自的 `fd` 指向内核中**同一个系统打开文件表项（VFS `file` 对象）**，从而**共享同一个当前读写偏移指针 `f_pos`**！父进程读走 `\"AB\"` 后 `f_pos` 推进到 2，子进程紧接着读取便得到 **`\"CD\"`**。",
+        "**场景乙（各自独立 `open`）**：每次调用 `open()` 都会在系统打开文件表中创建一条**新的独立表项（独立的 `file` 对象与各自初始化为 0 的 `f_pos`）**，仅在底层共享唯一 1 份内存 `inode`；故 $P_1$ 读完 `\"AB\"` 丝毫不影响 $P_2$ 的 `f_pos`，$P_2$ 仍从偏移 0 读出 **`\"AB\"`**（C 正确）。",
+        "本题精准区分了“共享内存 `inode`”与“共享系统打开文件表项（偏移指针 `f_pos`）”的层次差异！"
+      ],
+      "textbook_ref": "os_tang_ch07_3_1",
+      "concept_section": "os-08-file-structure-dir"
+    },
+    {
+      "q_id": "tang2_exp_dir_13",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_open_table",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·7.3 两级打开文件表与 `dup()` 表项数精算】初始时磁盘文件 `F` 未被任何进程打开。随后依次执行：① 进程 $P_1$ 调用 `fd1 = open(\"F\", O_RDONLY)`；② $P_1$ 调用 `fd2 = dup(fd1)` 复制文件描述符；③ 进程 $P_2$ 独立调用 `fd3 = open(\"F\", O_RDONLY)`。此时，系统中与文件 `F` 对应的**进程打开文件表项总数**、**系统打开文件表项数（`file` 对象数）**以及**内存活跃索引结点（`inode`）份数**分别是（ ）。",
+      "options": [
+        "A. 3、3、1",
+        "B. 3、2、1",
+        "C. 2、2、1",
+        "D. 3、2、2"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "三层内核数据结构精准计数：\n1. **进程打开文件表项**：$P_1$ 中占 `fd1` 和 `fd2` 2 项，$P_2$ 中占 `fd3` 1 项，共计 **3 项**；\n2. **系统打开文件表项（`file` 对象）**：`dup(fd1)` 不新建系统表项，仅让 `fd2` 与 `fd1` 指向同一项并使其引用计数增至 2；$P_2$ 独立 `open()` 新建第 2 项，故系统表项共 **2 项**；\n3. **内存活跃 `inode`**：同一磁盘文件在全系统内核中**恒唯一保留 1 份内存 `inode`**（打开计数加至 2），共 **1 份**。",
+        "综上三元组为 **`3、2、1`**（B 正确；选 A 误以为 `dup()` 也会新建系统打开文件表项；选 D 误以为多进程打开会复制多份内存 `inode`）。"
+      ],
+      "textbook_ref": "os_tang_ch07_3_1",
+      "concept_section": "os-08-file-structure-dir"
+    },
+    {
+      "q_id": "tang2_exp_dir_14",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_open_table",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·7.3 描述符最小空闲分配与输出重定向原理】UNIX/Linux 进程启动时默认在进程打开文件表中占用 `fd = 0`（标准输入）、`fd = 1`（标准输出）和 `fd = 2`（标准错误）。若某进程先执行 `close(1)`，紧接着调用 `newfd = open(\"out.log\", O_WRONLY | O_CREAT, 0644)`，随后调用 `printf(\"408\")`（底层向 `fd = 1` 写入）。则 `newfd` 的返回值与字符串 `\"408\"` 的去向分别是（ ）。",
+      "options": [
+        "A. `newfd = 3`，`\"408\"` 输出到终端屏幕",
+        "B. `newfd = 3`，`printf(\"408\")` 因 `fd = 1` 已关闭而写入失败",
+        "C. `newfd = 1`，`\"408\"` 被写入磁盘文件 `out.log`",
+        "D. `newfd = 0`，`\"408\"` 被写入磁盘文件 `out.log`"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "UNIX/Linux 文件描述符分配铁律：`open()` 总是扫描当前进程的打开文件表，分配**最小的未使用非负整数下标**作为新文件描述符！",
+        "进程先执行 `close(1)` 释放了 `1` 号槽位（此时 `0` 与 `2` 仍被占用），因此紧接着调用 `open(\"out.log\", ...)` 必然返回 **`newfd = 1`**，令 `fd = 1` 指向 `out.log` 的系统打开文件表项。",
+        "此后标准库函数 `printf()` 照常向 `fd = 1` 发起 `write()` 系统调用，数据便透明地写入 `out.log`——这正是 Shell 实现输出重定向（`>`）的底层内核原理（C 正确）。"
+      ],
+      "textbook_ref": "os_tang_ch07_3_1",
+      "concept_section": "os-08-file-structure-dir"
+    },
+    {
+      "q_id": "tang2_exp_dir_15",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_open_table",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·7.1 文件基本操作与 `lseek()` 底层行为】关于文件操作相关系统调用（`open`、`read`、`write`、`lseek`、`close`、`unlink`）的底层行为，下列叙述中**错误**的是（ ）。",
+      "options": [
+        "A. `open()` 和 `unlink()` 均接收文件路径名作为参数，需要按名检索目录文件",
+        "B. `lseek(fd, offset, whence)` 仅修改内存打开文件表中记录的当前读写偏移指针，本身并不引发磁盘数据块的读写 I/O",
+        "C. 每次调用 `read()` 或 `write()` 后，操作系统都会自动将当前读写偏移指针向后推进实际读写的字节数",
+        "D. 调用 `lseek()` 将文件读写偏移指针移动到目标字节处时，操作系统会立即将该偏移所在的磁盘块预读进用户缓冲区"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "`lseek()` 是纯内存元数据修改操作：它仅根据 `offset` 和基准位置（文件头/当前位置/文件尾）更新内核系统打开文件表（VFS `file` 对象）中的当前偏移量 `f_pos` 并返回新偏移，**绝不会立刻触发磁盘读盘或将数据读入用户缓冲区**（真正的数据读取发生在随后的 `read()` 时），故 D 错误、B 正确。",
+        "A、C 均正确：`open/unlink` 需按名检索目录；顺序读写时内核自动推进 `f_pos`。"
+      ],
+      "textbook_ref": "os_tang_ch07_1",
+      "concept_section": "os-08-file-structure-dir"
+    },
+    {
+      "q_id": "tang2_exp_dir_16",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_04_open_table",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·7.3 同进程两次独立 `open()` 的偏移覆盖陷阱】磁盘文件 `f.txt` 初始内容为 `\"123456\"`（6 字节）。某单线程进程 $P$ 连续两次调用 `open()`（均未指定 `O_APPEND` 追加标志）：\n```c\nint fd1 = open(\"f.txt\", O_RDWR);\nint fd2 = open(\"f.txt\", O_RDWR);\nwrite(fd1, \"AB\", 2);\nwrite(fd2, \"CD\", 2);\n```\n全部执行完毕并刷新到磁盘后，文件 `f.txt` 的内容是（ ）。",
+      "options": [
+        "A. `\"CD3456\"`",
+        "B. `\"ABCD56\"`",
+        "C. `\"AB3456\"`",
+        "D. `\"123456ABCD\"`"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "即使在**同一个进程**内部，连续调用两次 `open()` 也会在内核**系统打开文件表**中创建**两个完全独立的表项（两个独立 VFS `file` 对象）**，因此 `fd1` 和 `fd2` 拥有各自独立的当前读写偏移指针，初值均为 `0`！",
+        "`write(fd1, \"AB\", 2)` 从偏移 `0` 写入使文件内容变为 `\"AB3456\"`（仅 `fd1` 的偏移推进至 2，`fd2` 的偏移仍停在 `0`！）；接着 `write(fd2, \"CD\", 2)` 同样从偏移 `0` 写入，直接**覆盖了 `\"AB\"`**，最终文件内容为 **`\"CD3456\"`**（A 正确）。",
+        "易错干扰项 B（`\"ABCD56\"`）是把“两次独立 `open()`”错当成了“一次 `open()` + 一次 `dup()`”（只有 `dup()` 或 `fork()` 继承才会共享偏移指针，或指定 `O_APPEND` 才会每次写前原子定位到文件尾）。"
+      ],
+      "textbook_ref": "os_tang_ch07_3_1",
+      "concept_section": "os-08-file-structure-dir"
     }
   ]
 }

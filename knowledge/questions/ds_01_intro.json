@@ -308,6 +308,397 @@
       ],
       "textbook_ref": "ds_yan_ch01_4",
       "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "yan_exp_ch01_01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_01_concept_adt",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 1.2 深度拓展】若要设计一个支持“频繁在任意给定位置插入/删除，且需按逻辑顺序访问”的抽象数据类型（ADT），从数据结构三要素角度分析，下列说法中**错误**的是（ ）。",
+      "options": [
+        "A. 该 ADT 的逻辑结构属于线性结构，其定义独立于底层是顺序存储还是链式存储",
+        "B. 同一逻辑结构选择不同的存储结构，其基本操作（如按位序查找、指定结点后插）的时间复杂度可以截然不同",
+        "C. 只要确定了数据的逻辑结构和存储结构，其上定义的全部运算（如查找、排序）的算法实现方式也就随之唯一确定",
+        "D. 链式存储结构中各结点的存储单元地址可以连续也可以不连续，但单个结点内部的数据域与指针域通常是连续存放的"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "C 错误：数据的逻辑结构与存储结构确定后，只规定了“存什么”和“怎么存”，同一种运算在相同存储结构上仍可设计出**多种不同算法**（例如在有序顺序表上既可用顺序查找也可用折半查找，排序也有插入、快排、归并等多种实现）。",
+        "A、B 正确：逻辑结构刻画元素间的抽象关系，独立于物理实现；而运算效率（时间复杂度）强依赖于所选存储结构。",
+        "D 正确（高频细节点）：链式存储不要求**结点之间**地址连续，但**单个结构体结点内部**各成员（数据域与指针域）在内存中是连续分配的。"
+      ],
+      "textbook_ref": "ds_yan_ch01_2",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "yan_exp_ch01_02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_01_concept_adt",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 1.2.2 举一反三】408 考纲严格区分“逻辑结构”与“存储结构”。下列各组数据结构术语中，**全部**绑定了具体物理存储结构（而非纯逻辑结构）的是（ ）。",
+      "options": [
+        "A. 顺序表、循环队列、哈希表、静态链表",
+        "B. 栈、队列、二叉树、有向无环图",
+        "C. 线性表、顺序栈、双向链表、邻接表",
+        "D. 串、满二叉树、哈夫曼树、优先队列"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "A 全部属于存储结构：顺序表是线性表的顺序存储，循环队列是队列的顺序数组实现，哈希表属于散列存储，静态链表是用一维数组加游标实现的链式存储。",
+        "B 与 D 均为纯**逻辑结构**（满二叉树、哈夫曼树、优先队列只刻画树形/优先级逻辑特性，可用数组也可用链式实现）；C 混入了纯逻辑结构“线性表”。"
+      ],
+      "textbook_ref": "ds_yan_ch01_2",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "yan_exp_ch01_03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_01_concept_adt",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 1.4.1 深度拓展】下列关于算法五大特性（有穷性、确定性、可行性、输入、输出）及评价标准的叙述中，**正确**的是（ ）。",
+      "options": [
+        "A. 算法与程序完全等价，任何能够通过编译并在计算机上持续循环监听请求的操作系统服务程序都是标准算法",
+        "B. “确定性”要求算法对不同的输入必须产生互不相同的输出结果，以避免二义性",
+        "C. 只要某算法满足正确性，当输入非法参数（如负数下标或空指针）时它就一定能优雅报错而不崩溃",
+        "D. 算法可以有 0 个输入，但至少要有 1 个输出；确定性要求每条指令无二义，且对相同输入必沿相同路径产生唯一确定的输出"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "D 正确：严蔚敏原书 1.4.1 明确规定算法允许 0 个或多个输入、必须有 1 个或多个输出，且确定性指同一输入只能得出相同结果、每步含义明确无二义。",
+        "A 混淆了“程序”与“算法”：死循环运行的操作系统服务程序不满足**有穷性**，因此是程序而非算法。",
+        "B 将“确定性”误曲解为数学上的单射；C 混淆了**正确性**（对合法输入输出正确结果）与**健壮性/鲁棒性**（对非法输入做出恰当响应）。"
+      ],
+      "textbook_ref": "ds_yan_ch01_4",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "yan_exp_ch01_04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_01_concept_adt",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 1.2–1.3 & 习题1.5(3) 深化】关于抽象数据类型（ADT）与同一逻辑结构中数据元素的特性，下列说法中**正确**的是（ ）。",
+      "options": [
+        "A. 同一逻辑结构中的所有数据元素具有相同特性，不仅指各元素包含的数据项个数相同，而且对应数据项的类型必须一致",
+        "B. 抽象数据类型三元组 $(D, S, P)$ 中的 $S$ 表示该类型在内存中的物理存储结构",
+        "C. 数据对象是具有不同性质的数据元素的集合，而数据项是数据的基本单位",
+        "D. 采用 ADT 设计程序时，一旦底层实现由顺序表切换为单链表，所有调用方业务代码都必须随之重写"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "A 正确（严蔚敏习题 1.5(3) 原书口径）：同一数据对象/逻辑结构中的各数据元素必须同构，即数据项的个数相同且对应数据项的类型一致。",
+        "B 错误：ADT 三元组 $(D, S, P)$ 中 $D$ 为数据对象、$S$ 为 $D$ 上的**逻辑关系集**、$P$ 为基本操作集，完全不涉及物理存储结构。",
+        "C 错把数据元素与数据项颠倒，且数据对象是**性质相同**的数据元素集合；D 违背了 ADT 封装与信息隐藏的根本目的。"
+      ],
+      "textbook_ref": "ds_yan_ch01_2",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "yan_exp_ch01_05",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_01_concept_adt",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 1.2 & 习题1.5(6) 拓展】下列关于逻辑结构分类及典型数据结构归属的判断中，**全部正确**的一组是（ ）。\nⅠ. 串（字符串）是一种特殊的线性结构，其数据元素限定为单个字符\nⅡ. 多维数组和广义表均可视为线性表的推广结构\nⅢ. 栈和队列因限制了插入/删除的端点，所以它们不属于线性结构而属于非线性结构\nⅣ. 集合结构中元素间除“同属一个集合”外无其他关系，属于非线性结构",
+      "options": [
+        "A. 仅Ⅰ、Ⅲ",
+        "B. 仅Ⅱ、Ⅲ、Ⅳ",
+        "C. 仅Ⅰ、Ⅱ、Ⅳ",
+        "D. Ⅰ、Ⅱ、Ⅲ、Ⅳ"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "Ⅰ、Ⅱ、Ⅳ 均符合严蔚敏第 3 版口径：串是元素为字符的线性表；数组和广义表是线性表的推广；集合、树、图统归为非线性结构。",
+        "Ⅲ 是经典陷阱：栈和队列虽然限制了运算端点，但其元素间仍然严格满足“一对一”的前驱/后继关系，本质属于**操作受限的线性结构**！"
+      ],
+      "textbook_ref": "ds_yan_ch01_2",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "yan_exp_ch01_06",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_01_concept_adt",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 1.4.3 & 习题1.5(5) 深化】关于算法时间复杂度的评价原则与影响因素，下列说法中**错误**的是（ ）。",
+      "options": [
+        "A. 同一算法的时间复杂度不仅取决于问题规模 $n$，还可能取决于待处理数据的初始状态（如直接插入排序在正序与逆序下的性能差异）",
+        "B. 在未作特殊说明时，算法分析与 408 考纲通常以**最坏时间复杂度**作为算法时间性能的基本保证",
+        "C. 采用事前分析估算（大 $O$ 渐近分析）统计基本语句频度，其结论独立于具体的 CPU 主频与操作系统环境",
+        "D. 若算法甲的最坏时间复杂度为 $O(n\\log_2 n)$、算法乙为 $O(n^2)$，则在任意输入规模 $n \\ge 1$ 下算法甲的实际执行时间都严格少于算法乙"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "D 错误：大 $O$ 渐近记号刻画的是 $n \\to \\infty$ 时的增长率上界，隐藏了常数因子与低次项；当问题规模 $n$ 较小时，常数极小的 $O(n^2)$ 算法（如直接插入排序）完全可能快于 $O(n\\log_2 n)$ 算法。",
+        "A、B、C 均准确对应严蔚敏原书 1.4.3：时间复杂度受问题规模与数据初态共同影响（习题 1.5(5)），默认关注最坏情况，且事前估算独立于软硬件环境。"
+      ],
+      "textbook_ref": "ds_yan_ch01_4",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "408_2011_01",
+      "source": "real_408",
+      "year": 2011,
+      "sub_point_id": "ds_01_time_complexity",
+      "q_type": "single_choice",
+      "stem": "【2011·408 第1题】设 $n$ 是描述问题规模的非负整数，下面程序片段的时间复杂度是（ ）。\n```c\nx = 2;\nwhile (x < n / 2)\n    x = 2 * x;\n```",
+      "options": [
+        "A. $O(\\log_2 n)$",
+        "B. $O(n)$",
+        "C. $O(n\\log_2 n)$",
+        "D. $O(n^2)$"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "基本语句 `x = 2 * x` 每执行 1 次，`x` 翻倍。设共执行 $t$ 次后退出循环，初始 $x = 2 = 2^1$，执行 $t$ 次后 $x = 2^{t+1}$。",
+        "循环终止时满足 $2^{t+1} \\ge n/2 > 2^t$，解得 $t \\approx \\log_2(n/2) - 1 = \\log_2 n - 2$。",
+        "忽略常数项 $-2$，渐近时间复杂度为 $O(\\log_2 n)$。注意循环上限中的常数因子 $1/2$ 不会改变对数阶。"
+      ],
+      "textbook_ref": "ds_yan_ch01_4",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "yan_exp_ch01_07",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_01_time_complexity",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 习题1.6(1) 改编】下列程序段中，变量 `n` 为正整数问题规模，其时间复杂度是（ ）。\n```c\nint x = 90, y = 100;\nwhile (y > 0) {\n    if (x > 100) { x -= 10; y--; }\n    else x++;\n}\n```",
+      "options": [
+        "A. $O(n)$",
+        "B. $O(\\log_2 n)$",
+        "C. $O(1)$",
+        "D. 陷入死循环无法终止"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "追踪循环过程：`x` 从 $90$ 递增 $11$ 次到达 $101$ 后进入 `if` 分支减为 $91$ 并使 `y` 减 $1$；此后每 $10$ 次 `x++` 触发 $1$ 次 `x -= 10; y--`，总共精确执行 $11 + 1 + 99 \\times 11 = 1101$ 次循环后 `y == 0` 停机。",
+        "因为总执行次数是与问题规模 $n$ 完全无关的有限常数 $1101$，所以该程序段的时间复杂度为 **$O(1)$**。",
+        "常见陷阱（选 D 或 A）：未验算 `x` 减 10 后可再次回升超过 100 而误判死循环，或把较复杂的循环体惯性判为 $O(n)$。"
+      ],
+      "textbook_ref": "ds_yan_ch01_4",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "yan_exp_ch01_08",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_01_time_complexity",
+      "q_type": "single_choice",
+      "stem": "【408 举一反三 · 非线性累加步长】设 $n$ 为正整数，下列程序段的时间复杂度是（ ）。\n```c\nint i = 1, sum = 0;\nwhile (sum < n) {\n    sum += i;\n    i++;\n}\n```",
+      "options": [
+        "A. $O(\\log_2 n)$",
+        "B. $O(n)$",
+        "C. $O(n\\log_2 n)$",
+        "D. $O(n^{1/2})$"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "设循环体执行 $k$ 次后退出循环，此时累加和满足 $\\text{sum} = 1 + 2 + \\dots + k = \\frac{k(k + 1)}{2} \\ge n$（且前一步 $\\frac{(k-1)k}{2} < n$）。",
+        "解一元二次不等式得 $k \\approx \\sqrt{2n}$，忽略常数因子 $\\sqrt{2}$，时间复杂度为 **$O(n^{1/2})$**（即 $O(\\sqrt{n})$）。",
+        "高频误判（选 A 或 B）：只有乘以常数的等比增长（如 `i *= 2`）才是 $O(\\log_2 n)$，等差步长累加产生的是二次函数，反函数必为平方根阶！"
+      ],
+      "textbook_ref": "ds_yan_ch01_4",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "yan_exp_ch01_09",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_01_time_complexity",
+      "q_type": "single_choice",
+      "stem": "【408 举一反三 · 调和级数嵌套循环】设 $n$ 为正整数，下列程序段的时间复杂度是（ ）。\n```c\nint count = 0;\nfor (int i = 1; i <= n; i++)\n    for (int j = 1; j <= n; j += i)\n        count++;\n```",
+      "options": [
+        "A. $O(n\\log_2 n)$",
+        "B. $O(n^2)$",
+        "C. $O(n)$",
+        "D. $O(n\\sqrt{n})$"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "当外层变量取定 $i$ 时，内层循环以步长 $i$ 从 $1$ 走到 $n$，执行次数为 $\\lceil n / i \\rceil \\approx \\frac{n}{i}$。",
+        "将所有 $i = 1, 2, \\dots, n$ 的执行次数求和，得调和级数：$n\\left(1 + \\frac{1}{2} + \\frac{1}{3} + \\dots + \\frac{1}{n}\\right) = n(\\ln n + \\gamma) + O(n) = O(n\\log_2 n)$。",
+        "经典高区分度陷阱（选 B）：只看两层 `for` 循环上限都是 $n$ 就草率相乘判成 $O(n^2)$，忽略了内层步长 `j += i` 随外层 `i` 线性增大！"
+      ],
+      "textbook_ref": "ds_yan_ch01_4",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "yan_exp_ch01_10",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_01_time_complexity",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 例1.8 深度验算】设 $n$ 为正整数，下列三重循环中基本语句 `x++` 的**精确执行次数**以及该程序段的时间复杂度分别是（ ）。\n```c\nint x = 0;\nfor (int i = 1; i <= n; i++)\n    for (int j = 1; j <= i; j++)\n        for (int k = 1; k <= j; k++)\n            x++;\n```",
+      "options": [
+        "A. $\\dfrac{n(n+1)}{2}$，$O(n^2)$",
+        "B. $\\dfrac{n(n-1)(n-2)}{6}$，$O(n^3)$",
+        "C. $\\dfrac{n^3}{6}$，$O(n^3)$",
+        "D. $\\dfrac{n(n+1)(n+2)}{6}$，$O(n^3)$"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "由内向外逐层求和：$\\sum_{i=1}^{n}\\sum_{j=1}^{i} j = \\sum_{i=1}^{n}\\frac{i(i+1)}{2} = \\frac{1}{2}\\left[\\frac{n(n+1)(2n+1)}{6} + \\frac{n(n+1)}{2}\\right] = \\frac{n(n+1)(n+2)}{6} = \\binom{n+2}{3}$。",
+        "代特值秒验：当 $n = 1$ 时执行 $1$ 次，仅 D 满足 $\\frac{1 \\times 2 \\times 3}{6} = 1$（B 得 $0$、C 得 $1/6$ 立即排除）；当 $n = 3$ 时执行 $1 + (1+2) + (1+2+3) = 10 = \\frac{3\\times 4\\times 5}{6}$。",
+        "最高次项为 $\\frac{1}{6}n^3$，故渐近时间复杂度为 $O(n^3)$。"
+      ],
+      "textbook_ref": "ds_yan_ch01_4",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "yan_exp_ch01_11",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_01_time_complexity",
+      "q_type": "single_choice",
+      "stem": "【408 举一反三 · 分治递推式对比】已知三个递归算法的时间复杂度递推方程（设 $n = 2^k$，$T(1) = O(1)$）分别为：\n① $T_1(n) = 2T_1(n/2) + O(1)$\n② $T_2(n) = T_2(n/2) + O(n)$\n③ $T_3(n) = 2T_3(n/2) + O(n)$\n则 $T_1(n)$、$T_2(n)$、$T_3(n)$ 的渐近时间复杂度依次是（ ）。",
+      "options": [
+        "A. $O(\\log_2 n)$、$O(n\\log_2 n)$、$O(n^2)$",
+        "B. $O(n\\log_2 n)$、$O(n)$、$O(n^2)$",
+        "C. $O(n)$、$O(n)$、$O(n\\log_2 n)$",
+        "D. $O(n)$、$O(n\\log_2 n)$、$O(n\\log_2 n)$"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "① 展开为满二叉树结点和：$1 + 2 + 4 + \\dots + 2^k = 2n - 1 = O(n)$（如二叉树递归遍历）。",
+        "② 每层规模减半且只进一侧分支：$n + \\frac{n}{2} + \\frac{n}{4} + \\dots + 1 = 2n - 1 = O(n)$（如 2016 第 43 题快排划分找中位数，常见误区是错当成 $O(n\\log_2 n)$！）。",
+        "③ 每层总工作量均为 $n$，共 $\\log_2 n + 1$ 层，合计 $O(n\\log_2 n)$（如二路归并排序）。"
+      ],
+      "textbook_ref": "ds_yan_ch01_4",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "yan_exp_ch01_12",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_01_time_complexity",
+      "q_type": "single_choice",
+      "stem": "【408 举一反三 · 渐近增长阶严格比较】设 $n$ 充分大，将下列 5 个时间复杂度函数按渐近增长阶**从低到高**排列，顺序正确的是（ ）。\n① $n^{1/2}$　② $(\\log_2 n)^3$　③ $n\\log_2 n$　④ $1.5^n$　⑤ $n^{100}$",
+      "options": [
+        "A. ② < ① < ③ < ⑤ < ④",
+        "B. ① < ② < ③ < ⑤ < ④",
+        "C. ② < ① < ③ < ④ < ⑤",
+        "D. ① < ③ < ② < ⑤ < ④"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "对数幂阶恒低于任意正幂次多项式阶：$\\lim_{n\\to\\infty}\\frac{(\\log_2 n)^3}{n^{1/2}} = 0$，故 **② < ①**（排除 B、D）。",
+        "任意固定次数的多项式阶恒低于任意底数大于 $1$ 的指数阶：$\\lim_{n\\to\\infty}\\frac{n^{100}}{1.5^n} = 0$，故 **⑤ < ④**（排除 C）。",
+        "合并排序得 $(\\log_2 n)^3 < n^{1/2} < n\\log_2 n < n^{100} < 1.5^n$，即 ② < ① < ③ < ⑤ < ④。"
+      ],
+      "textbook_ref": "ds_yan_ch01_4",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "yan_exp_ch01_13",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_01_space_complexity",
+      "q_type": "single_choice",
+      "stem": "【408 举一反三 · 递归栈空间与动态内存峰值】设整数 $n = 2^k$，考虑下面两个递归函数：\n```c\nvoid f1(int a[], int n) {\n    if (n <= 1) return;\n    f1(a, n / 2);\n}\nvoid f2(int n) {\n    if (n <= 1) return;\n    int *buf = (int *)malloc(n * sizeof(int));\n    f2(n / 2);\n    free(buf);\n}\n```\n则调用 `f1(a, n)` 和 `f2(n)` 时的辅助空间复杂度分别是（ ）。",
+      "options": [
+        "A. $O(1)$，$O(n\\log_2 n)$",
+        "B. $O(\\log_2 n)$，$O(n\\log_2 n)$",
+        "C. $O(1)$，$O(n)$",
+        "D. $O(\\log_2 n)$，$O(n)$"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "`f1` 传参仅传递数组首地址指针（不拷贝数组），但递归深度为 $\\log_2 n + 1$，系统调用栈同时压入 $O(\\log_2 n)$ 层活动记录，故 $S_1(n) = O(\\log_2 n)$（排除 A、C）。",
+        "`f2` 在递归调用 `f2(n/2)` **之前**分配 `buf`、**返回之后**才 `free`，因此最深层时堆上同时存活的数组总空间为等比数列求和：$n + \\frac{n}{2} + \\frac{n}{4} + \\dots + 2 = 2n - 2 = O(n)$！",
+        "易错陷阱（选 B）：误以为“有 $\\log_2 n$ 层递归、每层开数组”就直接乘成 $O(n\\log_2 n)$，忽略了每层申请的长度呈几何级数衰减！"
+      ],
+      "textbook_ref": "ds_yan_ch01_4",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "yan_exp_ch01_14",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_01_space_complexity",
+      "q_type": "single_choice",
+      "stem": "【408 举一反三 · 经典递归算法栈深对比】下列关于经典递归算法辅助空间复杂度的分析中，**正确**的是（ ）。",
+      "options": [
+        "A. 求解 $n$ 盘汉诺塔（Hanoi）问题时，总移动次数为 $2^n - 1$，但同一时刻系统调用栈深度至多为 $n$，故空间复杂度为 $O(n)$",
+        "B. 递归实现快速排序时，因每次划分只需原地交换元素而未开辅助数组，故其最坏空间复杂度为 $O(1)$",
+        "C. 二叉树先序递归遍历共有 $n$ 个结点，任意形态下其空间复杂度恒为 $O(\\log_2 n)$",
+        "D. 对长度为 $n$ 的单链表采用递归原地逆置，因未创建新结点，故属于 $O(1)$ 原地工作算法"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "A 正确：与递归斐波那契同理，空间复杂度取决于**递归树的最大高度（同时在栈上的活动记录峰值）**而非总调用次数，汉诺塔递归树深度为 $n$，故 $S(n) = O(n)$。",
+        "B 错误：快速排序最坏（每次划分极不平衡）递归深度达 $n$，最坏空间复杂度为 $O(n)$（平均 $O(\\log_2 n)$）。",
+        "C 错误：若二叉树退化为单支斜树，递归深度为 $n$，空间复杂度为 $O(n)$；D 错误：单链表递归逆置占 $O(n)$ 调用栈空间，迭代逆置才是 $O(1)$。"
+      ],
+      "textbook_ref": "ds_yan_ch01_4",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "yan_exp_ch01_15",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_01_space_complexity",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 1.4.4 & 3.4 深化】在不考虑编译器优化的前提下，对如下递归函数（设 $n = 2^k$）：\n```c\nint g(int n) {\n    if (n <= 1) return 1;\n    return g(n / 2) + g(n / 2);\n}\n```\n调用 `g(n)` 时的**时间复杂度**与**空间复杂度**分别是（ ）。",
+      "options": [
+        "A. $O(\\log_2 n)$，$O(\\log_2 n)$",
+        "B. $O(n\\log_2 n)$，$O(n)$",
+        "C. $O(n)$，$O(\\log_2 n)$",
+        "D. $O(n)$，$O(n)$"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "时间复杂度满足递推式 $T(n) = 2T(n/2) + O(1)$，递归树是一棵高 $\\log_2 n + 1$ 的满二叉树，总调用次数为 $2n - 1$，故 $T(n) = O(n)$（易错选 A 忽略了每层调用两次 `g(n/2)`）。",
+        "空间复杂度取决于**同一时刻系统栈的最大深度**：左分支 `g(n/2)` 彻底返回释放栈帧后才进入右分支 `g(n/2)`，故任意时刻调用栈中最多有 $\\log_2 n + 1$ 帧，空间复杂度为 **$O(\\log_2 n)$**（排除 D）。"
+      ],
+      "textbook_ref": "ds_yan_ch01_4",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "yan_exp_ch01_16",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_01_space_complexity",
+      "q_type": "single_choice",
+      "stem": "【408 第41题空间复杂度踩分点】已知一个长度为 $m$ 的整数单链表，其中每个结点数据域的绝对值均不超过正整数 $n$（$n$ 独立于 $m$）。算法甲用双重循环原地去重；算法乙开辟长度为 $n + 1$ 的标记数组 `visited[0..n]` 一趟扫描去重。则算法甲、算法乙的时间复杂度与辅助空间复杂度分别是（ ）。",
+      "options": [
+        "A. 算法甲：时间 $O(m^2)$、空间 $O(1)$；算法乙：时间 $O(m + n)$、空间 $O(n)$",
+        "B. 算法甲：时间 $O(m^2)$、空间 $O(m)$；算法乙：时间 $O(m)$、空间 $O(m)$",
+        "C. 算法甲：时间 $O(m\\log_2 m)$、空间 $O(1)$；算法乙：时间 $O(m + n)$、空间 $O(1)$",
+        "D. 算法甲：时间 $O(m^2)$、空间 $O(1)$；算法乙：时间 $O(m \\cdot n)$、空间 $O(n)$"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "算法甲对每个结点向后扫描对比，最坏比较 $\\frac{m(m-1)}{2}$ 次，仅用常数个指针变量，故时间 $O(m^2)$、空间 $O(1)$。",
+        "算法乙（对应 2015 年第 41 题评分标准）需初始化长度 $n + 1$ 的数组 $O(n)$ 并遍历 $m$ 个链表结点 $O(m)$，故总时间为 **$O(m + n)$**（不可漏写 $n$），辅助空间严格由值域上界决定，为 **$O(n)$**（选 B 错写成 $O(m)$ 是 41 题经典扣分点！）。"
+      ],
+      "textbook_ref": "ds_yan_ch01_4",
+      "concept_section": "ds-01-complexity"
+    },
+    {
+      "q_id": "yan_exp_ch01_17",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_01_space_complexity",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 1.4.4 拓展】下列 4 个算法片段均以正整数 $n$ 为输入规模，其中**辅助空间复杂度为 $O(1)$（原地工作）**的是（ ）。\nⅠ. 将 $n \\times n$ 方阵 `A` 就地转置（`for (i=0; i<n; i++) for (j=i+1; j<n; j++) swap(A[i][j], A[j][i]);`）\nⅡ. 将 $m \\times n$（$m \\ne n$）矩形矩阵 `A` 转置并写入新开辟的 $n \\times m$ 矩阵 `B`\nⅢ. 循环执行 $n$ 轮，每轮 `malloc` 固定 $64$ 字节缓冲区并在本轮末尾立刻 `free`\nⅣ. 仅用 3 个整型变量迭代计算斐波那契数列第 $n$ 项",
+      "options": [
+        "A. 仅Ⅰ、Ⅳ",
+        "B. 仅Ⅰ、Ⅱ、Ⅳ",
+        "C. 仅Ⅱ、Ⅲ",
+        "D. 仅Ⅰ、Ⅲ、Ⅳ"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "Ⅰ 仅用 1 个临时交换变量和 2 个循环下标，Ⅳ 仅用 3 个变量，二者辅助空间显然均为 $O(1)$。",
+        "**高区分度关键项（Ⅲ）**：空间复杂度衡量的是算法运行期间**同一时刻占用的额外空间峰值**，而非历史上累计分配的总字节数；每轮分配 $64$ B 并当轮释放，峰值空间恒为常数 $64$ B $= O(1)$！",
+        "Ⅱ 额外申请了规模为 $m \\times n$ 的输出矩阵 `B`，空间复杂度为 $O(mn)$，非原地工作。"
+      ],
+      "textbook_ref": "ds_yan_ch01_4",
+      "concept_section": "ds-01-complexity"
     }
   ]
 }

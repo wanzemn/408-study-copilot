@@ -217,6 +217,333 @@
       ],
       "textbook_ref": "co_yuan_ch01_5",
       "concept_section": "co-01-system-perf"
+    },
+    {
+      "q_id": "408_2018_12",
+      "source": "real_408",
+      "year": 2018,
+      "sub_point_id": "co_01_arch",
+      "q_type": "single_choice",
+      "stem": "【2018·408 第12题】冯·诺依曼结构计算机中数据采用二进制编码表示，其主要原因是（ ）。\nⅠ. 二进制的运算规则简单\nⅡ. 制造两个稳态的物理器件较容易\nⅢ. 便于用逻辑门电路实现算术运算",
+      "options": [
+        "A. 仅Ⅰ、Ⅱ",
+        "B. 仅Ⅰ、Ⅲ",
+        "C. 仅Ⅱ、Ⅲ",
+        "D. Ⅰ、Ⅱ和Ⅲ"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "物理实现层面（Ⅱ）：高/低电平、磁化正/反方向、MOS 管导通/截止等二值稳态物理器件最容易制造且抗干扰能力最强。",
+        "算术与逻辑电路层面（Ⅰ、Ⅲ）：二进制加乘运算法则极其简单（如 1 位加法仅 4 种组合），且 `0`/`1` 天然对应布尔代数的假/真，可直接用与、或、非、异或等基本逻辑门组合出全加器与 ALU。",
+        "三个陈述共同构成了冯·诺依曼体系采用二进制的核心理由，A、B、C 均遗漏了其中一项。"
+      ],
+      "textbook_ref": "co_yuan_ch01_2",
+      "concept_section": "co-01-system-perf"
+    },
+    {
+      "q_id": "408_2011_12",
+      "source": "real_408",
+      "year": 2011,
+      "sub_point_id": "co_01_perf_metrics",
+      "q_type": "single_choice",
+      "stem": "【2011·408 第12题】下列选项中，描述浮点数操作速度指标的是（ ）。",
+      "options": [
+        "A. MIPS",
+        "B. CPI",
+        "C. IPC",
+        "D. MFLOPS"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "`MFLOPS`（Million Floating-Point Operations Per Second）表示每秒执行百万次浮点运算，专门用于衡量科学计算与数值处理场景下的浮点运算速率（常见衍生单位还有 `GFLOPS`、`TFLOPS`）。",
+        "干扰项辨析：`MIPS` 度量每秒百万条通用机器指令数（不区分定点与浮点）；`CPI` 表示平均每条指令所需时钟周期数；`IPC` 是 `CPI` 的倒数，表示平均每时钟周期执行的指令数。"
+      ],
+      "textbook_ref": "co_yuan_ch01_5",
+      "concept_section": "co-01-system-perf"
+    },
+    {
+      "q_id": "yuan1_exp_01_01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_01_arch",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·1.4 编译四阶段逆向故障定位】在 Linux/GCC 环境下将 `main.c` 构建为可执行文件依次经历 `cpp`（预处理）、`cc1`（编译）、`as`（汇编）、`ld`（链接）四个阶段。若程序员在 `main.c` 中调用了自定义函数 `foo()` 却忘记将实现 `foo()` 的模块 `foo.o` 加入构建命令，则该错误将在哪个阶段被报出？且四个中间/最终产物 `main.i`、`main.s`、`main.o`、`a.out` 中属于**二进制文件**的是（ ）。",
+      "options": [
+        "A. 链接阶段（`ld`）；`main.o` 和 `a.out`",
+        "B. 编译阶段（`cc1`）；`main.s`、`main.o` 和 `a.out`",
+        "C. 汇编阶段（`as`）；仅 `a.out`",
+        "D. 链接阶段（`ld`）；仅 `a.out`"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "单文件编译与汇编只检查函数声明（原型），调用外部函数 `foo()` 在 `main.o` 中仅留下未解析的重定位符号条目；直到**链接阶段 `ld`** 合并所有 `.o` 文件并解析跨模块符号引用时，才会报 `undefined reference to 'foo'` 错误。",
+        "产物格式辨析（袁书图 1.9）：`main.i`（宏展开后的 C 代码）与 `main.s`（汇编源程序）均为可读 ASCII **文本文件**；`main.o`（可重定位目标文件）与 `a.out`（可执行目标文件）均包含机器指令二进制编码，属于**二进制文件**。",
+        "B 错把汇编文本 `.s` 当成二进制文件且错判报错阶段；D 漏掉了 `.o` 也是二进制文件。"
+      ],
+      "textbook_ref": "co_yuan_ch01_4",
+      "concept_section": "co-01-system-perf"
+    },
+    {
+      "q_id": "yuan1_exp_01_02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_01_arch",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·1.3 透明性视角辨析】在计算机体系结构术语中，“对某层透明”指底层客观存在但该层**看不见、无需关心**。以下四项硬件/系统部件中，对**汇编语言程序员**而言属于**透明**的是（ ）。\nⅠ. 通用寄存器的数量与编号\nⅡ. Cache 的块大小与替换电路\nⅢ. 指令流水线的段间锁存器与旁路转发通路\nⅣ. 条件码标志寄存器（如 `ZF`、`CF`、`OF`）",
+      "options": [
+        "A. 仅Ⅰ、Ⅳ",
+        "B. 仅Ⅱ、Ⅲ",
+        "C. 仅Ⅰ、Ⅱ、Ⅲ",
+        "D. 仅Ⅱ、Ⅲ、Ⅳ"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "汇编语言程序员直接面向 **ISA（指令集体系结构）** 编写指令，必须显式指明通用寄存器编号（Ⅰ），并依赖条件码标志位（Ⅳ）决定条件转移指令（如 `jg`/`ja`）的走向，因此Ⅰ、Ⅳ对汇编程序员**不透明**（可见）。",
+        "Cache 组织与替换电路（Ⅱ）、流水线段间锁存器及转发通路（Ⅲ）均属于底层**微体系结构**硬件实现细节，由硬件自动管控，对汇编程序员完全**透明**（不可见）。",
+        "A 选项恰好选反了“透明”与“不透明”的含义，属于 408 最高频的术语反转陷阱。"
+      ],
+      "textbook_ref": "co_yuan_ch01_3",
+      "concept_section": "co-01-system-perf"
+    },
+    {
+      "q_id": "yuan1_exp_01_03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_01_arch",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·1.2–1.4 模型机寄存器位宽逆向推导】某冯·诺依曼模型机主存地址空间大小为 $64\\text{ KB}$，存储字长为 16 位且**按字编址**；系统采用 32 位定长指令字格式，按边界对齐存放。则该计算机的 `MAR`、`MDR`、`IR`、`PC` 寄存器所需最小位数，以及执行一次取指操作至少需要访问主存的次数分别是（ ）。",
+      "options": [
+        "A. 15 位、16 位、32 位、15 位；2 次",
+        "B. 16 位、16 位、32 位、16 位；2 次",
+        "C. 15 位、32 位、32 位、15 位；1 次",
+        "D. 16 位、32 位、16 位、16 位；1 次"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "主存按 16 位（$2\\text{ B}$）字编址，可寻址单元总数 $= 64\\text{ KB} / 2\\text{ B} = 32\\text{K} = 2^{15}$ 个字，故 `MAR` 和 `PC` 至少各需 **15 位**（选 B/D 是误按字节编址算成了 16 位）。",
+        "`MDR` 宽度取决于每次主存读写传送的**存储字长**（16 位），而 `IR` 宽度必须能完整容纳一条**指令字长**（32 位），故 `MDR` 为 16 位、`IR` 为 32 位（选 C 混淆了存储字长与指令字长）。",
+        "由于每条指令 32 位而主存每次仅读出 1 个 16 位存储字，因此取一条完整指令至少需访问主存 $32 / 16 = 2$ 次（每取 1 字 `PC` 加 1，整条指令取完 `PC` 共加 2）。"
+      ],
+      "textbook_ref": "co_yuan_ch01_4",
+      "concept_section": "co-01-system-perf"
+    },
+    {
+      "q_id": "yuan1_exp_01_04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_01_arch",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·1.3 ISA 兼容性与微架构演进】处理器 $M_1$（单周期硬布线控制、无 Cache）与处理器 $M_2$（5 段流水线、微程序控制、配 32 KB L1 Cache）实现**完全相同的指令集体系结构（ISA）**与同一操作系统接口。现有一份在 $M_1$ 上已编译链接好的二进制可执行程序 `app`，关于其迁移到 $M_2$ 运行的叙述，**正确**的是（ ）。",
+      "options": [
+        "A. 必须先在 $M_2$ 上重新汇编并链接，因为 $M_2$ 改用了微程序控制器",
+        "B. 无需重新编译即可在 $M_2$ 上正确运行，但通常其执行时间和综合 CPI 会发生变化",
+        "C. 若 `app` 中包含汇编伪指令，则 $M_2$ 的微程序控制器可以直接硬件译码执行这些伪指令",
+        "D. 由于 $M_2$ 增加了 L1 Cache，程序员必须修改源码加入 Cache 刷新语句才能保证单核下访存结果正确"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "ISA 是软硬件之间的二进制兼容契约：只要 ISA 和操作系统 ABI 相同，同一份机器码可执行文件无需重新编译即可跨不同微架构（单周期/流水线、硬布线/微程序、有无 Cache）直接正确运行；但底层微架构差异会改变时钟频率与综合 CPI，从而改变实际执行时间。",
+        "A 错：控制器实现方式对软件透明；C 错：汇编伪指令仅由汇编器 `as` 在汇编阶段处理，不生成机器码，也不由 CPU/微程序控制器执行；D 错：单核硬件 Cache 对应用程序完全透明，硬件自动维护一致性。"
+      ],
+      "textbook_ref": "co_yuan_ch01_3",
+      "concept_section": "co-01-system-perf"
+    },
+    {
+      "q_id": "yuan1_exp_01_05",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_01_arch",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·1.3 软硬件逻辑等价性与指令层次】某嵌入式 RISC-V 处理器仅实现了基础整数指令集（不含硬件乘法器和硬件浮点单元），却仍能正确运行包含整数乘法与 `float` 浮点加法的 C 语言程序。关于这一现象及底层指令层次的解释，**错误**的是（ ）。",
+      "options": [
+        "A. 这体现了“软件与硬件在逻辑功能上是等价的”原理，硬件未实现的操作可由软件子程序等效完成",
+        "B. 编译器可将浮点运算翻译为调用软件浮点库函数，由多条基本整数与移位指令模拟完成",
+        "C. 硬件实现通常速度更快但增加芯片面积与成本，软件模拟成本低但执行时间显著增长",
+        "D. 为支持软件模拟乘法与浮点，CPU 必须先将其微指令直接暴露给 C 编译器生成可执行码"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "微指令位于微程序控制器的控制存储器内部，属于微体系结构硬件层，对编译器和汇编程序员完全透明，编译器只生成 ISA 规定的**机器指令**（整数/移位/分支指令调用软浮点库），绝不会直接生成微指令！故 D 错误。",
+        "A、B、C 准确体现了袁春风第 3 版 1.3 节“软硬件等价性”与功能划分的经典工程权衡（性能 vs 硬件成本/功耗）。"
+      ],
+      "textbook_ref": "co_yuan_ch01_3",
+      "concept_section": "co-01-system-perf"
+    },
+    {
+      "q_id": "yuan1_exp_01_06",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_01_perf_metrics",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·例 1.1 逆向推演】某基准程序 P 在主频为 $2.4\\text{ GHz}$ 的处理器 $M_1$ 上运行耗时 $15\\text{ s}$。架构师设计了同 ISA 处理器 $M_2$，由于流水线加深，运行 P 所需的总时钟周期数比 $M_1$ 增加了 $25\\%$。若目标是将 P 在 $M_2$ 上的 CPU 执行时间缩短至 $10\\text{ s}$，则 $M_2$ 的主频至少应达到（ ）。",
+      "options": [
+        "A. $3.6\\text{ GHz}$",
+        "B. $4.5\\text{ GHz}$",
+        "C. $4.8\\text{ GHz}$",
+        "D. $5.0\\text{ GHz}$"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "先由 $M_1$ 倒推总时钟周期数：$N_1 = T_1 \\times f_1 = 15\\text{ s} \\times 2.4 \\times 10^9\\text{ Hz} = 3.6 \\times 10^{10}$ 拍。",
+        "$M_2$ 的总时钟周期数增加 $25\\%$：$N_2 = 1.25 \\times N_1 = 4.5 \\times 10^{10}$ 拍。",
+        "为满足 $T_2 = N_2 / f_2 = 10\\text{ s}$，所需最低主频 $f_2 = 4.5 \\times 10^{10} / 10 = 4.5\\text{ GHz}$。选 A（$3.6\\text{ GHz}$）是忘了周期数增长因子 $1.25$！"
+      ],
+      "textbook_ref": "co_yuan_ch01_5",
+      "concept_section": "co-01-system-perf"
+    },
+    {
+      "q_id": "yuan1_exp_01_07",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_01_perf_metrics",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·1.5 & 2025 Q17 逆向拓展：Cache 缺失耦合 CPI】某处理器在理想无 Cache 缺失情况下的基础 $\\text{CPI}_0 = 1.2$，平均每条指令执行过程中访问存储系统 $1.5$ 次（含取指与访数），每次 Cache 缺失平均带来 $40$ 个时钟周期的停顿开销。若要求该程序运行时的实际综合 CPI 不超过 $3.0$，则该存储系统的 Cache 命中率至少应达到（ ）。",
+      "options": [
+        "A. $97.0\\%$",
+        "B. $95.5\\%$",
+        "C. $94.0\\%$",
+        "D. $92.5\\%$"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "实际综合 CPI 方程：$\\text{CPI}_{\\text{实际}} = \\text{CPI}_0 + \\text{每指令访存次数} \\times m \\times \\text{缺失开销} \\le 3.0$，其中 $m = 1 - H$ 为 Cache 缺失率。",
+        "代入数值逆向求解：$1.2 + 1.5 \\times m \\times 40 \\le 3.0 \\Rightarrow 60m \\le 1.8 \\Rightarrow m \\le 0.03 = 3.0\\%$。",
+        "故 Cache 命中率 $H = 1 - m \\ge 97.0\\%$。选 B（$95.5\\%$）是漏乘了“每指令访存 1.5 次”（算成 $40m \\le 1.8 \\Rightarrow m \\le 4.5\\%$）！"
+      ],
+      "textbook_ref": "co_yuan_ch01_5",
+      "concept_section": "co-01-system-perf"
+    },
+    {
+      "q_id": "yuan1_exp_01_08",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_01_perf_metrics",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·例 1.3 Amdahl 定律逆向求解】某科学计算程序在原系统上运行时，浮点运算耗时占总执行时间的 $60\\%$，其余部分耗时保持不变。若希望通过升级浮点部件使整个程序的**整体加速比达到 $2.0$**，则浮点部件的局部加速倍数至少应达到（ ）；且仅靠改进浮点部件，该程序理论上的整体加速比极限是（ ）。",
+      "options": [
+        "A. $3.0$ 倍；$2.5$ 倍",
+        "B. $6.0$ 倍；$2.5$ 倍",
+        "C. $6.0$ 倍；$1.67$ 倍",
+        "D. $4.0$ 倍；$2.5$ 倍"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "由 Amdahl 定律 $S = \\frac{1}{(1 - t) + t/n}$，代入 $t = 0.6, S = 2.0$ 得：$0.4 + 0.6/n = 0.5 \\Rightarrow 0.6/n = 0.1 \\Rightarrow n = 6.0$ 倍。",
+        "当局部加速倍数 $n \\to \\infty$（浮点耗时趋近于 0）时，不可改进部分仍占原时间 $1 - t = 0.4$，故理论整体加速比极限 $S_{\\max} = 1 / 0.4 = 2.5$ 倍。",
+        "A 选项误以为“60% 占比较大只需提速 3 倍即可整体翻倍”（实际 $n=3$ 时 $S = 1/(0.4+0.2) = 1.67$）；C 选项误把 $1/0.6 = 1.67$ 当成了极限加速比。"
+      ],
+      "textbook_ref": "co_yuan_ch01_5",
+      "concept_section": "co-01-system-perf"
+    },
+    {
+      "q_id": "yuan1_exp_01_09",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_01_perf_metrics",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·1.5 跨 ISA 性能悖论】将同一 C 程序分别编译并运行在主频均为 $1\\text{ GHz}$ 的两台不同 ISA 处理器 $M_1$（CISC）和 $M_2$（RISC）上：在 $M_1$ 上动态执行 $1 \\times 10^8$ 条指令、综合 $\\text{CPI}_1 = 4.0$；在 $M_2$ 上动态执行 $2 \\times 10^8$ 条指令、综合 $\\text{CPI}_2 = 2.5$。则下列结论中**正确**的是（ ）。",
+      "options": [
+        "A. $M_1$ 的 MIPS 为 250、执行时间 $0.4\\text{ s}$；$M_2$ 的 MIPS 为 400、执行时间 $0.5\\text{ s}$；$M_1$ 实际执行更快",
+        "B. $M_1$ 的 MIPS 为 400、执行时间 $0.4\\text{ s}$；$M_2$ 的 MIPS 为 250、执行时间 $0.5\\text{ s}$；$M_1$ 实际执行更快",
+        "C. $M_2$ 的 MIPS（400）高于 $M_1$（250），因此 $M_2$ 运行该程序的真实速度必然快于 $M_1$",
+        "D. $M_1$ 与 $M_2$ 主频相同，因此只要比较两者的综合 CPI 即可唯一判定谁更快"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "计算 MIPS $= f / (\\text{CPI} \\times 10^6)$：$\\text{MIPS}_1 = 10^9 / (4.0 \\times 10^6) = 250$，$\\text{MIPS}_2 = 10^9 / (2.5 \\times 10^6) = 400$。",
+        "计算真实 CPU 执行时间 $T = (\\text{IC} \\times \\text{CPI}) / f$：$T_1 = (10^8 \\times 4.0) / 10^9 = 0.4\\text{ s}$，$T_2 = (2\\times 10^8 \\times 2.5) / 10^9 = 0.5\\text{ s}$，故 **$M_1$ 实际更快**！",
+        "核心机理：不同 ISA 单条指令所做工作量不同（CISC 总指令条数少），因此**严禁单凭 MIPS 或 CPI 横向比较不同 ISA 机器的真实速度**（C、D 错）。"
+      ],
+      "textbook_ref": "co_yuan_ch01_5",
+      "concept_section": "co-01-system-perf"
+    },
+    {
+      "q_id": "yuan1_exp_01_10",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_01_perf_metrics",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·1.5 用户 CPU 时间与系统响应时间辨析】在某单任务计算机上运行程序 Q，测得总响应时间（墙钟时间）为 $12\\text{ s}$，其中用户 CPU 时间为 $5\\text{ s}$、操作系统内核 CPU 时间为 $2\\text{ s}$、磁盘 I/O 等待时间为 $5\\text{ s}$。若保持 CPU 与操作系统不变，仅将机械磁盘更换为速度提升至原来 $5$ 倍的 SSD，则程序 Q 新的**用户 CPU 时间**与**总响应时间**分别是（ ）。",
+      "options": [
+        "A. $1\\text{ s}$、$8\\text{ s}$",
+        "B. $5\\text{ s}$、$8\\text{ s}$",
+        "C. $5\\text{ s}$、$7\\text{ s}$",
+        "D. $5\\text{ s}$、$11\\text{ s}$"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "**用户 CPU 时间**仅统计 CPU 执行程序本身用户态指令所耗费的时间，更换外存设备不会改变用户态指令数、CPI 或主频，因此用户 CPU 时间仍为 **$5\\text{ s}$**（排除 A）。",
+        "机械磁盘速度提升至原来的 $5$ 倍后，磁盘 I/O 等待时间由 $5\\text{ s}$ 缩减为 $5 / 5 = 1\\text{ s}$；内核 CPU 时间维持 $2\\text{ s}$ 不变。",
+        "新的总响应时间 $= 5 + 2 + 1 = 8\\text{ s}$（选 C 是漏算了缩短后的 $1\\text{ s}$ SSD 等待时间；选 D 是把速度变为 5 倍误算成减少了 $1\\text{ s}$）。"
+      ],
+      "textbook_ref": "co_yuan_ch01_5",
+      "concept_section": "co-01-system-perf"
+    },
+    {
+      "q_id": "yuan1_exp_01_11",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_01_perf_metrics",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·1.5 分类指令加权 CPI 逆向优化】某处理器执行基准程序时，四类指令的频度占比与各自 CPI 如下表所示：\n\n| 指令类别 | 频度占比 | 当前 CPI |\n| :--- | :---: | :---: |\n| ALU 运算 | 50% | 1 |\n| Load 取数 | 20% | 4 |\n| Store 存数 | 10% | 2 |\n| Branch 分支 | 20% | 3 |\n\n若保持主频、指令条数及其他三类指令的 CPI 不变，仅通过改进数据 Cache 降低 Load 指令的 CPI，使程序整体综合 CPI 降至 $1.7$，则改进后 Load 指令的 CPI 必须降低至（ ）。",
+      "options": [
+        "A. $3.6$",
+        "B. $2.5$",
+        "C. $1.5$",
+        "D. $2.0$"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "原综合 $\\text{CPI} = 0.50 \\times 1 + 0.20 \\times 4 + 0.10 \\times 2 + 0.20 \\times 3 = 0.5 + 0.8 + 0.2 + 0.6 = 2.1$。",
+        "欲将综合 CPI 降至 $1.7$，总减少量为 $2.1 - 1.7 = 0.4$；该减少量完全由占比 $20\\%$ 的 Load 指令承担：设新 Load CPI 为 $c$，则 $0.20 \\times (4 - c) = 0.4 \\Rightarrow 4 - c = 2.0 \\Rightarrow c = 2.0$。",
+        "选 A（$3.6$）是直接用 $4 - 0.4 = 3.6$，忘记除以 Load 指令的频度占比 $20\\%$！"
+      ],
+      "textbook_ref": "co_yuan_ch01_5",
+      "concept_section": "co-01-system-perf"
+    },
+    {
+      "q_id": "yuan1_exp_01_12",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_01_arch",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·1.2 & 2.5 四类“字长”概念解耦辨析】关于计算机系统中的**机器字长、存储字长、指令字长与外部数据总线宽度**，下列叙述中**正确**的是（ ）。",
+      "options": [
+        "A. 机器字长、存储字长与指令字长在所有计算机中都必须严格相等",
+        "B. 机器字长由外部数据总线的引脚根数唯一决定，与 CPU 内部 ALU 和通用寄存器宽度无关",
+        "C. 机器字长指 CPU 内部一次能直接处理的二进制整数位数（ALU 与通用寄存器宽度），它可以大于、等于或小于外部数据总线宽度及指令字长",
+        "D. 存储字长永远固定为 8 位，因为现代计算机普遍采用按字节编址"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "**机器字长**指 CPU 内部整数数据通路（ALU 与通用寄存器）一次能处理的二进制位数；**存储字长**指主存一个存储单元（一次访存传送）的二进制位数；**指令字长**指一条机器指令包含的二进制位数；**数据总线宽度**指片外引脚并行传输位数。",
+        "四者在硬件设计中可以独立权衡（通常成 2 的幂次倍关系）：例如 Intel 8088 CPU 内部为 16 位机器字长但外部数据总线仅 8 位；x86-32 机器字长 32 位但指令字长为 1~15 字节变长；现代 64 位 CPU 机器字长 64 位而主存按字节编址、DDR 总线常为 64 位（8 字节存储字长）。",
+        "A、B、D 均把四个彼此解耦的宽度概念错误绑死在了一起。"
+      ],
+      "textbook_ref": "co_yuan_ch01_2",
+      "concept_section": "co-01-system-perf"
+    },
+    {
+      "q_id": "yuan1_exp_01_13",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_01_perf_metrics",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·1.5 多部件协同改进的广义 Amdahl 定律】某程序在机器 M 上总运行时间为 $100\\text{ s}$，其中互不重叠的三部分耗时分别为：整数运算 $50\\text{ s}$、浮点运算 $30\\text{ s}$、访存与控制开销 $20\\text{ s}$。现通过硬件升级，同时将整数运算速度提高至原来的 $2.5$ 倍、将浮点运算速度提高至原来的 $3.0$ 倍，而访存与控制开销保持不变。则升级后该程序的总运行时间与整体加速比分别是（ ）。",
+      "options": [
+        "A. $45\\text{ s}$、$2.22$ 倍",
+        "B. $55\\text{ s}$、$1.82$ 倍",
+        "C. $50\\text{ s}$、$2.0$ 倍",
+        "D. $40\\text{ s}$、$2.5$ 倍"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "对互不重叠的多部件同时改进，广义 Amdahl 定律将各分段分别除以各自的局部加速倍数再求和：$T_{\\text{新}} = \\frac{50}{2.5} + \\frac{30}{3.0} + 20 = 20 + 10 + 20 = 50\\text{ s}$。",
+        "整体加速比 $S = T_{\\text{原}} / T_{\\text{新}} = 100 / 50 = 2.0$ 倍。",
+        "警惕典型误区：不能把两个局部加速比直接加权平均（如 $0.5\\times 2.5 + 0.3\\times 3.0 + 0.2\\times 1 = 2.35$ 倍），加速比对应的是**时间倒数（调和平均）**而非算术平均！"
+      ],
+      "textbook_ref": "co_yuan_ch01_5",
+      "concept_section": "co-01-system-perf"
     }
   ]
 }

@@ -439,6 +439,437 @@
       ],
       "textbook_ref": "ds_yan_ch04_4",
       "concept_section": "ds-03-stack-queue-array"
+    },
+    {
+      "q_id": "yan_exp_ch03_01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_03_stack_catalan",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 3.3 & 2011 Q2 逆向拓展】元素 `1, 2, 3, 4, 5` 依次进入初始为空的栈，若要求出栈序列中元素 **`3` 恰好在第 2 个出栈**（即 $p_2 = 3$），则满足条件的合法出栈序列共有多少个？（ ）",
+      "options": [
+        "A. 8",
+        "B. 10",
+        "C. 12",
+        "D. 13"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "按第 1 个出栈元素 $p_1$ 分类讨论（由栈的后进先出性质，$p_1$ 不可能为 `5`，因为 `5` 出栈后栈顶必为 `4` 而非 `3`）：",
+        "① $p_1 = 1$：`1` 进出后 `2, 3` 进、`3` 出，此时栈内 `[2]`、待入 `[4, 5]`，合法收尾有 `245, 254, 425, 452, 542` 共 **5** 种；② $p_1 = 2$：`1, 2` 进、`2` 出后 `3` 进出，此时栈内 `[1]`、待入 `[4, 5]`，同构共 **5** 种；",
+        "③ $p_1 = 4$：`1..4` 全进后连出 `4, 3`，此时栈内 `[1, 2]`（锁死 `2` 在 `1` 前）、待入 `[5]`，`5` 可插在 `_2_1_` 的 **3** 个空位。合计 $5 + 5 + 3 = 13$ 个！"
+      ],
+      "textbook_ref": "ds_yan_ch03_3",
+      "concept_section": "ds-03-stack-queue-array"
+    },
+    {
+      "q_id": "yan_exp_ch03_02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_03_stack_catalan",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 习题3.1(2)(9) 综合】若某顺序栈用数组 `V[1..n]` 存储，初始栈顶指针设为 `top = n + 1`（向低地址方向增长），且元素 `1, 2, ..., n` 依次入栈后的输出序列为 $p_1, p_2, \\dots, p_n$。当 $p_1 = n$ 时，元素 `x` 进栈的正确操作，以及输出序列中第 $i$ 个元素 $p_i$（$1 \\le i \\le n$）的值分别是（ ）。",
+      "options": [
+        "A. `V[top] = x; top--;`；$n - i$",
+        "B. `top++; V[top] = x;`；$n - i + 1$",
+        "C. `top--; V[top] = x;`；$n - i + 1$",
+        "D. `V[top] = x; top--;`；$n - i + 1$"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "因为数组有效下标为 `1..n` 而初始 `top = n + 1` 越界在数组之外，所以进栈必须**先减指针再存入**（`top--; V[top] = x;`），确保第 1 个元素落在 `V[n]`（若先存再减则直接数组越界）。",
+        "当 $p_1 = n$ 时，元素 `1, 2, ..., n` 必已全部入栈后才开始退栈，此后出栈序列唯一锁死为 `n, n-1, ..., 1`，故第 $i$ 个元素 $p_i = n - i + 1$（代 $i=1$ 检验得 $n$，排除 $n - i$）。"
+      ],
+      "textbook_ref": "ds_yan_ch03_3",
+      "concept_section": "ds-03-stack-queue-array"
+    },
+    {
+      "q_id": "yan_exp_ch03_03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_03_stack_catalan",
+      "q_type": "single_choice",
+      "stem": "【408 举一反三 · 受限容量栈出栈序列】元素 `1, 2, 3, 4` 依次进入一个初始为空、但**最大容量仅为 2** 的栈 `S`（任一时刻栈内元素个数不得超过 2），则下列出栈序列中**不可能**得到的是（ ）。",
+      "options": [
+        "A. `1, 2, 3, 4`",
+        "B. `2, 1, 4, 3`",
+        "C. `2, 3, 1, 4`",
+        "D. `3, 2, 1, 4`"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "D 项 `3, 2, 1, 4` 虽然在无限容量栈中合法，但要让 `3` 第 1 个出栈，必须先将 `1, 2, 3` 全部压入栈中，瞬时栈深达到 **3 > 2**，发生栈溢出，故不可能得到！",
+        "验证 C 项（高频误判干扰项）：`1` 进（深 1）$\\to$ `2` 进（深 2）$\\to$ `2` 出（深 1）$\\to$ `3` 进（深 2）$\\to$ `3` 出（深 1）$\\to$ `1` 出（深 0）$\\to$ `4` 进出（深 1），全程栈深从未超过 2，完全合法！"
+      ],
+      "textbook_ref": "ds_yan_ch03_3",
+      "concept_section": "ds-03-stack-queue-array"
+    },
+    {
+      "q_id": "yan_exp_ch03_04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_03_stack_catalan",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 习题3.2(5) 深化】以 `I` 和 `O` 分别表示入栈和出栈操作，栈的初态与终态均为空。关于合法操作序列的判定，下列叙述中**正确**的是（ ）。",
+      "options": [
+        "A. 序列 `IIOIOIOO` 合法，而 `IOOIOIIO` 非法（在第 3 步发生空栈下溢）",
+        "B. 只要序列中 `I` 与 `O` 的总个数相等，且以 `I` 开头、以 `O` 结尾，该操作序列就一定合法",
+        "C. 序列 `IIIOOOOI` 合法，因为前 6 步入栈与出栈已经完全平衡",
+        "D. 长度为 $2n$ 的合法 `I`/`O` 操作序列总数为 $2^n$"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "合法 `I`/`O` 序列的充要条件是：① 任意前缀中 `I` 的个数 $\\ge$ `O` 的个数（绝不空栈下溢）；② 全序列 `I` 与 `O` 个数相等（终态栈空）。`IIOIOIOO` 栈深轨迹 `1,2,1,2,1,2,1,0` 合法；`IOOIOIIO` 前 3 步 `IOO` 栈深变为 `-1` 发生下溢，非法。",
+        "B 有反例（如 `IOOIIO` 首 `I` 尾 `O` 且个数相等，但第 3 步下溢）；C 第 7 步下溢且终态栈非空；D 合法总数应为卡特兰数 $C_n = \\frac{1}{n+1}\\binom{2n}{n}$ 而非 $2^n$。"
+      ],
+      "textbook_ref": "ds_yan_ch03_3",
+      "concept_section": "ds-03-stack-queue-array"
+    },
+    {
+      "q_id": "yan_exp_ch03_05",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_03_stack_catalan",
+      "q_type": "single_choice",
+      "stem": "【408 举一反三 · 输入受限双端队列（2010 Q2 对偶）】某**输入受限**的双端队列只允许从右端入队，但允许从左端或右端出队（允许入队与出队交替进行）。若元素 `1, 2, 3, 4` 依次入队，则**不可能**得到的出队序列是（ ）。",
+      "options": [
+        "A. `4, 1, 3, 2`",
+        "B. `3, 1, 4, 2`",
+        "C. `4, 2, 1, 3`",
+        "D. `3, 4, 1, 2`"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "检查 C 项 `4, 2, 1, 3`：要让 `4` 第 1 个出队，必须先将 `1, 2, 3, 4` 全部从右端入队，队列状态锁死为 `[1, 2, 3, 4]`；`4` 从右端出队后，队列剩余 `[1, 2, 3]`，此时两端可访问元素只有左端 `1` 和右端 `3`，被夹在中间的 **`2` 不可能紧接着 `4` 出队**！",
+        "验证其余三项均合法：A（全入 `[1,2,3,4]` $\\to$ 右出 `4`、左出 `1`、右出 `3`、出 `2`）；B（入 `1,2,3` $\\to$ 右出 `3`、左出 `1` $\\to$ 入 `4` 得 `[2,4]` $\\to$ 右出 `4`、出 `2`）；D（入 `1,2,3` $\\to$ 右出 `3` $\\to$ 入 `4` $\\to$ 右出 `4` $\\to$ 左出 `1, 2`）。"
+      ],
+      "textbook_ref": "ds_yan_ch03_5",
+      "concept_section": "ds-03-stack-queue-array"
+    },
+    {
+      "q_id": "yan_exp_ch03_06",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_03_circular_queue",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 习题3.1(3) 拓展】某循环队列存储在一维数组 `Q[0..M-1]` 中，规定 `front` 指向**队头元素的前一个位置**，`rear` 指向**当前队尾元素本身**，且约定队列中元素个数严格小于 $M$（初始 `front = rear = 0`）。则该队列中元素个数以及队满条件分别是（ ）。",
+      "options": [
+        "A. `(rear - front + 1 + M) % M`；`(rear + 2) % M == front`",
+        "B. `(rear - front + M) % M`；`rear == front`",
+        "C. `(front - rear + M) % M`；`(rear + 1) % M == front`",
+        "D. `(rear - front + M) % M`；`(rear + 1) % M == front`"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "按该约定模拟入队与出队：入队时先 `rear = (rear + 1) % M` 再写 `Q[rear]`；出队时先 `front = (front + 1) % M` 再读 `Q[front]`。",
+        "代边界验证：初始 `front = rear = 0` 队空（元素数 `0`）；放入 $1$ 个元素到 `Q[1]` 时 `front = 0, rear = 1`；放满 $M - 1$ 个元素到 `Q[1..M-1]` 时 `front = 0, rear = M - 1`（留出 `Q[0]` 作牺牲空槽），此时 `(rear + 1) % M == front` 恰好判满，元素数 `(rear - front + M) % M = M - 1`！",
+        "对比 2011 第 3 题（`front` 指队头、`rear` 指队尾）：本题 `front` 与 `rear` 同步左移了 1 格，两者差值不变，因此不要盲选加 1 的 A 项！"
+      ],
+      "textbook_ref": "ds_yan_ch03_5",
+      "concept_section": "ds-03-stack-queue-array"
+    },
+    {
+      "q_id": "yan_exp_ch03_07",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_03_circular_queue",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 习题3.2(7) 深化】用数组 `Q[0..M-1]` 实现循环队列（`front` 指向队头元素，`rear` 指向队尾后一空位），不牺牲存储单元，而是增设 `tag` 标志位区分队空与队满（初始 `front = rear = 0, tag = 0`；每次成功入队置 `tag = 1`，每次成功出队置 `tag = 0`）。若 $M = 6$，队列依次经历 6 次入队、2 次出队、2 次入队，则最终 `front`、`rear`、`tag` 的值及队列状态为（ ）。",
+      "options": [
+        "A. `front = 2, rear = 2, tag = 0`，队空",
+        "B. `front = 2, rear = 1, tag = 1`，未满",
+        "C. `front = 2, rear = 2, tag = 1`，队满（含 6 个元素）",
+        "D. 第 6 次入队时即发生队列满溢出，无法完成全部操作"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "引入 `tag` 标志位后，数组全部 $M = 6$ 个单元均可存放元素（排除误按牺牲单元判溢出的 D）：队空为 `front == rear && tag == 0`，队满为 `front == rear && tag == 1`。",
+        "逐阶段追踪：6 次入队后 `front = 0, rear = 6 % 6 = 0, tag = 1`（队满，6 元）；2 次出队后 `front = 2, rear = 0, tag = 0`（剩 4 元）；再 2 次入队后 `front = 2, rear = 2, tag = 1`（再次队满，含 6 元）。"
+      ],
+      "textbook_ref": "ds_yan_ch03_5",
+      "concept_section": "ds-03-stack-queue-array"
+    },
+    {
+      "q_id": "yan_exp_ch03_08",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_03_circular_queue",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 习题3.2(6) 深化】用带头结点的单向循环链表表示队列，且**仅设一个尾指针 `rear`**（不设头指针）。若当前队列中**仅剩 1 个数据元素**，执行一次出队操作（已取 `head = rear->next; p = head->next;`）后，为了保持队列结构合法，除 `free(p)` 外还必须执行的指针调整是（ ）。",
+      "options": [
+        "A. `head->next = head; rear = head;`",
+        "B. 只需 `head->next = p->next;`，`rear` 无需修改",
+        "C. `rear = NULL;`",
+        "D. `rear->next = head->next;`"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "当队列仅剩 1 个数据元素 `p` 时，循环链为 `head -> p -> head`，且尾指针 `rear` 正指向待删结点 `p`（即 `p == rear`）。",
+        "若只做 `head->next = p->next` 并 `free(p)` 而不重置 `rear`（B 项错），`rear` 将变成指向已释放内存的野指针；若置 `rear = NULL`（C 项错），则丢失了带头结点循环链表的头结点 `head`！",
+        "正确做法是使头结点自环（`head->next = head`）并将 `rear` 复位指向头结点（`rear = head`），满足带头结点循环链队的判空不变式 `rear == rear->next`。"
+      ],
+      "textbook_ref": "ds_yan_ch03_5",
+      "concept_section": "ds-03-stack-queue-array"
+    },
+    {
+      "q_id": "yan_exp_ch03_09",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_03_circular_queue",
+      "q_type": "single_choice",
+      "stem": "【408 举一反三 · 双栈实现队列与均摊分析】用两个容量足够大的栈 `S1`（输入栈）和 `S2`（输出栈）模拟一个队列：入队直接压入 `S1`；出队时若 `S2` 非空则直接弹 `S2`，若 `S2` 为空则将 `S1` 中所有元素依次弹出并压入 `S2` 后再弹 `S2` 栈顶。下列叙述中**错误**的是（ ）。",
+      "options": [
+        "A. 单次入队操作的最坏时间复杂度为 $O(1)$",
+        "B. 单次出队操作的最坏时间复杂度为 $O(n)$（当 `S2` 为空且 `S1` 含 $n$ 个元素时）",
+        "C. 任意 $n$ 次入队和 $n$ 次出队操作序列，每个元素至多经历 2 次入栈和 2 次出栈，均摊时间复杂度为 $O(1)$",
+        "D. 判断整个队列是否为空时，只需检查输出栈 `S2` 是否为空即可"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "D 错误：队列元素分散存储在 `S1` 和 `S2` 中，仅 `S2` 为空并不代表队列为空（可能所有元素都刚入队暂存在 `S1` 里），真正的判空条件是 **`StackEmpty(S1) && StackEmpty(S2)`**！",
+        "A、B、C 准确揭示了双栈模拟队列的经典摊还性质：虽然某一次触发倒栈的出队操作最坏耗时 $O(n)$，但每个元素一生只被搬运一次（入 `S1` $\\to$ 出 `S1` $\\to$ 入 `S2` $\\to$ 出 `S2`），故均摊操作开销严格为 $O(1)$。"
+      ],
+      "textbook_ref": "ds_yan_ch03_5",
+      "concept_section": "ds-03-stack-queue-array"
+    },
+    {
+      "q_id": "yan_exp_ch03_10",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_03_circular_queue",
+      "q_type": "single_choice",
+      "stem": "【408 2019 第42题核心机制 · 可扩容复用循环链队】设计一个“容量可按需动态增长、且已出队结点空间可复用”的循环链式队列：设 `front` 指向队头元素结点，`rear` 指向**队尾元素的下一个空闲结点**（初始时循环链表有若干空闲结点且 `front == rear`）。则关于该队列的判空、判满及扩容入队策略，下列说法**正确**的是（ ）。",
+      "options": [
+        "A. 队空条件为 `front == NULL`，队满条件为 `rear->next == NULL`",
+        "B. 队空条件为 `front == rear`，队满条件为 `rear->next == front`；队满时直接拒绝入队报错",
+        "C. 队空条件为 `front == rear`，队满条件为 `rear->next == front`；队满时在 `rear` 后新建一个空闲结点插入循环链即可完成扩容入队",
+        "D. 队空条件为 `rear->next == front`，队满条件为 `front == rear`"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "在循环链表中同样采用“牺牲 1 个空闲结点（`rear` 始终指向空闲位）”区分空满：队空时 `front == rear`，队满时 `rear->next == front`（排除 A、D）。",
+        "与定长数组不同（排除 B），链表结构在 `rear->next == front` 队满时可直接 `malloc` 一个新空闲结点插在 `rear` 与 `front` 之间，把新元素写入当前 `rear->data` 后令 `rear = rear->next`，既实现了动态扩容，出队时只移动 `front = front->next` 又保留了已释放槽位供后续入队复用！"
+      ],
+      "textbook_ref": "ds_yan_ch03_5",
+      "concept_section": "ds-03-stack-queue-array"
+    },
+    {
+      "q_id": "yan_exp_ch03_11",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_03_expr_eval",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 3.6 & 408 后缀求值防反陷阱】已知算术后缀表达式 `8 2 3 + * 6 4 - / 5 -`，用操作数栈从左到右求值。在扫描到运算符 `/` 并完成本次除法运算后，此时栈顶元素的值，以及整个后缀表达式的最终计算结果分别是（ ）。",
+      "options": [
+        "A. `-20`、`-25`",
+        "B. `20`、`-15`",
+        "C. `-20`、`25`",
+        "D. `20`、`15`"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "后缀求值黄金法则：遇双目算符 `op` 时，**先弹出右操作数 `b`，再弹出左操作数 `a`**，计算 `a op b` 压栈！",
+        "逐拍走查：`8, 2, 3` 入栈 $\\to$ `+` 算 $2+3=5$ 栈 `[8, 5]` $\\to$ `*` 算 $8\\times 5=40$ 栈 `[40]` $\\to$ `6, 4` 入栈 `[40, 6, 4]` $\\to$ `-` 算 $6-4=2$ 栈 `[40, 2]` $\\to$ `/` 算 $40/2=20$（栈顶 **`20`**）$\\to$ `5` 入栈 `[20, 5]` $\\to$ `-` 算 $20-5=15$（终值 **`15`**）。",
+        "干扰项精准对应操作数顺序写反：选 A 是 `6 - 4` 反算成 `4 - 6 = -2`；选 B 是最后 `20 - 5` 反算成 `5 - 20 = -15`；选 C 两处减法全反！"
+      ],
+      "textbook_ref": "ds_yan_ch03_6",
+      "concept_section": "ds-03-stack-queue-array"
+    },
+    {
+      "q_id": "yan_exp_ch03_12",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_03_expr_eval",
+      "q_type": "single_choice",
+      "stem": "【408 举一反三 · 前缀与后缀表达式左结合性】按标准算术优先级与左结合性，中缀表达式 `a - b + c * d` 对应的等价**前缀表达式**（波兰式）和**后缀表达式**（逆波兰式）分别是（ ）。",
+      "options": [
+        "A. `+-ab*cd` 与 `ab-cd*+`",
+        "B. `-a+b*cd` 与 `ab-cd*+`",
+        "C. `+-ab*cd` 与 `abcd*+-`",
+        "D. `-+ab*cd` 与 `ab-cd*+`"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "因为 `-` 与 `+` 同级且左结合、`*` 高于加减，加全括号得唯一语法结构：`((a - b) + (c * d))`。",
+        "将运算符移至对应左括号前去括号得前缀式 **`+-ab*cd`**；移至对应右括号后去括号得后缀式 **`ab-cd*+`**。",
+        "高危易错点（选 B 或 C）：把 `a - b + c * d` 错按右结合加成了 `(a - (b + (c * d)))`，这会彻底改变运算结果（将 $+ c\\times d$ 错变成 $- c\\times d$）！"
+      ],
+      "textbook_ref": "ds_yan_ch03_6",
+      "concept_section": "ds-03-stack-queue-array"
+    },
+    {
+      "q_id": "yan_exp_ch03_13",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_03_expr_eval",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 3.6 & 2017 第41题桥梁】将中缀表达式 `(a + b) * (c - d / e)` 构造成对应的二叉树（叶结点为操作数，内部结点为运算符）。关于该表达式树的遍历与结构，下列说法**错误**的是（ ）。",
+      "options": [
+        "A. 对该表达式树进行**先序遍历**，直接得到不含括号的等价前缀表达式 `*+ab-c/de`",
+        "B. 对该表达式树进行**后序遍历**，直接得到不含括号的等价后缀表达式 `ab+cde/-*`",
+        "C. 对该表达式树直接进行**中序遍历**（不额外输出任何括号），就能唯一还原原中缀表达式的正确运算次序",
+        "D. 若仅含双目运算符，表达式树中任意内部结点的度均为 2，且树中不存储括号字符"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "C 错误：直接对该树做不加括号的中序遍历会输出 `a+b*c-d/e`，丢失了原有括号信息并改变了运算优先级（这也是 2017 年第 41 题要求在遍历非根、非叶内部结点前后补写 `(` 与 `)` 的根本原因！）。",
+        "A、B、D 均正确：前缀与后缀表达式天然无需括号即可无歧义表达运算次序，分别严格对应表达式树的先序与后序遍历。"
+      ],
+      "textbook_ref": "ds_yan_ch03_6",
+      "concept_section": "ds-03-stack-queue-array"
+    },
+    {
+      "q_id": "yan_exp_ch03_14",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_03_expr_eval",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 3.6.2 括号匹配故障归类】用符号栈从左到右检验仅含 `()`、`[]`、`{}` 三种括号的表达式合法性。扫描以下 3 个非法串时：\n① `([)]`　② `(()])`　③ `{[()]}[`\n算法检测到非法并终止时的**直接判定原因**依次是（ ）。",
+      "options": [
+        "A. ①栈顶不匹配、②扫描结束栈非空、③遇右括号时栈空",
+        "B. ①栈顶不匹配、②栈顶不匹配、③扫描结束栈非空",
+        "C. ①遇右括号时栈空、②栈顶不匹配、③扫描结束栈非空",
+        "D. ①栈顶不匹配、②遇右括号时栈空、③栈顶不匹配"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "逐串追踪符号栈：① `([)]` 压入 `(`、`[` 后遇 `)`，与栈顶 `[` 不匹配，直接判**栈顶不匹配**。",
+        "② `(()])` 先压入两个 `(`，遇第 1 个 `)` 弹出栈顶 `(` 后栈内仍剩 `(`，紧接着遇 `]` 与栈顶 `(` 不匹配，故也是**栈顶不匹配**（并非空栈下溢！）。",
+        "③ `{[()]}[` 前 6 个字符完美抵消清空栈，最后压入 `[` 后串已扫完但栈非空，故判**扫描结束栈非空**。"
+      ],
+      "textbook_ref": "ds_yan_ch03_6",
+      "concept_section": "ds-03-stack-queue-array"
+    },
+    {
+      "q_id": "yan_exp_ch03_15",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_03_expr_eval",
+      "q_type": "single_choice",
+      "stem": "【408 2012 Q2 逆向深化】将中缀表达式 `a + b * (c - d * (e + f / g))` 转换为等价后缀表达式时，初始运算符栈为空。在转换全过程中，运算符栈同时保存符号（含左括号 `(`）的**最大个数**，以及扫描到操作数 `g` 时位于**栈顶**的符号分别是（ ）。",
+      "options": [
+        "A. $6$，`+`",
+        "B. $7$，`/`",
+        "C. $8$，`+`",
+        "D. $8$，`/`"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "模拟运算符栈压栈过程（因优先级逐层严格递增或遇左括号 `(` 阻隔，直到第一个 `)` 前没有任何运算符弹出）：`+` $\\to$ `*` $\\to$ `(` $\\to$ `-` $\\to$ `*` $\\to$ `(` $\\to$ `+` $\\to$ `/`。",
+        "扫描到 `g` 时栈内元素自底向上完整为 `[+, *, (, -, *, (, +, /]`，此时栈深达到全过程峰值 **`8`**，且栈顶元素为 **`/`**。",
+        "随后连续遇到两个 `)` 与串尾才逐层弹空栈。常见错漏（选 A `6`）是忘记将左括号 `(` 计入栈内元素个数！"
+      ],
+      "textbook_ref": "ds_yan_ch03_6",
+      "concept_section": "ds-03-stack-queue-array"
+    },
+    {
+      "q_id": "yan_exp_ch03_16",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_03_matrix_compress",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 习题4.1(10) 原题精炼】二维数组 `A` 的行下标 $i \\in \\{0, 1, \\dots, 8\\}$（共 9 行）、列下标 $j \\in \\{1, 2, \\dots, 10\\}$（共 10 列），每个元素占 10 字节。若 `A` 按**行优先**存储时元素 `A[8, 5]` 的起始地址，与按**列优先**存储时元素 `A[x, y]` 的起始地址相同，则 `(x, y)` 为（ ）。",
+      "options": [
+        "A. `(8, 5)`",
+        "B. `(5, 8)`",
+        "C. `(3, 10)`",
+        "D. `(0, 9)`"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "审清双维起算点不同：行号从 **0** 开始（共 $m = 9$ 行），列号从 **1** 开始（共 $n = 10$ 列）。按行优先存储时，`A[8, 5]` 之前的元素个数为 $8 \\times 10 + (5 - 1) = 84$ 个。",
+        "设按列优先存储时元素 `A[x, y]` 前面同样恰有 $84$ 个元素，则满足 $(y - 1) \\times 9 + x = 84$（其中 $0 \\le x \\le 8, 1 \\le y \\le 10$）。",
+        "做带余除法 $84 = 9 \\times 9 + 3$，唯一解得 $y - 1 = 9 \\Rightarrow y = 10$，$x = 3$，即 **`(3, 10)`**！"
+      ],
+      "textbook_ref": "ds_yan_ch04_4",
+      "concept_section": "ds-03-stack-queue-array"
+    },
+    {
+      "q_id": "yan_exp_ch03_17",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_03_matrix_compress",
+      "q_type": "single_choice",
+      "stem": "【408 2016 Q4 逆向设问 · 三对角反求行列】将 100 阶三对角矩阵 $M$（$1 \\le i, j \\le 100$，非零元满足 $|i - j| \\le 1$）的非零元素按**行优先**压缩存入下标从 **0** 开始的一维数组 `B` 中。若某非零元素存放在 `B[65]` 中，则它在原矩阵 $M$ 中的行号 $i$ 和列号 $j$ 分别是（ ）。",
+      "options": [
+        "A. $i = 22, j = 22$",
+        "B. $i = 22, j = 23$",
+        "C. $i = 23, j = 23$",
+        "D. $i = 23, j = 22$"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "由 0-based 三对角按行映射公式 $k = 2i + j - 3 = 65 \\Rightarrow 2i + j = 68$，且必须满足带状约束 $|i - j| \\le 1$。",
+        "直接检验或用反求公式：$i = \\lfloor(k + 1)/3\\rfloor + 1 = \\lfloor 66/3 \\rfloor + 1 = 23$，$j = 68 - 2 \\times 23 = 22$（验证 $|23 - 22| = 1 \\le 1$）。",
+        "数元素个数复核：第 1 行 2 个 + 第 $2 \\sim 22$ 行 $21 \\times 3 = 63$ 个 $= 65$ 个（占 `B[0..64]`），故 `B[65]` 正是第 23 行的第 1 个非零元 $m_{23, 22}$！"
+      ],
+      "textbook_ref": "ds_yan_ch04_4",
+      "concept_section": "ds-03-stack-queue-array"
+    },
+    {
+      "q_id": "yan_exp_ch03_18",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_03_matrix_compress",
+      "q_type": "single_choice",
+      "stem": "【408 举一反三 · 下三角矩阵按列优先压缩】将 $n = 10$ 阶**下三角矩阵** $A$（$1 \\le i, j \\le 10$，上三角元素全为常数 $c$）的下三角部分（含主对角线）按**列优先**顺序存入 **0-based** 一维数组 `B[0..55]` 中，常数 $c$ 存于末尾 `B[55]`。则元素 $a_{7, 4}$ 和 $a_{4, 7}$ 在数组 `B` 中的下标分别是（ ）。",
+      "options": [
+        "A. `30`、`55`",
+        "B. `24`、`55`",
+        "C. `30`、`30`",
+        "D. `27`、`55`"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "计算下三角元素 $a_{7, 4}$ 按**列优先**存储时的前置元素数：第 1 列有 $10$ 个、第 2 列有 $9$ 个、第 3 列有 $8$ 个，前 3 列合计 $10 + 9 + 8 = 27$ 个；第 4 列从 $a_{4, 4}$ 起排，$a_{7, 4}$ 前面还有 $7 - 4 = 3$ 个（$a_{4,4}, a_{5,4}, a_{6,4}$）。",
+        "故排在 $a_{7, 4}$ 之前的元素总数为 $27 + 3 = 30$ 个，0-based 下标为 **`30`**（选 B `24` 是误按行优先计算 $\\frac{6\\times 7}{2} + 4 - 1 = 24$）。",
+        "$a_{4, 7}$ 满足 $i < j$ 位于上三角，且本题是**下三角矩阵**（非对称矩阵！），故所有上三角元素均统一映射至常数位 **`B[55]`**（排除误当对称矩阵的 C）。"
+      ],
+      "textbook_ref": "ds_yan_ch04_4",
+      "concept_section": "ds-03-stack-queue-array"
+    },
+    {
+      "q_id": "yan_exp_ch03_19",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_03_matrix_compress",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 4.4.2 & 习题4.1(12) 拓展】设三维数组 `A[0..3][0..4][0..5]` 按**行优先**（最右维下标变化最快）顺序存储在连续内存中，每个元素占 4 字节，首元素 `A[0][0][0]` 的地址为 `1000`。则该数组的元素总数以及元素 `A[2][3][4]` 的存储首地址分别是（ ）。",
+      "options": [
+        "A. $60$，`1288`",
+        "B. $120$，`1328`",
+        "C. $120$，`1312`",
+        "D. $120$，`1332`"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "三维数组各维长度分别为 $4$（`0..3`）、$5$（`0..4`）、$6$（`0..5`），元素总数 $= 4 \\times 5 \\times 6 = 120$ 个（选 A 错把各维上界直接相乘 $3\\times 4\\times 5 = 60$）。",
+        "行优先下 `A[2][3][4]` 之前的元素个数 $= 2 \\times (5 \\times 6) + 3 \\times 6 + 4 = 60 + 18 + 4 = 82$ 个。",
+        "每个元素占 4 字节，故首地址为 `1000 + 82 * 4 = 1328`。"
+      ],
+      "textbook_ref": "ds_yan_ch04_4",
+      "concept_section": "ds-03-stack-queue-array"
+    },
+    {
+      "q_id": "yan_exp_ch03_20",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_03_matrix_compress",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 4.4.3 & 2023 Q3 深度拓展】关于稀疏矩阵压缩存储（三元组顺序表与十字链表）与特殊矩阵压缩存储（对称/三角/三对角矩阵）的对比，下列叙述中**错误**的是（ ）。",
+      "options": [
+        "A. 稀疏矩阵压缩存储后，因只保存非零元素且位置分布无规律，通常会失去按行列下标 $O(1)$ 随机存取的特性",
+        "B. 采用三元组顺序表存储稀疏矩阵时，除各非零元三元组外，还必须保存原矩阵的总行数、总列数和非零元总个数",
+        "C. 十字链表通过行指针和列指针将每个非零元同时链入所在行表与列表，适合非零元个数与位置频繁变动的矩阵加法运算",
+        "D. 采用三元组顺序表存储稀疏矩阵时，通过一维数组下标映射公式仍可在 $O(1)$ 时间内直接访问任意给定的矩阵元素 $a_{i, j}$"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "D 错误（408 核心辨析）：只有对称、三角、三对角等**分布规律固定**的特殊矩阵压缩后仍支持 $O(1)$ 公式随机存取；稀疏矩阵非零元位置随机，三元组顺序表虽用顺序数组存储三元组，但查找任意 $a_{i,j}$ 必须检索三元组表（无法 $O(1)$ 公式直达）。",
+        "A、B、C 均准确对应严蔚敏 4.4.3 与 2023 年第 3 题核心知识点。"
+      ],
+      "textbook_ref": "ds_yan_ch04_4",
+      "concept_section": "ds-03-stack-queue-array"
     }
   ]
 }

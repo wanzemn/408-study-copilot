@@ -329,6 +329,353 @@
       ],
       "textbook_ref": "os_tang_ch03_2_3",
       "concept_section": "os-04-cpu-scheduling"
+    },
+    {
+      "q_id": "408_2012_29",
+      "source": "real_408",
+      "year": 2012,
+      "sub_point_id": "os_02_sched_metrics",
+      "q_type": "single_choice",
+      "stem": "【2012·408 第29题】一个多道批处理系统中仅有 $P_1$ 和 $P_2$ 两个作业，$P_2$ 比 $P_1$ 晚 $5\\text{ ms}$ 到达，它们的计算和 I/O 操作顺序如下：\n- $P_1$：计算 $60\\text{ ms}$，I/O $80\\text{ ms}$，计算 $20\\text{ ms}$\n- $P_2$：计算 $120\\text{ ms}$，I/O $40\\text{ ms}$，计算 $40\\text{ ms}$\n\n若不考虑调度和切换时间，则完成两个作业需要的时间最少是（ ）。",
+      "options": [
+        "A. 240 ms",
+        "B. 260 ms",
+        "C. 340 ms",
+        "D. 360 ms"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "多道环境下 CPU 与 I/O 设备可并行执行。$t = 0$ 时 $P_1$ 先到达占用 CPU 运行 $[0, 60]$（$P_2$ 在 $t = 5$ 到达后等待 CPU）。",
+        "$t = 60$ 时 $P_1$ 发起 I/O $[60, 140]$（$80\\text{ ms}$），同时 $P_2$ 立即占用 CPU 运行 $[60, 180]$（$120\\text{ ms}$）；$t = 180$ 时 $P_2$ 发起 I/O $[180, 220]$（$40\\text{ ms}$），同时 $P_1$ 占用 CPU 完成最后 $20\\text{ ms}$ 计算 $[180, 200]$ 并结束。",
+        "CPU 在 $[200, 220]$ 空闲等待 $P_2$ 的 I/O 结束，$t = 220$ 起 $P_2$ 完成最后 $40\\text{ ms}$ 计算 $[220, 260]$，故总耗时最少为 **$260\\text{ ms}$**（B 正确；选 A 仅累加了 CPU 总时间 $240\\text{ ms}$ 而漏掉了 $[200, 220]$ 的 $20\\text{ ms}$ I/O 等待空档；选 D 为完全串行耗时）。"
+      ],
+      "textbook_ref": "os_tang_ch03_1_2",
+      "concept_section": "os-04-cpu-scheduling"
+    },
+    {
+      "q_id": "tang1_exp_04_01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_sched_level",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·3.1.1 三级调度与状态转换对应】在包含挂起状态的多道批处理操作系统中，高级调度（作业调度）、中级调度（内存调度）和低级调度（进程调度）所分别引起的核心状态转换依次是（ ）。",
+      "options": [
+        "A. 外存后备作业 → 内存就绪进程；外存静止就绪 ↔ 内存活动就绪；内存活动就绪 → 执行",
+        "B. 内存活动就绪 → 执行；外存后备作业 → 内存就绪进程；外存静止就绪 ↔ 内存活动就绪",
+        "C. 外存静止就绪 → 执行；外存后备作业 → 活动阻塞；内存活动就绪 → 活动阻塞",
+        "D. 外存后备作业 → 执行；内存活动就绪 ↔ 活动阻塞；外存静止阻塞 → 执行"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "依据汤小丹第 4 版 3.1.1 节（书 p.85–86）：① **高级调度**把外存后备队列的作业调入内存并首次创建 PCB 进入就绪队列（每个作业仅调入 1 次）；",
+        "② **中级调度**负责外存挂起态（静止就绪）与内存活动就绪态之间的双向对换（Swapping）；③ **低级调度**从内存活动就绪队列挑选进程/内核线程分配 CPU 投入执行（A 正确）。",
+        "B 顺序错乱；C、D 均出现了外存状态直接跳过内存就绪态直达 CPU 执行的非法路径。"
+      ],
+      "textbook_ref": "os_tang_ch03_1_1",
+      "concept_section": "os-04-cpu-scheduling"
+    },
+    {
+      "q_id": "tang1_exp_04_02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_sched_level",
+      "q_type": "single_choice",
+      "stem": "【408 概念深坑·非抢占式调度合法触发点】某单核操作系统采用**非抢占式（非剥夺式）**进程调度方式。在下列事件发生瞬间，操作系统**不能**立即剥夺当前正在运行进程 CPU 的是（ ）。\nⅠ. 当前运行进程发起读磁盘系统调用\nⅡ. 外存中一个比当前进程优先级高得多的作业刚被调入内存进入就绪队列\nⅢ. 一个比当前进程优先级更高的阻塞进程因 I/O 完成被唤醒进入就绪队列\nⅣ. 当前运行进程执行完最后一条指令正常退出",
+      "options": [
+        "A. 仅Ⅰ、Ⅳ",
+        "B. 仅Ⅱ",
+        "C. 仅Ⅱ、Ⅲ",
+        "D. 仅Ⅰ、Ⅱ、Ⅲ"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "在**非抢占式调度**中，一旦某个进程获得 CPU，除非它**自行运行结束**（Ⅳ）或**因等待 I/O、资源不足而主动阻塞**（Ⅰ），否则绝不会被剥夺处理机。",
+        "因此，即使有更高优先级的新进程创建入队（Ⅱ）或被 I/O 唤醒入队（Ⅲ），也只能先在就绪队列等待，不能立刻抢占当前正在执行的进程（仅抢占式调度才在 Ⅱ、Ⅲ 时触发立即切换），故选 C。"
+      ],
+      "textbook_ref": "os_tang_ch03_3_1",
+      "concept_section": "os-04-cpu-scheduling"
+    },
+    {
+      "q_id": "tang1_exp_04_03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_sched_level",
+      "q_type": "single_choice",
+      "stem": "【408 逆向辨析·动态优先数公式防饥饿检验】某操作系统采用基于优先数 `priority` 的动态调度策略，规定**优先数越小，优先级越高**。每个进程创建时给定静态基值 `nice`，处于执行态时 `cpuTime` 定时加 1 且 `waitTime` 置 0；处于就绪态时 `waitTime` 定时加 1 且 `cpuTime` 置 0。设常数 $k_1 > 0, k_2 > 0$，则下列动态优先数公式中，**最能有效避免低优先级进程饥饿**的是（ ）。",
+      "options": [
+        "A. `priority = nice + k1 * cpuTime - k2 * waitTime`",
+        "B. `priority = nice - k1 * cpuTime + k2 * waitTime`",
+        "C. `priority = nice - k1 * cpuTime - k2 * waitTime`",
+        "D. `priority = nice + k1 * cpuTime + k2 * waitTime`"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "紧扣审题方向：**优先数越小，优先级越高**（对齐 2016 年 408 第 46 题官方口径）。",
+        "防饥饿与公平调度要求：① 进程占用 CPU 时间 `cpuTime` 越长，应**降低优先级**（使 `priority` **增大** $\\Rightarrow +k_1 \\cdot \\text{cpuTime}$）；② 进程在就绪队列等待 `waitTime` 越久，应**提高优先级**（老化机制使 `priority` **减小** $\\Rightarrow -k_2 \\cdot \\text{waitTime}$）。",
+        "因此 `priority = nice + k1 * cpuTime - k2 * waitTime` 既能抑制长计算进程霸占 CPU，又能确保久等进程优先数不断下降最终必然被调度（A 正确；B 项恰好写反，反而会加剧饥饿！）。"
+      ],
+      "textbook_ref": "os_tang_ch03_3_2",
+      "concept_section": "os-04-cpu-scheduling"
+    },
+    {
+      "q_id": "tang1_exp_04_04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_sched_level",
+      "q_type": "single_choice",
+      "stem": "【408 跨科举一反三·就绪队列数据结构与调度复杂度】某系统采用动态优先级调度，当前就绪队列中共有 $n$ 个进程。若就绪队列分别采用① **无序单链表（表头插入）**、② **按优先级降序排列的有序单链表**、③ **二叉最大堆**实现，则“向就绪队列插入 1 个进程”与“选出并删除最高优先级进程”的时间复杂度组合中，表述**完全正确**的是（ ）。",
+      "options": [
+        "A. 无序单链表：$O(n), O(1)$；有序单链表：$O(1), O(n)$；二叉最大堆：$O(\\log n), O(1)$",
+        "B. 无序单链表：$O(1), O(n)$；有序单链表：$O(n), O(1)$；二叉最大堆：$O(\\log n), O(\\log n)$",
+        "C. 无序单链表：$O(1), O(1)$；有序单链表：$O(n), O(1)$；二叉最大堆：$O(1), O(\\log n)$",
+        "D. 无序单链表：$O(1), O(n)$；有序单链表：$O(\\log n), O(1)$；二叉最大堆：$O(\\log n), O(n)$"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "① **无序单链表**：头插法插入新进程只需 $O(1)$，但选出最高优先级进程必须遍历全链比较，耗时 $O(n)$。",
+        "② **降序有序单链表**（2025 第 25 题）：插入需顺序找位耗时 $O(n)$，取表头最高优先级进程只需 $O(1)$（单链表无法二分，D 错）。",
+        "③ **二叉最大堆**：插入需上滤调整 $O(\\log n)$，删除堆顶需将尾元素移至堆顶并下滤调整 $O(\\log n)$，在大规模进程数 $n$ 下综合性能最优（B 正确）。"
+      ],
+      "textbook_ref": "os_tang_ch03_3_1",
+      "concept_section": "os-04-cpu-scheduling"
+    },
+    {
+      "q_id": "tang1_exp_04_05",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_sched_level",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·3.1.2 各类 OS 调度目标与内在权衡】关于批处理系统、分时系统和实时系统处理机调度目标的叙述中，**错误**的是（ ）。",
+      "options": [
+        "A. 在批处理系统中，若单纯追求高系统吞吐量应优先选择短作业运行，而单纯追求高 CPU 利用率则倾向于选择计算量大的作业",
+        "B. 分时系统的调度核心目标包括“响应时间快”与“均衡性”（即响应时间快慢应与用户请求任务的复杂性相适应）",
+        "C. 实时系统的核心目标是严格保证任务的截止时间（特别是硬实时任务 HRT）并提供良好的可预测性",
+        "D. 提高系统吞吐量、降低平均周转时间与提高处理机利用率三个目标在任何工作负载下都完全一致，不存在任何矛盾"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "依据汤小丹第 4 版 3.1.2 节（书 p.86–87）：批处理系统的多个指标之间存在明显内在矛盾——例如，多选短作业可拉高单位时间完成作业数（吞吐量）并降低平均周转时间，但若短作业频繁进出引发调度/I/O 切换，反而可能不如长计算作业维持高 CPU 利用率；反之只跑长作业虽 CPU 利用率高，吞吐量与短作业周转却恶化（D 错，A 正确）。",
+        "B、C 准确对应原书对分时系统（快响应 + 均衡性）与实时系统（截止时间保证 + 可预测性）的核心目标定义。"
+      ],
+      "textbook_ref": "os_tang_ch03_1_2",
+      "concept_section": "os-04-cpu-scheduling"
+    },
+    {
+      "q_id": "tang1_exp_04_06",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_sched_algo",
+      "q_type": "single_choice",
+      "stem": "【408 精算对比·非抢占 SJF vs 抢占式 SRTF】单核系统有 4 个进程，其到达时刻与需要 CPU 执行时间如下表（忽略切换开销，剩余时间相同时不抢占）：\n\n| 进程 | 到达时刻 | 服务时间 |\n| :---: | :---: | :---: |\n| $P_1$ | $0\\text{ ms}$ | $8\\text{ ms}$ |\n| $P_2$ | $1\\text{ ms}$ | $4\\text{ ms}$ |\n| $P_3$ | $2\\text{ ms}$ | $2\\text{ ms}$ |\n| $P_4$ | $3\\text{ ms}$ | $1\\text{ ms}$ |\n\n若分别采用非抢占式短进程优先（**SJF**）和抢占式最短剩余时间优先（**SRTF**），则 SRTF 过程中共发生多少次抢占？SJF 与 SRTF 的平均周转时间分别是多少？（ ）",
+      "options": [
+        "A. 2 次抢占；SJF 为 $9.25\\text{ ms}$，SRTF 为 $6.50\\text{ ms}$",
+        "B. 3 次抢占；SJF 为 $9.25\\text{ ms}$，SRTF 为 $6.50\\text{ ms}$",
+        "C. 2 次抢占；SJF 为 $8.75\\text{ ms}$，SRTF 为 $6.75\\text{ ms}$",
+        "D. 3 次抢占；SJF 为 $9.25\\text{ ms}$，SRTF 为 $6.25\\text{ ms}$"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "**SJF（非抢占）**：$P_1[0,8]$ 完成 $\\to$ 选最短 $P_4[8,9]$ $\\to$ $P_3[9,11]$ $\\to$ $P_2[11,15]$。各进程周转时间：$P_1=8, P_4=9-3=6, P_3=11-2=9, P_2=15-1=14$，总和 $= 37$ $\\Rightarrow$ 平均 $= 37/4 = \\mathbf{9.25\\text{ ms}}$。",
+        "**SRTF（抢占式）**：$P_1[0,1]$（剩 7）$\\xrightarrow{t=1,\\,P_2(4)<7\\text{ 抢占1}}$ $P_2[1,2]$（剩 3）$\\xrightarrow{t=2,\\,P_3(2)<3\\text{ 抢占2}}$ $P_3[2,3]$（剩 1）；注意 $t=3$ 时 $P_4(1)$ 到达，但与当前运行的 $P_3$ 剩余时间相等（$1 = 1$），**不发生第 3 次抢占**！$P_3$ 继续跑 $[3,4]$ 完成 $\\to P_4[4,5]$ 完成 $\\to P_2[5,8]$ 完成 $\\to P_1[8,15]$ 完成。",
+        "SRTF 周转时间：$P_3=2, P_4=2, P_2=7, P_1=15$，总和 $= 26$ $\\Rightarrow$ 平均 $= 26/4 = \\mathbf{6.50\\text{ ms}}$，共发生 **2 次**抢占（A 正确；选 B 误以为 $t=3$ 时 $P_4$ 会抢占 $P_3$）。"
+      ],
+      "textbook_ref": "os_tang_ch03_2_2",
+      "concept_section": "os-04-cpu-scheduling"
+    },
+    {
+      "q_id": "tang1_exp_04_07",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_sched_algo",
+      "q_type": "single_choice",
+      "stem": "【408 逆向设问·由完成时刻表反推调度算法】某单核系统运行 4 个计算型进程（忽略调度开销），其到达时刻、服务时间以及实际观测到的**完成时刻**如下表所示：\n\n| 进程 | 到达时刻 | 服务时间 | 实测完成时刻 |\n| :---: | :---: | :---: | :---: |\n| $P_1$ | $0\\text{ ms}$ | $5\\text{ ms}$ | $5\\text{ ms}$ |\n| $P_2$ | $1\\text{ ms}$ | $4\\text{ ms}$ | $11\\text{ ms}$ |\n| $P_3$ | $2\\text{ ms}$ | $2\\text{ ms}$ | $7\\text{ ms}$ |\n| $P_4$ | $3\\text{ ms}$ | $3\\text{ ms}$ | $14\\text{ ms}$ |\n\n据此唯一推断，该系统所采用的 CPU 调度算法是（ ）。",
+      "options": [
+        "A. 先来先服务（FCFS）",
+        "B. 非抢占式短进程优先（SJF）",
+        "C. 抢占式最短剩余时间优先（SRTF）",
+        "D. 高响应比优先（HRRN）"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "由完成时刻倒推出实际执行序列为 $P_1[0,5] \\to P_3[5,7] \\to P_2[7,11] \\to P_4[11,14]$。逐一排查 4 种算法：",
+        "- 排除 FCFS（A）：FCFS 应按到达顺序跑 $P_1 \\to P_2 \\to P_3 \\to P_4$，完成时刻为 `5, 9, 11, 14`；\n- 排除 SRTF（C）：$t=2$ 时 $P_1$ 剩 3、$P_3$ 需 2，SRTF 会抢占 $P_1$ 使 $P_3$ 在 $4\\text{ ms}$ 完成；\n- 排除 SJF（B）：$t=7$ 时剩余 $P_2(4)$ 与 $P_4(3)$，SJF 会先选更短的 $P_4$ 使其在 $10\\text{ ms}$ 完成而非 $14\\text{ ms}$；",
+        "- 验算 **HRRN（D）**：$t=5$ 时 $R_{P2}=(4+4)/4=2.00$、$R_{P3}=(3+2)/2=2.50$、$R_{P4}=(2+3)/3=1.67 \\implies$ 选 $P_3[5,7]$；$t=7$ 时 $R_{P2}=(6+4)/4=2.50 > R_{P4}=(4+3)/3=2.33 \\implies$ 选 $P_2[7,11]$，最后 $P_4[11,14]$，与观测表完全吻合（D 正确）！"
+      ],
+      "textbook_ref": "os_tang_ch03_2_3",
+      "concept_section": "os-04-cpu-scheduling"
+    },
+    {
+      "q_id": "tang1_exp_04_08",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_sched_algo",
+      "q_type": "single_choice",
+      "stem": "【408 逆向设问·由 RR 完成次序反推时间片大小】在 $t = 0$ 时刻，就绪队列中按先后顺序排入 3 个计算进程：$P_1$（需 $6\\text{ ms}$）、$P_2$（需 $4\\text{ ms}$）、$P_3$（需 $8\\text{ ms}$）。系统采用标准时间片轮转（RR）调度（忽略切换开销，时间片 $q$ 为正整数毫秒）。运行监测发现：**$P_1$ 竟比服务时间更短的 $P_2$ 更早完成**——具体完成时刻为 $P_1 = 12\\text{ ms}$、$P_2 = 13\\text{ ms}$、$P_3 = 18\\text{ ms}$。则该系统配置的时间片大小 $q$ 必然是（ ）。",
+      "options": [
+        "A. $q = 1\\text{ ms}$",
+        "B. $q = 2\\text{ ms}$",
+        "C. $q = 3\\text{ ms}$",
+        "D. $q = 4\\text{ ms}$"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "逆向推理关键线索：服务时间为 $6\\text{ ms}$ 的 $P_1$ 排在 $4\\text{ ms}$ 的 $P_2$ 之前，要让 $P_1$ 比 $P_2$ 更早结束，必须满足 $P_1$ 与 $P_2$ 需要**相同轮数**（2 轮），即 $q < 4$（否则 $q \\ge 4$ 时 $P_2$ 第 1 轮就跑完）且 $2q \\ge 6$（确保 $P_1$ 第 2 轮即可跑完），由此锁死 $3 \\le q < 4 \\implies q = 3\\text{ ms}$！",
+        "正向验算 $q = 3\\text{ ms}$：$P_1[0,3]$(剩3) $\\to P_2[3,6]$(剩1) $\\to P_3[6,9]$(剩5) $\\to P_1[9,12]$(完成！) $\\to P_2[12,13]$(完成！) $\\to P_3[13,18]$(完成！)，与实测完成时刻分毫不差（C 正确）。",
+        "对比干扰项：$q=1$ 时 $P_2=11, P_1=15$；$q=2$ 时 $P_2=10, P_1=14$；$q=4$ 时 $P_2=8, P_1=14$，均是 $P_2$ 先于 $P_1$ 完成。"
+      ],
+      "textbook_ref": "os_tang_ch03_3_2",
+      "concept_section": "os-04-cpu-scheduling"
+    },
+    {
+      "q_id": "tang1_exp_04_09",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_sched_algo",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·3.4 实时调度 LLF 最低松弛度优先精算】某硬实时单核系统包含两个周期性任务：任务 $A$ 周期 $T_A = 20\\text{ ms}$、每次执行 $C_A = 10\\text{ ms}$；任务 $B$ 周期 $T_B = 50\\text{ ms}$、每次执行 $C_B = 25\\text{ ms}$（每个实例的截止时间等于其下一个周期开始时刻，$t = 0$ 同时到达）。若采用抢占式**最低松弛度优先（LLF）**算法，则在 $t = 40\\text{ ms}$ 时刻任务 $A_3$ 到达时，$B_1$ 与 $A_3$ 的松弛度分别是多少？此时 CPU 应调度谁运行？（ ）",
+      "options": [
+        "A. $B_1$ 松弛度为 $5\\text{ ms}$，$A_3$ 松弛度为 $10\\text{ ms}$；继续执行 $B_1$（不抢占）",
+        "B. $B_1$ 松弛度为 $10\\text{ ms}$，$A_3$ 松弛度为 $5\\text{ ms}$；立即抢占执行 $A_3$",
+        "C. 处理器总利用率超过 $100\\%$，该任务集不可调度",
+        "D. $B_1$ 与 $A_3$ 松弛度均为 $0\\text{ ms}$，必须立刻丢弃 $A_3$"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "先验算可调度条件：总利用率 $U = C_A/T_A + C_B/T_B = 10/20 + 25/50 = 1.0 \\le 1$，可调度（排除 C）。松弛度公式：$L = \\text{截止时间} - \\text{剩余执行时间} - \\text{当前时间}$。",
+        "逐段推演（汤小丹第 4 版 3.4.3 节经典算例）：\n- $t=0$：$L(A_1)=20-10-0=10 < L(B_1)=50-25-0=25 \\implies A_1[0,10]$ 完成；\n- $t=10$：$B_1[10,20]$ 运行 $10\\text{ ms}$（剩 $15\\text{ ms}$）；\n- $t=20$：$A_2$ 到达，$L(A_2)=40-10-20=10 < L(B_1)=50-15-20=15 \\implies A_2[20,30]$ 完成；\n- $t=30$：$B_1[30,40]$ 又运行 $10\\text{ ms}$（仅剩 $5\\text{ ms}$）；",
+        "- $t=40$：$A_3$ 到达（截止 $60$，剩 $10$）$\\Rightarrow L(A_3) = 60 - 10 - 40 = \\mathbf{10\\text{ ms}}$；而 $B_1$（截止 $50$，剩 $5$）$\\Rightarrow L(B_1) = 50 - 5 - 40 = \\mathbf{5\\text{ ms}}$！$B_1$ 松弛度更低，故**继续执行 $B_1[40,45]$ 完成**后再执行 $A_3$（A 正确）。"
+      ],
+      "textbook_ref": "os_tang_ch03_4_3",
+      "concept_section": "os-04-cpu-scheduling"
+    },
+    {
+      "q_id": "tang1_exp_04_10",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_sched_algo",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·3.3.3 三级反馈队列抢占轨迹精算】某系统采用抢占式三级反馈队列调度（队列 $Q_1, Q_2, Q_3$ 优先级递减，时间片分别为 $2\\text{ ms}, 4\\text{ ms}, 8\\text{ ms}$，各队列内部按 FCFS 排程）。规则：新进程先入 $Q_1$；时间片用完未结束则降入下一级队尾；**若更高优先级队列有新进程到达，立即抢占当前低队列运行进程，被抢占进程退回原队列队尾**（下一次获调时获得完整时间片）。现有 $P_1$（$t=0$ 到达，需 $10\\text{ ms}$）和 $P_2$（$t=3\\text{ ms}$ 到达，需 $3\\text{ ms}$），忽略切换开销，则 $P_2$ 与 $P_1$ 的完成时刻分别是（ ）。",
+      "options": [
+        "A. $P_2 = 6\\text{ ms}$，$P_1 = 13\\text{ ms}$",
+        "B. $P_2 = 10\\text{ ms}$，$P_1 = 13\\text{ ms}$",
+        "C. $P_2 = 7\\text{ ms}$，$P_1 = 13\\text{ ms}$",
+        "D. $P_2 = 13\\text{ ms}$，$P_1 = 10\\text{ ms}$"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "严格按 MLFQ 抢占规则逐毫秒走查：\n- $[0, 2]$：$P_1$ 在 $Q_1$ 运行 $2\\text{ ms}$（剩 $8\\text{ ms}$），时间片完降入 $Q_2$；\n- $[2, 3]$：$Q_1$ 空，$P_1$ 在 $Q_2$ 运行 $1\\text{ ms}$（剩 $7\\text{ ms}$）；\n- $t = 3$：$P_2$ 到达 $Q_1$，**立即抢占** $P_1$（$P_1$ 退回 $Q_2$ 队尾）；$P_2$ 在 $Q_1$ 运行 $[3, 5]$（剩 $1\\text{ ms}$），时间片完降入 $Q_2$（排在 $P_1$ **后面**！）；",
+        "- $t = 5$：$Q_1$ 空，$Q_2$ 队首为 $P_1$，$P_1$ 运行 $[5, 9]$（$4\\text{ ms}$，剩 $3\\text{ ms}$）后降入 $Q_3$；\n- $t = 9$：$Q_2$ 仅剩 $P_2$（需 $1\\text{ ms}$），$P_2$ 运行 $[9, 10]$ **在 $10\\text{ ms}$ 完成**；\n- $t = 10$：$Q_1, Q_2$ 均空，$P_1$ 在 $Q_3$ 运行 $[10, 13]$ **在 $13\\text{ ms}$ 完成**（B 正确；选 A 忽略了 $P_2$ 在 $Q_1$ 用完 $2\\text{ ms}$ 后须降入 $Q_2$ 并排在 $P_1$ 之后）。"
+      ],
+      "textbook_ref": "os_tang_ch03_3_3",
+      "concept_section": "os-04-cpu-scheduling"
+    },
+    {
+      "q_id": "tang1_exp_04_11",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_sched_metrics",
+      "q_type": "single_choice",
+      "stem": "【408 标准口径·交错到达 RR($q=2\\text{ ms}$) 指标精算】单核系统采用时间片轮转（RR）调度，时间片 $q = 2\\text{ ms}$，规定**若同一时刻既有新进程到达、又有当前进程时间片用完，则新到达进程先入就绪队尾，时间片到期进程后入队尾**。4 个进程如下表所示：\n\n| 进程 | 到达时刻 | 服务时间 |\n| :---: | :---: | :---: |\n| $P_1$ | $0\\text{ ms}$ | $5\\text{ ms}$ |\n| $P_2$ | $1\\text{ ms}$ | $4\\text{ ms}$ |\n| $P_3$ | $2\\text{ ms}$ | $2\\text{ ms}$ |\n| $P_4$ | $4\\text{ ms}$ | $1\\text{ ms}$ |\n\n忽略切换开销，这 4 个进程的**平均周转时间**和**平均等待时间**分别是（ ）。",
+      "options": [
+        "A. $7.75\\text{ ms}$、$4.75\\text{ ms}$",
+        "B. $7.50\\text{ ms}$、$4.50\\text{ ms}$",
+        "C. $8.25\\text{ ms}$、$5.25\\text{ ms}$",
+        "D. $7.75\\text{ ms}$、$5.00\\text{ ms}$"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "按“新到达先入队、到期者后入队”维护显式 FIFO 队列推演：\n- $[0,2]$：跑 $P_1$(剩3)；期间 $P_2(t=1)$ 入队，$t=2$ 时 $P_3$ 先入队、$P_1$ 后入队 $\\Rightarrow$ 队列 `[P2, P3, P1]`；\n- $[2,4]$：跑 $P_2$(剩2)；$t=4$ 时 $P_4$ 先入队、$P_2$ 后入队 $\\Rightarrow$ 队列 `[P3, P1, P4, P2]`；\n- $[4,6]$：跑 $P_3$(完成，$6\\text{ ms}$) $\\Rightarrow$ 队列 `[P1, P4, P2]`；",
+        "- $[6,8]$：跑 $P_1$(剩1) $\\Rightarrow$ 队列 `[P4, P2, P1]`；\n- $[8,9]$：跑 $P_4$(完成，$9\\text{ ms}$) $\\Rightarrow$ 队列 `[P2, P1]`；\n- $[9,11]$：跑 $P_2$(完成，$11\\text{ ms}$)；$[11,12]$：跑 $P_1$(完成，$12\\text{ ms}$)。",
+        "周转时间：$P_1=12-0=12$、$P_2=11-1=10$、$P_3=6-2=4$、$P_4=9-4=5$，平均周转 $= 31/4 = \\mathbf{7.75\\text{ ms}}$；等待时间 $=$ 周转 $-$ 服务：$7, 6, 2, 4$，平均等待 $= 19/4 = \\mathbf{4.75\\text{ ms}}$（A 正确）。"
+      ],
+      "textbook_ref": "os_tang_ch03_3_2",
+      "concept_section": "os-04-cpu-scheduling"
+    },
+    {
+      "q_id": "tang1_exp_04_12",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_sched_metrics",
+      "q_type": "single_choice",
+      "stem": "【408 逆向设问·HRRN 响应比不等式反推服务时间】某系统采用高响应比优先（HRRN）调度算法。在 $t = 10\\text{ ms}$ 时刻 CPU 刚空闲，就绪队列中仅有进程 $P_1$（$t = 2\\text{ ms}$ 到达，需要服务时间 $4\\text{ ms}$）和进程 $P_2$（$t = 4\\text{ ms}$ 到达，需要服务时间为正整数 $x\\text{ ms}$）。若调度程序经计算后**严格选中 $P_2$ 优先投入运行**（响应比相等时按先到优先选 $P_1$），则 $x$ 的**最大可能整数值**是（ ）。",
+      "options": [
+        "A. $1\\text{ ms}$",
+        "B. $3\\text{ ms}$",
+        "C. $2\\text{ ms}$",
+        "D. $4\\text{ ms}$"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "在 $t = 10\\text{ ms}$ 时刻分别计算两进程的响应比 $R_p = 1 + \\text{等待时间} / \\text{服务时间}$：",
+        "- $P_1$ 已等待 $10 - 2 = 8\\text{ ms}$，故 $R_1 = 1 + 8/4 = 3.00$；\n- $P_2$ 已等待 $10 - 4 = 6\\text{ ms}$，故 $R_2 = 1 + 6/x$。",
+        "因响应比相等时先到者 $P_1$ 胜出，故 $P_2$ 严格胜出须满足 $R_2 > R_1 \\implies 1 + 6/x > 3 \\implies 6/x > 2 \\implies x < 3$。因此正整数 $x$ 的最大可能值为 **$2\\text{ ms}$**（C 正确；选 B 时 $x=3$ 使 $R_2=3=R_1$，按先到优先会选 $P_1$！）。"
+      ],
+      "textbook_ref": "os_tang_ch03_2_3",
+      "concept_section": "os-04-cpu-scheduling"
+    },
+    {
+      "q_id": "tang1_exp_04_13",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_sched_metrics",
+      "q_type": "single_choice",
+      "stem": "【408 综合精算·含切换开销的 RR 周转时间与有效 CPU 利用率】某单核系统采用时间片轮转（RR）调度，时间片 $q = 4\\text{ ms}$，每次进程调度与上下文切换（含首次调度启动）的系统时间开销均为 $1\\text{ ms}$。在 $t = 0$ 时刻就绪队列中依次有 3 个计算进程：$P_1$（需 $8\\text{ ms}$）、$P_2$（需 $4\\text{ ms}$）、$P_3$（需 $4\\text{ ms}$）。从 $t = 0$ 起至全部进程执行完毕，这 3 个进程的**平均周转时间**和期间 **CPU 有效利用率**分别是（ ）。",
+      "options": [
+        "A. $15\\text{ ms}$、$80\\%$",
+        "B. $14\\text{ ms}$、$80\\%$",
+        "C. $15\\text{ ms}$、$84.2\\%$",
+        "D. $12\\text{ ms}$、$100\\%$"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "将每次 $1\\text{ ms}$ 调度切换开销精确纳入时间轴（与 2018 年 408 第 24 题计费口径一致）：\n- $[0,1]$ 首次调度 $P_1$ $\\to$ $P_1$ 运行 $[1,5]$（剩 $4\\text{ ms}$）；\n- $[5,6]$ 切换至 $P_2$ $\\to$ $P_2$ 运行 $[6,10]$（**完成于 $10\\text{ ms}$**）；\n- $[10,11]$ 切换至 $P_3$ $\\to$ $P_3$ 运行 $[11,15]$（**完成于 $15\\text{ ms}$**）；\n- $[15,16]$ 切换回 $P_1$ $\\to$ $P_1$ 运行 $[16,20]$（**完成于 $20\\text{ ms}$**）。",
+        "平均周转时间 $= (10 + 15 + 20) / 3 = 45 / 3 = \\mathbf{15\\text{ ms}}$；总耗时 $20\\text{ ms}$ 中有效执行用户进程时间为 $8 + 4 + 4 = 16\\text{ ms}$，故 CPU 有效利用率 $= 16 / 20 = \\mathbf{80\\%}$（A 正确；选 B 漏算了首次调度的 $1\\text{ ms}$ 开销）。"
+      ],
+      "textbook_ref": "os_tang_ch03_3_2",
+      "concept_section": "os-04-cpu-scheduling"
+    },
+    {
+      "q_id": "tang1_exp_04_14",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_sched_metrics",
+      "q_type": "single_choice",
+      "stem": "【408 举一反三·双道批处理最短完成时间与 CPU 利用率】某单 CPU 多道批处理系统在 $t = 0$ 同时到达两道作业 $J_1$ 和 $J_2$，其计算与 I/O 顺序如下（忽略调度切换开销）：\n- $J_1$：计算 $40\\text{ ms}$ $\\to$ I/O $60\\text{ ms}$ $\\to$ 计算 $20\\text{ ms}$\n- $J_2$：计算 $60\\text{ ms}$ $\\to$ I/O $40\\text{ ms}$ $\\to$ 计算 $20\\text{ ms}$\n\n若允许任选最优执行顺序，则完成这两道作业所需的最短总时间以及该期间的 **CPU 利用率**分别是（ ）。",
+      "options": [
+        "A. $140\\text{ ms}$、$100\\%$",
+        "B. $180\\text{ ms}$、$77.8\\%$",
+        "C. $160\\text{ ms}$、$87.5\\%$",
+        "D. $240\\text{ ms}$、$58.3\\%$"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "对比两种初始排程：\n- **方案① 先运行 $J_1$**：$J_1$ CPU $[0,40]$ $\\to$ $J_1$ I/O $[40,100]$ 恰好与 $J_2$ CPU $[40,100]$ 完美重叠（零空闲！） $\\to$ $J_1$ CPU $[100,120]$ 结束，同时 $J_2$ I/O $[100,140]$（CPU 在 $[120,140]$ 空闲 $20\\text{ ms}$） $\\to$ $J_2$ CPU $[140,160]$ 结束。总时间 **$160\\text{ ms}$**。",
+        "- **方案② 先运行 $J_2$**：$J_2$ CPU $[0,60]$ $\\to$ $J_2$ I/O $[60,100]$ 与 $J_1$ CPU $[60,100]$ 重叠 $\\to$ $J_2$ CPU $[100,120]$ 结束、$J_1$ I/O $[100,160]$（CPU 空闲 $40\\text{ ms}$） $\\to$ $J_1$ CPU $[160,180]$ 结束（总时间 $180\\text{ ms}$，更差）。",
+        "综上，最短总时间为 $160\\text{ ms}$，CPU 有效计算总时间 $= (40+20) + (60+20) = 140\\text{ ms}$，故 CPU 利用率 $= 140 / 160 = \\mathbf{87.5\\%}$（C 正确）。"
+      ],
+      "textbook_ref": "os_tang_ch03_1_2",
+      "concept_section": "os-04-cpu-scheduling"
+    },
+    {
+      "q_id": "tang1_exp_04_15",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_sched_metrics",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·3.2 FCFS 护航效应与带权周转时间极值】在 $t = 0$ 时刻，有 1 个服务时间为 $100\\text{ ms}$ 的长作业 $L$ 和 4 个服务时间均为 $1\\text{ ms}$ 的短作业 $S_1 \\sim S_4$ 同时到达就绪队列，且在 FCFS 队列中 $L$ 恰好排在最前面（顺序 $L, S_1, S_2, S_3, S_4$）。对比 **FCFS** 与 **SJF** 调度下，这 5 个作业中**单个作业的最大带权周转时间**分别是（ ）。",
+      "options": [
+        "A. FCFS 下为 $101$；SJF 下为 $5$",
+        "B. FCFS 下为 $100$；SJF 下为 $1.04$",
+        "C. FCFS 下为 $104$；SJF 下为 $1.04$",
+        "D. FCFS 下为 $104$；SJF 下为 $4$"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "带权周转时间 $W_i = T_i / T_s$。在 **FCFS** 下发生严重**护航效应**：$L$ 占用 $[0,100]$（$W_L=1$），4 个短作业被迫排在 $L$ 之后依次完成于 $101, 102, 103, 104\\text{ ms}$，最后一个短作业 $S_4$ 的带权周转时间高达 $104 / 1 = \\mathbf{104}$！",
+        "改用 **SJF** 后，4 个短作业先执行完于 $1, 2, 3, 4\\text{ ms}$（$W$ 依次为 $1, 2, 3, \\mathbf{4}$），最后长作业 $L$ 执行 $[4, 104]$，其带权周转时间仅 $104 / 100 = 1.04$！故 5 个作业中的最大带权周转时间由 $104$ 骤降至 **$4$**（D 正确；选 C 误把 $L$ 的 $1.04$ 当作最大值而忽略了 $S_4$ 的 $4$）。"
+      ],
+      "textbook_ref": "os_tang_ch03_2_2",
+      "concept_section": "os-04-cpu-scheduling"
     }
   ]
 }

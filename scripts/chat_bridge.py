@@ -24,6 +24,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
@@ -73,7 +74,7 @@ PROVIDER_PRESETS: dict[str, dict[str, Any]] = {
         "protocol": "openai",
         "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
         "default_model": "qwen-plus",
-        "models": ["qwen-plus", "qwen-max", "qwen-turbo", "qwq-plus"],
+        "models": ["qwen-plus", "qwen-max", "qwen-vl-max", "qwen-vl-plus", "qwq-plus"],
     },
     "zhipu": {
         "group": "domestic",
@@ -81,7 +82,7 @@ PROVIDER_PRESETS: dict[str, dict[str, Any]] = {
         "protocol": "openai",
         "base_url": "https://open.bigmodel.cn/api/paas/v4",
         "default_model": "glm-4-plus",
-        "models": ["glm-4-plus", "glm-4-air", "glm-4-flash"],
+        "models": ["glm-4-plus", "glm-4v-plus", "glm-4-air", "glm-4-flash"],
     },
     "moonshot": {
         "group": "domestic",
@@ -89,7 +90,7 @@ PROVIDER_PRESETS: dict[str, dict[str, Any]] = {
         "protocol": "openai",
         "base_url": "https://api.moonshot.cn/v1",
         "default_model": "kimi-k2-0711-preview",
-        "models": ["kimi-k2-0711-preview", "moonshot-v1-32k", "moonshot-v1-8k"],
+        "models": ["kimi-k2-0711-preview", "moonshot-v1-8k-vision-preview", "moonshot-v1-32k"],
     },
     "ark": {
         "group": "domestic",
@@ -97,7 +98,7 @@ PROVIDER_PRESETS: dict[str, dict[str, Any]] = {
         "protocol": "openai",
         "base_url": "https://ark.cn-beijing.volces.com/api/v3",
         "default_model": "doubao-1-5-pro-32k-250115",
-        "models": ["doubao-1-5-pro-32k-250115", "doubao-1-5-thinking-pro-250415"],
+        "models": ["doubao-1-5-pro-32k-250115", "doubao-1-5-vision-pro-32k-250115", "doubao-1-5-thinking-pro-250415"],
     },
     "siliconflow": {
         "group": "domestic",
@@ -105,7 +106,12 @@ PROVIDER_PRESETS: dict[str, dict[str, Any]] = {
         "protocol": "openai",
         "base_url": "https://api.siliconflow.cn/v1",
         "default_model": "deepseek-ai/DeepSeek-V3",
-        "models": ["deepseek-ai/DeepSeek-V3", "deepseek-ai/DeepSeek-R1", "Qwen/Qwen2.5-72B-Instruct"],
+        "models": [
+            "deepseek-ai/DeepSeek-V3",
+            "deepseek-ai/DeepSeek-R1",
+            "Qwen/Qwen2.5-VL-72B-Instruct",
+            "Qwen/Qwen2.5-72B-Instruct",
+        ],
     },
     "hunyuan": {
         "group": "domestic",
@@ -368,21 +374,83 @@ def _http_json(
         raise RuntimeError(f"无法连接 {url}: {exc.reason}") from exc
 
 
+DATA_URL_RE = re.compile(r"^data:(image/[a-zA-Z0-9.+-]+);base64,(.+)$", re.DOTALL)
+
+
+def _parse_data_url(data_url: str, fallback_mime: str = "image/jpeg") -> tuple[str, str] | None:
+    m = DATA_URL_RE.match((data_url or "").strip())
+    if not m:
+        return None
+    mime = m.group(1).lower() or fallback_mime
+    b64 = re.sub(r"\s+", "", m.group(2))
+    if not b64:
+        return None
+    return mime, b64
+
+
+def _format_openai_message(msg: dict[str, Any]) -> dict[str, Any]:
+    imgs = msg.get("images") or []
+    text = str(msg.get("content") or "").strip()
+    if not imgs:
+        return {"role": msg["role"], "content": text}
+    parts: list[dict[str, Any]] = []
+    if text:
+        parts.append({"type": "text", "text": text})
+    else:
+        parts.append({"type": "text", "text": "请结合图片帮我分析这道 408 题目或推导过程。"})
+    for img in imgs[:4]:
+        durl = str(img.get("data_url") or "").strip()
+        if durl.startswith("data:image/"):
+            parts.append({"type": "image_url", "image_url": {"url": durl}})
+    return {"role": msg["role"], "content": parts}
+
+
+def _format_anthropic_message(msg: dict[str, Any]) -> dict[str, Any]:
+    imgs = msg.get("images") or []
+    text = str(msg.get("content") or "").strip()
+    if not imgs:
+        return {"role": msg["role"], "content": text}
+    blocks: list[dict[str, Any]] = []
+    for img in imgs[:4]:
+        parsed = _parse_data_url(str(img.get("data_url") or ""), str(img.get("mime_type") or "image/jpeg"))
+        if parsed:
+            mime, b64 = parsed
+            blocks.append({"type": "image", "source": {"type": "base64", "media_type": mime, "data": b64}})
+    blocks.append({"type": "text", "text": text or "请结合图片帮我分析这道 408 题目或推导过程。"})
+    return {"role": msg["role"], "content": blocks}
+
+
+def _format_gemini_message(msg: dict[str, Any]) -> dict[str, Any]:
+    imgs = msg.get("images") or []
+    text = str(msg.get("content") or "").strip()
+    parts: list[dict[str, Any]] = []
+    for img in imgs[:4]:
+        parsed = _parse_data_url(str(img.get("data_url") or ""), str(img.get("mime_type") or "image/jpeg"))
+        if parsed:
+            mime, b64 = parsed
+            parts.append({"inlineData": {"mimeType": mime, "data": b64}})
+    parts.append({"text": text or "请结合图片帮我分析这道 408 题目或推导过程。"})
+    return {
+        "role": "model" if msg["role"] == "assistant" else "user",
+        "parts": parts,
+    }
+
+
 def call_llm(
     protocol: str,
     base_url: str,
     api_key: str,
     model: str,
     system_prompt: str,
-    messages: list[dict[str, str]],
+    messages: list[dict[str, Any]],
     proxy_url: str = "",
     timeout: int = 90,
     max_tokens: int | None = None,
 ) -> str:
-    """Invoke OpenAI-compatible, Anthropic Native, or Google Gemini Native API."""
+    """Invoke OpenAI-compatible, Anthropic Native, or Google Gemini Native API (text + multimodal images)."""
     if protocol == "openai":
         endpoint = normalize_endpoint("openai", base_url, model)
-        api_msgs = [{"role": "system", "content": system_prompt}] + messages
+        api_msgs = [{"role": "system", "content": system_prompt}] + [_format_openai_message(m) for m in messages]
         body: dict[str, Any] = {"model": model, "messages": api_msgs, "stream": False}
         if not _is_reasoning_model(model):
             body["temperature"] = 0.35
@@ -416,7 +484,7 @@ def call_llm(
             "model": model,
             "max_tokens": max_tokens or 2048,
             "system": system_prompt,
-            "messages": [{"role": m["role"], "content": m["content"]} for m in messages],
+            "messages": [_format_anthropic_message(m) for m in messages],
         }
         if not _is_reasoning_model(model):
             body["temperature"] = 0.35
@@ -437,13 +505,7 @@ def call_llm(
 
     if protocol == "gemini":
         endpoint = normalize_endpoint("gemini", base_url, model)
-        contents = [
-            {
-                "role": "model" if m["role"] == "assistant" else "user",
-                "parts": [{"text": m["content"]}],
-            }
-            for m in messages
-        ]
+        contents = [_format_gemini_message(m) for m in messages]
         body = {
             "systemInstruction": {"parts": [{"text": system_prompt}]},
             "contents": contents,
@@ -627,7 +689,9 @@ def _build_learner_snapshot(
         lines.append("学者已记录短卡（已内化要点，无需重复灌输）：")
         for n in prioritized[:3]:
             snippet = (n.get("body") or "").strip().replace("\n", " ")[:100]
-            lines.append(f"- [{n.get('type_label', '短卡')}] {n.get('title', '')}：{snippet}")
+            clean_title = re.sub(r"^(?:\[[^\]]+\]\s*)+", "", str(n.get("title") or "")).strip()
+            label = n.get("type_label", "短卡")
+            lines.append(f"- [{label}] {clean_title or label}：{snippet}")
 
     return "\n".join(lines).strip()
 
@@ -718,7 +782,8 @@ def _gather_context(
         if ch_info
         else f"当前章节：{chapter_id or '通用 408'}"
     )
-    snapshot = _build_learner_snapshot(paths, ch_map, chapter_id, target_sub_points or inferred_sps)
+    focus_sps = list(dict.fromkeys([sp for sp in target_sub_points if sp] + inferred_sps))
+    snapshot = _build_learner_snapshot(paths, ch_map, chapter_id, focus_sps)
 
     sections = [header]
     if snapshot:
@@ -765,28 +830,38 @@ def parse_and_apply_actions(
     raw_reply: str,
     mode: str,
     default_chapter: str,
+    state_lock: Any | None = None,
 ) -> tuple[str, dict[str, Any]]:
     applied_evals: list[dict[str, Any]] = []
     receipts: list[str] = []
 
-    match = ACTIONS_RE.search(raw_reply)
+    matches = list(ACTIONS_RE.finditer(raw_reply))
     clean_reply = ACTIONS_RE.sub("", raw_reply).strip()
-    if not match:
+    if not matches:
         return clean_reply, {"evals": [], "notes": [], "receipts": []}
 
-    try:
-        data = json.loads(match.group(1))
-    except json.JSONDecodeError:
-        return clean_reply, {"evals": [], "notes": [], "receipts": []}
+    parsed_evals: list[tuple[str, str]] = []
+    for m in matches:
+        try:
+            data = json.loads(m.group(1))
+        except json.JSONDecodeError:
+            continue
+        if isinstance(data, dict):
+            for ev in data.get("evals") or []:
+                if not isinstance(ev, dict):
+                    continue
+                spid = str(ev.get("sub_point_id") or "").strip()
+                res = str(ev.get("result") or "").strip()
+                if spid and res in ("pass", "yellow", "red"):
+                    parsed_evals.append((spid, res))
 
     # Strictly honor learner sovereignty:
     # 1. Only explicit 'feynman' self-check mode can mutate mastery_state.json.
     # 2. Never auto-insert notes behind the learner's back (UI provides 1-click "存为短卡").
-    if normalize_chat_mode(mode) == "feynman":
-        for ev in data.get("evals") or []:
-            spid = str(ev.get("sub_point_id") or "").strip()
-            res = str(ev.get("result") or "").strip()
-            if spid and res in ("pass", "yellow", "red"):
+    if normalize_chat_mode(mode) == "feynman" and parsed_evals:
+        lock_ctx = state_lock if state_lock is not None else nullcontext()
+        with lock_ctx:
+            for spid, res in parsed_evals:
                 rec = record_evaluation(
                     paths,
                     sub_point_id=spid,
@@ -804,29 +879,62 @@ def parse_and_apply_actions(
     }
 
 
-def _compact_history(raw_messages: list[dict[str, Any]], max_recent: int = 14) -> list[dict[str, str]]:
-    clean: list[dict[str, str]] = []
+def _compact_history(raw_messages: list[dict[str, Any]], max_recent: int = 14) -> list[dict[str, Any]]:
+    clean: list[dict[str, Any]] = []
     for m in raw_messages:
         role = m.get("role")
         content = str(m.get("content") or "").strip()
-        if role in ("user", "assistant") and content:
-            clean.append({"role": role, "content": content})
+        raw_imgs = m.get("images") or []
+        valid_imgs = [
+            {"data_url": str(im.get("data_url") or ""), "mime_type": str(im.get("mime_type") or "image/jpeg")}
+            for im in raw_imgs
+            if isinstance(im, dict) and str(im.get("data_url") or "").startswith("data:image/")
+        ][:4]
+        if role in ("user", "assistant") and (content or valid_imgs):
+            entry: dict[str, Any] = {"role": role, "content": content}
+            if valid_imgs and role == "user":
+                entry["images"] = valid_imgs
+            clean.append(entry)
+    # Keep images only on the most recent 2 user turns to avoid token bloat in long sessions
+    user_indices = [i for i, m in enumerate(clean) if m["role"] == "user" and m.get("images")]
+    keep_img_set = set(user_indices[-2:])
+    for i, m in enumerate(clean):
+        if m.get("images") and i not in keep_img_set:
+            img_n = len(m["images"])
+            m.pop("images", None)
+            m["content"] = f"{m['content']}（此前附带 {img_n} 张图片）".strip()
     if len(clean) <= max_recent:
         return clean
-    # Preserve the initial user premise so long deep-dives never lose their starting goal
-    first_user = next((m for m in clean if m["role"] == "user"), None)
-    tail = clean[-(max_recent - 2) :]
-    if first_user and first_user is not tail[0]:
-        omitted = len(clean) - len(tail) - 1
-        return [
-            first_user,
-            {"role": "assistant", "content": f"（以上为本话题首轮前提，中间已折叠 {max(1, omitted)} 条较早对话）"},
-            *tail,
-        ]
-    return clean[-max_recent:]
+    first_user_idx = next((i for i, m in enumerate(clean) if m["role"] == "user"), None)
+    if first_user_idx is not None:
+        tail_start = max(first_user_idx + 1, len(clean) - max(1, max_recent - 2))
+        while tail_start < len(clean) and clean[tail_start]["role"] != "user":
+            tail_start += 1
+        tail = clean[tail_start:]
+        if tail:
+            first_user = clean[first_user_idx]
+            first_content = first_user["content"] or (
+                f"（首轮附带 {len(first_user['images'])} 张图片）" if first_user.get("images") else "（首轮提问）"
+            )
+            first_entry: dict[str, Any] = {"role": "user", "content": first_content}
+            if first_user.get("images"):
+                first_entry["images"] = first_user["images"]
+            omitted = max(1, len(clean) - len(tail) - 1)
+            return [
+                first_entry,
+                {"role": "assistant", "content": f"（以上为本话题首轮前提，中间已折叠 {omitted} 条较早对话）"},
+                *tail,
+            ]
+    fallback = clean[-max_recent:]
+    fb_user_idx = next((i for i, m in enumerate(fallback) if m["role"] == "user"), None)
+    return fallback[fb_user_idx:] if fb_user_idx is not None else fallback
 
 
-def handle_chat_turn(paths: DataPaths, body: dict[str, Any]) -> dict[str, Any]:
+def handle_chat_turn(
+    paths: DataPaths,
+    body: dict[str, Any],
+    state_lock: Any | None = None,
+) -> dict[str, Any]:
     cfg = load_llm_config(paths)
     if not cfg["base_url"] or not cfg["model"] or (not cfg["api_key"] and not _is_local_url(cfg["base_url"])):
         return {
@@ -855,7 +963,13 @@ def handle_chat_turn(paths: DataPaths, body: dict[str, Any]) -> dict[str, Any]:
         messages=clean_history,
         proxy_url=cfg["proxy_url"],
     )
-    clean_reply, applied = parse_and_apply_actions(paths, raw_reply, mode=mode, default_chapter=chapter_id)
+    clean_reply, applied = parse_and_apply_actions(
+        paths,
+        raw_reply,
+        mode=mode,
+        default_chapter=chapter_id,
+        state_lock=state_lock,
+    )
     return {
         "needs_config": False,
         "reply": clean_reply,

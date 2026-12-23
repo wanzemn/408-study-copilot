@@ -221,6 +221,353 @@
       ],
       "textbook_ref": "ds_yan_ch04_3",
       "concept_section": "ds-04-kmp"
+    },
+    {
+      "q_id": "yan_exp_ch04_01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_04_kmp_next",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 习题4.2(1) 原书应用题】在串下标从 **1** 开始的口径下，模式串 `T = \"abcaabbabcab\"`（长度 12）的 `next[1..12]` 数组中，后 6 位 `next[7..12]` 依次是（ ）。",
+      "options": [
+        "A. `3, 2, 2, 3, 4, 5`",
+        "B. `2, 1, 2, 3, 4, 5`",
+        "C. `3, 1, 2, 3, 4, 4`",
+        "D. `3, 1, 2, 3, 4, 5`"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "按 1-based 递推逐位算出前 6 位：`T[1..6] = \"abcaab\"` $\\Rightarrow$ `next[1..6] = [0, 1, 1, 1, 2, 2]`。",
+        "计算后 6 位：`j=7`（前串 `\"abcaab\"`，最长相等真前后缀 `\"ab\"` 长 2）$\\Rightarrow$ `next[7] = 3`；**关键转折在 `j=8`**（前串 `\"abcaabb\"`，以 `\"bb\"` 结尾与任何前缀均不匹配，$l_{\\max} = 0$）$\\Rightarrow$ `next[8] = 1`（排除 A）！",
+        "随后 `j=9..12` 依次延伸匹配 `\"a\"`、`\"ab\"`、`\"abc\"`、`\"abca\"`（长度 1, 2, 3, 4），加 1 得 `2, 3, 4, 5`，合起来后 6 位恰为 **`3, 1, 2, 3, 4, 5`**。"
+      ],
+      "textbook_ref": "ds_yan_ch04_3",
+      "concept_section": "ds-04-kmp"
+    },
+    {
+      "q_id": "yan_exp_ch04_02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_04_kmp_next",
+      "q_type": "single_choice",
+      "stem": "【408 举一反三 · 由 `next` 数组逆推模式串】已知字符集仅为 `{a, b}`，在 **1-based** 口径下，长度为 6 的模式串 `T[1..6]` 的 `next` 数组为 `[0, 1, 1, 2, 3, 4]`，且首字符 `T[1] = 'a'`。则该模式串的前 5 个字符 `T[1..5]` 唯一确定为（ ）。",
+      "options": [
+        "A. `\"ababa\"`",
+        "B. `\"aabaa\"`",
+        "C. `\"abbab\"`",
+        "D. `\"abaab\"`"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "按 `next[j] = l_max(T[1..j-1]) + 1` 逐步逆向锁死每位字符：已知 `T[1] = 'a'`；`next[3] = 1` 说明 `T[1..2]` 无非空相等真前后缀，即 `T[2] != T[1]`，因字符集只有 `{a, b}` 故必有 **`T[2] = 'b'`**（立即排除 B）。",
+        "`next[4] = 2` 说明 `T[1..3]` 的最长相等真前后缀长 1，故 `T[3] == T[1] = 'a'`（排除 C）；`next[5] = 3` 说明 `T[3..4] == T[1..2] = \"ab\"`，故 `T[4] = 'b'`（排除 D）；`next[6] = 4` 说明 `T[3..5] == T[1..3] = \"aba\"`，故 `T[5] = 'a'`。",
+        "因此 `T[1..5]` 唯一确定为 **`\"ababa\"`**（而最后一位 `T[6]` 不影响 `next[1..6]`，可任取 `'a'` 或 `'b'`）。"
+      ],
+      "textbook_ref": "ds_yan_ch04_3",
+      "concept_section": "ds-04-kmp"
+    },
+    {
+      "q_id": "yan_exp_ch04_03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_04_kmp_next",
+      "q_type": "single_choice",
+      "stem": "【408 2015 Q8 + 2019 Q9 综合变式】已知主串 `s = \"ababcabcacbab\"`、模式串 `t = \"abcac\"`（串下标均从 **0** 开始）。采用标准 KMP 算法（使用 0-based `next` 数组）进行模式匹配，直到第一次匹配成功时为止，总共进行的**单个字符间比较次数**（含失配时的比较，不含 `j == -1` 时的指针短路推进）是（ ）。",
+      "options": [
+        "A. `10`",
+        "B. `11`",
+        "C. `12`",
+        "D. `16`"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "先求 `t = \"abcac\"` 的 0-based `next` 数组：`next[0..4] = [-1, 0, 0, 0, 1]`（1-based 为 `[0, 1, 1, 1, 2]` 全体减 1）。",
+        "逐次记录字符比较：第 1–2 次 `s[0..1] == t[0..1]`（`\"ab\"`）；第 3 次 `s[2]='a' != t[2]='c'` **失配** $\\to$ `j = next[2] = 0`（`i = 2` 不动）；第 4–7 次 `s[2..5] == t[0..3]`（`\"abca\"`）；第 8 次 `s[6]='b' != t[4]='c'` **失配** $\\to$ `j = next[4] = 1`（`i = 6` 不动）；第 9–12 次 `s[6..9] == t[1..4]`（`\"bcac\"`）全部相等并匹配成功！",
+        "总字符比较次数为 $2 + 1 + 4 + 1 + 4 = 12$ 次（选 D `16` 是朴素 BF 算法的比较次数）。"
+      ],
+      "textbook_ref": "ds_yan_ch04_3",
+      "concept_section": "ds-04-kmp"
+    },
+    {
+      "q_id": "yan_exp_ch04_04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_04_kmp_next",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 4.3.3 BF 最坏界与 KMP 定量对比】设主串 `S = \"aaaaaaaaab\"`（9 个 `'a'` 后跟 1 个 `'b'`，长 $n = 10$），模式串 `T = \"aaab\"`（长 $m = 4$）。分别采用朴素模式匹配（BF）算法与标准 KMP 算法（使用 `next` 数组）匹配成功时，所进行的**单个字符间比较总次数**分别是（ ）。",
+      "options": [
+        "A. `24`，`10`",
+        "B. `28`，`16`",
+        "C. `28`，`10`",
+        "D. `40`，`14`"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "朴素 BF 算法从 1-based 起点 $1 \\sim 6$ 均在前 3 个 `'a'` 匹配后于第 4 位 `'a' != 'b'` 失配（共 $6 \\times 4 = 24$ 次），随后从起点 $7$ 比较 $4$ 次匹配成功，总比较次数 $= 7 \\times 4 = 28$ 次（对应最坏公式 $(n - m + 1)m$）。",
+        "标准 KMP 算法中 1-based `next(\"aaab\") = [0, 1, 2, 3]`：`i = 1..3` 匹配 3 次；随后对 `i = 4, 5, 6, 7, 8, 9` 共 6 个 `'a'`，每个都在 `j = 4` 失配（1 次）后跳到 `j = 3` 与 `'a'` 匹配（1 次）再推进，共 $6 \\times 2 = 12$ 次；最后 `i = 10, j = 4`（`'b' == 'b'`）1 次成功！总计 $3 + 12 + 1 = 16$ 次。",
+        "常见陷阱（选 C `10`）：误以为 KMP 主串每个字符永远只被比较 1 次，实则 KMP 仅保证主串指针 `i` 不回退，同一 `i` 在失配跳转后会被新 `j` 再次比较（总比较次数上界为 $2n$）！"
+      ],
+      "textbook_ref": "ds_yan_ch04_3",
+      "concept_section": "ds-04-kmp"
+    },
+    {
+      "q_id": "yan_exp_ch04_05",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_04_kmp_next",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 4.3.2 串的块链存储密度】某串采用块链存储结构（每个结点的数据域存放 $k$ 个字符，每字符占 1 字节，指针域占 4 字节）。为使存储密度不低于 $80\\%$（忽略尾结点未满的零头），每个结点存放的字符数 $k$ 至少应为多少？同时对比串的定长顺序存储与块链存储，下列结论**正确**的是（ ）。",
+      "options": [
+        "A. $k \\ge 4$；块链存储比定长顺序存储更适合频繁按位序随机读取第 $i$ 个字符",
+        "B. $k \\ge 12$；定长顺序存储不存在因串连接超长而被截断的风险",
+        "C. $k \\ge 16$；块链存储中每个结点的块大小 $k$ 越大，尾结点浪费的空间越少且串插删越简单",
+        "D. $k \\ge 16$；块链存储虽便于串的连接运算，但块大小 $k$ 过大也会导致尾结点内部空间浪费增大且局部插入/删除更复杂"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "由严蔚敏 4.3.2 存储密度公式 $\\frac{\\text{串值所占存储位}}{\\text{实际分配存储位}} = \\frac{k}{k + 4} \\ge 0.8$，解得 $k \\ge 0.8k + 3.2 \\Rightarrow 0.2k \\ge 3.2 \\Rightarrow k \\ge 16$。",
+        "块链存储的经典工程权衡（D 正确、C 错误）：增大块大小 $k$ 可提高存储密度、减少指针开销，但会增大最后一个不满结点的填充浪费（需补 `'#'`），并使在块中间执行插入/删除子串时不得不拆分块或移动块内字符。"
+      ],
+      "textbook_ref": "ds_yan_ch04_3",
+      "concept_section": "ds-04-kmp"
+    },
+    {
+      "q_id": "yan_exp_ch04_06",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_04_kmp_next",
+      "q_type": "single_choice",
+      "stem": "【408 举一反三 · 全异字符模式串边界】设长度为 $m$（$m \\ge 3$）的模式串 `T` 中所有字符互不相同（例如 `\"abcdef\"`），采用 **1-based** 下标口径。则 `T` 的 `next[1..m]` 与修正数组 `nextval[1..m]` 依次是（ ）。",
+      "options": [
+        "A. `next = [0, 1, 1, ..., 1]`，`nextval = [0, 1, 1, ..., 1]`",
+        "B. `next = [0, 1, 1, ..., 1]`，`nextval = [0, 0, 0, ..., 0]`",
+        "C. `next = [0, 0, 0, ..., 0]`，`nextval = [0, 0, 0, ..., 0]`",
+        "D. `next = [0, 1, 2, ..., m-1]`，`nextval = [0, 1, 1, ..., 1]`"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "因所有字符互不相同，对任意 $2 \\le j \\le m$，前串 `T[1..j-1]` 中首字符与其他任何字符都不相等，最长相等真前后缀长度 $l_{\\max} = 0$，故 `next[j] = 0 + 1 = 1`。",
+        "进一步计算 `nextval[j]`：由于 `T[j] != T[1]`（`next[j] = 1`），无一位置触发字符相等条件，因此 `nextval[j] = next[j] = 1` 保持不变！",
+        "高频混淆陷阱（选 B）：把“全异字符模式串”和“全同字符模式串 `\"aaaa...\"`”搞混了——后者才有 `nextval = [0, 0, ..., 0]`！"
+      ],
+      "textbook_ref": "ds_yan_ch04_3",
+      "concept_section": "ds-04-kmp"
+    },
+    {
+      "q_id": "yan_exp_ch04_07",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_04_kmp_next",
+      "q_type": "single_choice",
+      "stem": "【408 深度原理 · `next` 递推性质与 $O(m)$ 摊还分析】在 **1-based** 口径下，对任意长度为 $m$ 的模式串 `T`，关于其标准 `next[1..m]` 数组及 `Get_Next` 算法的数学性质，下列叙述中**错误**的是（ ）。",
+      "options": [
+        "A. 对任意 $1 \\le j < m$，恒有 `next[j + 1] <= next[j] + 1`",
+        "B. 对任意 $2 \\le j \\le m$，恒有 $1 \\le \\text{next}[j] \\le j - 1$",
+        "C. 若某位置发生回落满足 `next[j + 1] < next[j]`，则必有 `next[j + 1] == 1`",
+        "D. `Get_Next` 算法虽含循环回退 `j = next[j]`，但因 `j` 总增幅不超过 $m$ 且每次回退严格减小 `j`，其最坏时间复杂度仍为 $O(m)$"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "C 错误：当 `next` 发生回落时，模式串可能退回到一个较短但仍非空的公共前后缀，不一定归零到 `1`！典型反例：严书习题串 `\"ababaab\"` 中 `next[6] = 4`，而 `next[7] = 2`（满足 $2 < 4$ 且 $2 \\ne 1$）。",
+        "A 正确：新添 1 个字符至多使最长相等真前后缀长度增加 1；B 正确：$l_{\\max} \\in [0, j - 2] \\implies \\text{next}[j] \\in [1, j - 1]$；D 正是严蔚敏教材求 `next` 数组线性时间 $O(m)$ 的势能摊还证明核心。"
+      ],
+      "textbook_ref": "ds_yan_ch04_3",
+      "concept_section": "ds-04-kmp"
+    },
+    {
+      "q_id": "yan_exp_ch04_08",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_04_kmp_nextval",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 习题4.2(2) 原书应用题】在 **1-based** 下标口径下，模式串 `p = \"abcabaa\"` 的 `next` 数组与修正后的 `nextval` 数组分别是（ ）。",
+      "options": [
+        "A. `0111232` 与 `0110112`",
+        "B. `0111234` 与 `0110132`",
+        "C. `0111232` 与 `0110032`",
+        "D. `0111232` 与 `0110132`"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "先求 1-based `next`：`p = \"abcabaa\"` 各前串最长相等真前后缀长度加 1 得 `next = [0, 1, 1, 1, 2, 3, 2]`（注意 `j=7` 前串 `\"abcaba\"` 最长真前后缀为 `\"a\"` 长 1，故 `next[7] = 2`，排除 B）。",
+        "再逐位求 `nextval`：`j=1: 0`；`j=2('b'!='a'): 1`；`j=3('c'!='a'): 1`；`j=4('a'==p[1]='a'): nv[1]=0`；`j=5('b'==p[2]='b'): nv[2]=1`（排除 C）；**`j=6('a' != p[3]='c'): 3`**（排除 A）；`j=7('a' != p[2]='b'): 2`。",
+        "合起来得到 `nextval = 0110132`，精准选 D。"
+      ],
+      "textbook_ref": "ds_yan_ch04_3",
+      "concept_section": "ds-04-kmp"
+    },
+    {
+      "q_id": "yan_exp_ch04_09",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_04_kmp_nextval",
+      "q_type": "single_choice",
+      "stem": "【408 2024 Q6 深度对比 · 最大右滑距离跃升】已知模式串 `T = \"aaabaaa\"`（1-based），分别使用未修正的 `next` 数组和修正后的 `nextval` 数组进行 KMP 匹配。当与主串发生失配时，两种数组能产生的**最大向右滑动距离**（即 $\\max_j(j - \\text{next}[j])$ 与 $\\max_j(j - \\text{nextval}[j])$）分别是（ ）。",
+      "options": [
+        "A. `4` 和 `4`",
+        "B. `4` 和 `7`",
+        "C. `3` 和 `6`",
+        "D. `4` 和 `6`"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "算出 1-based `next`：`next[1..7] = [0, 1, 2, 3, 1, 2, 3]`。逐位计算右滑距离 `j - next[j]` 依次为 `1, 1, 1, 1, 4, 4, 4`，最大值为 **`4`**。",
+        "再算 `nextval`：`j=1..3` 均为 `'a'` 链式继承 `0`；`j=4('b'!=T[3]='a')` 保持 `3`；`j=5('a'==T[1])` $\\to 0$；`j=6('a'==T[2])` $\\to 0$；`j=7('a'==T[3])` $\\to 0$，即 `nextval = [0, 0, 0, 3, 0, 0, 0]`！",
+        "逐位计算 `nextval` 右滑距离 `j - nextval[j]` 依次为 `1, 2, 3, 1, 5, 6, 7`，最大值发生在 `j = 7` 处：$7 - 0 = 7$（整条模式串一口气彻底跨过失配字符）！"
+      ],
+      "textbook_ref": "ds_yan_ch04_3",
+      "concept_section": "ds-04-kmp"
+    },
+    {
+      "q_id": "yan_exp_ch04_10",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_04_kmp_nextval",
+      "q_type": "single_choice",
+      "stem": "【408 举一反三 · `nextval` 节省比较次数定量验算】设主串 `S = \"aaaaabaaaaa\"`（长 11，第 6 位为 `'b'`，其余全为 `'a'`），模式串 `T = \"aaaaaa\"`（6 个 `'a'`，1-based）。匹配全过程直至结束（返回失败），使用标准 `next` 数组与使用修正 `nextval` 数组进行的**单个字符间比较总次数**分别是（ ）。",
+      "options": [
+        "A. `16`、`11`",
+        "B. `16`、`12`",
+        "C. `15`、`11`",
+        "D. `17`、`11`"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "模式串 `\"aaaaaa\"` 的 1-based `next = [0, 1, 2, 3, 4, 5]`，`nextval = [0, 0, 0, 0, 0, 0]`。",
+        "**使用 `next`**：`i=1..5` 匹配 5 次；在 `i=6('b')` 处从 `j=6` 逐级失配回退 `6 -> 5 -> 4 -> 3 -> 2 -> 1 -> 0` 共消耗 **6 次**字符比较，之后 `j==0` 短路不计比较直接跳到 `i=7, j=1`；最后 `i=7..11` 匹配 5 次后退出，合计 $5 + 6 + 5 = 16$ 次。",
+        "**使用 `nextval`**：在 `i=6('b')` 处与 `T[6]` 失配 **1 次**后直接 `j = nextval[6] = 0`，一步短路省掉中间 5 次对 `'a'` 的无效重复比较，合计 $5 + 1 + 5 = 11$ 次！"
+      ],
+      "textbook_ref": "ds_yan_ch04_3",
+      "concept_section": "ds-04-kmp"
+    },
+    {
+      "q_id": "yan_exp_ch04_11",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_04_kmp_nextval",
+      "q_type": "single_choice",
+      "stem": "【408 2015 Q8 + 2024 Q6 综合 · 0-based `nextval` 短路推进】串下标从 **0** 开始，模式串 `t = \"abacaba\"`。若采用修正后的 **0-based `nextval`** 数组进行 KMP 匹配，当主串 `s` 与 `t` 在 `i = 10, j = 6` 处发生失配（`s[10] != t[6]`）时，下一次执行**实际字符比较**时主串指针 `i` 与模式串指针 `j` 的取值分别是（ ）。",
+      "options": [
+        "A. `i = 10, j = 2`",
+        "B. `i = 10, j = 0`",
+        "C. `i = 11, j = 2`",
+        "D. `i = 11, j = 0`"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "先算 1-based `t = \"abacaba\"`：`next = [0, 1, 1, 2, 1, 2, 3]`；再算 `nextval`：`nv[1]=0`，`nv[2]=1`，`nv[3]=nv[1]=0`（`t[3]==t[1]=='a'`），`nv[4]=2`，`nv[5]=nv[1]=0`，`nv[6]=nv[2]=1`，**`nv[7]=nv[3]=0`**（`t[7]==t[3]=='a'` 发生链式继承 `7 -> 3 -> 1 -> 0`）！",
+        "转为 0-based 全体减 1，得 `nextval_0[6] = -1`！当 `i = 10, j = 6` 失配后，`j` 跳至 `-1`，触发 `j == -1` 短路执行 `++i; ++j;`，因此下一次实际字符比较发生在 **`i = 11, j = 0`**！",
+        "双重陷阱排查：选 A 是误用未修正的 `next_0[6] = 2`；选 B 是漏算 `j = -1` 会把主串指针 `i` 向前推进 1 位！"
+      ],
+      "textbook_ref": "ds_yan_ch04_3",
+      "concept_section": "ds-04-kmp"
+    },
+    {
+      "q_id": "yan_exp_ch04_12",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_04_kmp_nextval",
+      "q_type": "single_choice",
+      "stem": "【408 深度易错机理 · `next` 与 `nextval` 的依赖边界】关于 KMP 算法中 `next` 数组与 `nextval` 数组的计算逻辑及相互关系，下列叙述中**错误**的是（ ）。",
+      "options": [
+        "A. 在 1-based 口径下，对任意模式串的任意位置 $j$，恒有 `nextval[j] <= next[j]`",
+        "B. 计算 `nextval[j]` 时，若 `T[j] == T[next[j]]`，必须令 `nextval[j] = nextval[next[j]]`（而非 `next[next[j]]`），才能彻底消除链式冗余比较",
+        "C. 求完前 $j$ 个位置的 `nextval` 后，可直接把 `nextval[j]` 当作 `next[j]` 代入递推公式计算 `next[j + 1]`，所得结果与标准 `next` 完全一致",
+        "D. 使用 `nextval` 虽减少了特定失配场景下的冗余跳转，但不能改变 KMP 算法最坏渐近时间复杂度 $O(n + m)$"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "C 错误（严蔚敏算法 4.4 经典编码陷阱）：`nextval` 在遇到同字符时会不断向上跳跃，破坏了子串真实的最长相等真前后缀长度！反例：对 `\"aaaaab\"`，`nextval[5] = 0`，若拿 `nextval[5]` 递推 `next[6]` 会错算成 `1`（实际应为 `5`）。",
+        "A、B、D 均正确：在算法 4.4 中，循环变量 `j` 始终维护原始 `next` 语义，仅在写入 `nextval[i]` 时才按 `T[i] == T[j]` 分支赋值。"
+      ],
+      "textbook_ref": "ds_yan_ch04_3",
+      "concept_section": "ds-04-kmp"
+    },
+    {
+      "q_id": "yan_exp_ch04_13",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_04_kmp_nextval",
+      "q_type": "single_choice",
+      "stem": "【408 举一反三 · `nextval` 结构逆向判定】在 **1-based** 下标口径下，已知长度为 5 的模式串 `T` 的 `nextval` 数组为 `[0, 1, 0, 1, 0]`，且 `T[1] = 'a'`、`T[2] = 'b'`。下列模式串中，**符合**该 `nextval` 数组的是（ ）。",
+      "options": [
+        "A. `\"abaca\"`",
+        "B. `\"ababa\"`",
+        "C. `\"abaab\"`",
+        "D. `\"ababb\"`"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "检验 B 项 `\"ababa\"`：1-based `next = [0, 1, 1, 2, 3]`；逐位修正得 `j=1: 0`、`j=2('b'!='a'): 1`、`j=3('a'==T[1]): nv[1]=0`、`j=4('b'==T[2]): nv[2]=1`、`j=5('a'==T[3]): nv[3]=0`，恰好为 **`[0, 1, 0, 1, 0]`**！",
+        "排除其余选项：A `\"abaca\"` 的 `nextval` 为 `[0, 1, 0, 1, 2]`（`j=5` 处 `'a' != T[2]='b'` 得 2）；C `\"abaab\"` 为 `[0, 1, 0, 2, 1]`；D `\"ababb\"` 为 `[0, 1, 0, 1, 3]`（`j=5` 处 `'b' != T[3]='a'` 得 3）。"
+      ],
+      "textbook_ref": "ds_yan_ch04_3",
+      "concept_section": "ds-04-kmp"
+    },
+    {
+      "q_id": "yan_exp_ch04_14",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_04_kmp_nextval",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 习题4.2(1) 深化】在 **1-based** 下标口径下，模式串 `T = \"abcaabbabcab\"`（其标准 `next = [0, 1, 1, 1, 2, 2, 3, 1, 2, 3, 4, 5]`）的修正数组 `nextval[1..12]` 中，值为 **`0`** 的位置共有多少个？且 `nextval[7]` 与 `nextval[12]` 的值分别是多少？（ ）",
+      "options": [
+        "A. 3 个；`nextval[7] = 3`，`nextval[12] = 1`",
+        "B. 4 个；`nextval[7] = 1`，`nextval[12] = 5`",
+        "C. 3 个；`nextval[7] = 3`，`nextval[12] = 5`",
+        "D. 4 个；`nextval[7] = 3`，`nextval[12] = 5`"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "对照 `T[1..12] = \"abcaabbabcab\"` 与 `next` 逐位算出完整 `nextval`：`1('a'):0`、`2('b'!='a'):1`、`3('c'!='a'):1`、`4('a'==T[1]):0`、`5('a'!=T[2]='b'):2`、`6('b'==T[2]):1`、**`7('b'!=T[3]='c'):3`**、`8('a'==T[1]):0`、`9('b'==T[2]):1`、`10('c'==T[3]):1`、**`11('a'==T[4]='a'):nv[4]=0`**、**`12('b'!=T[5]='a'):5`**。",
+        "值为 `0` 的位置共有 **4 个**（下标 `1, 4, 8, 11`，漏掉 `j=11` 链式继承 `nv[4]=0` 会误选 C！），且 `nextval[7] = 3`、`nextval[12] = 5`。"
+      ],
+      "textbook_ref": "ds_yan_ch04_3",
+      "concept_section": "ds-04-kmp"
+    },
+    {
+      "q_id": "yan_exp_ch04_15",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_04_kmp_next",
+      "q_type": "single_choice",
+      "stem": "【408 举一反三 · 周期串的 `next` 链式回退】设模式串 `T = \"abcabcabc\"`（1-based，由 `\"abc\"` 重复 3 次构成，长 9）。用标准 KMP 算法（使用 `next` 数组）在主串 `S = \"abcabcabxabcabcabc\"` 中匹配时，`next[9]` 的值，以及在 `i = 9, j = 9` 处首次失配（`S[9] = 'x' != T[9] = 'c'`）后，指针 `j` 在 `i = 9` 处依次尝试回退比较（直至 `j` 变为 `0` 前）经过的正整数下标序列分别是（ ）。",
+      "options": [
+        "A. `next[9] = 6`；回退序列 `6 -> 3 -> 1`",
+        "B. `next[9] = 7`；回退序列 `7 -> 4 -> 1`",
+        "C. `next[9] = 6`；回退序列 `6 -> 3 -> 2 -> 1`",
+        "D. `next[9] = 6`；回退序列 `6 -> 1`"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "对 1-based 周期串 `\"abcabcabc\"`，逐位求得 `next[1..9] = [0, 1, 1, 1, 2, 3, 4, 5, 6]`（前串 `\"abcabcab\"` 的最长相等真前后缀为 `\"abcab\"` 长 5，故 `next[9] = 5 + 1 = 6`，排除 B）。",
+        "在 `i = 9, j = 9` 遇 `'x'` 失配后，因 `T[6]='c'`、`T[3]='c'`、`T[1]='a'` 均不等于 `'x'`，标准 `next` 沿链逐步回退：`j = next[9] = 6` $\\to$ `next[6] = 3` $\\to$ `next[3] = 1` $\\to$ `next[1] = 0`，经过的正整数下标序列恰为 **`6 -> 3 -> 1`**！",
+        "对比深意：若改用修正数组 `nextval`（`nextval[9] = nextval[6] = nextval[3] = 1`），则直接跳过重复比较 `'c'` 的 `6` 和 `3`，一步从 `9` 跳到 `1`（D 是 `nextval` 也未完全正确的半截混淆项）。"
+      ],
+      "textbook_ref": "ds_yan_ch04_3",
+      "concept_section": "ds-04-kmp"
+    },
+    {
+      "q_id": "yan_exp_ch04_16",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "ds_04_kmp_nextval",
+      "q_type": "single_choice",
+      "stem": "【严蔚敏第3版 4.3.3 拓展 · 非零 `nextval` 链式继承】在 **1-based** 下标口径下，模式串 `T = \"aabaaab\"`（长 7）的修正数组 `nextval[1..7]`，以及当在 `j = 7` 处与主串字符 `'c'` 发生失配时使用 `nextval` 产生的模式串向右滑动距离分别是（ ）。",
+      "options": [
+        "A. `0020033`；右滑 `4` 位",
+        "B. `0020030`；右滑 `7` 位",
+        "C. `0120132`；右滑 `5` 位",
+        "D. `0020032`；右滑 `5` 位"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "先求 1-based `next`：`next[1..7] = [0, 1, 2, 1, 2, 3, 3]`（注意 `j=7` 前串 `\"aabaaa\"` 的最长相等真前后缀为 `\"aa\"` 长 2，故 `next[7] = 3`）。",
+        "逐位求 `nextval`：`j=1('a'): 0`；`j=2('a'==T[1]): 0`；`j=3('b'!=T[2]='a'): 2`；`j=4('a'==T[1]): 0`；`j=5('a'==T[2]): nv[2]=0`（排除未继承的 C）；`j=6('a'!=T[3]='b'): 3`；**`j=7('b'==T[3]='b'): nv[3]=2`**（排除漏修正的 A 与误归零的 B）！",
+        "故 `nextval = 0020032`；在 `j = 7` 失配并跳至 `k = nextval[7] = 2` 时，模式串向右滑动距离为 $7 - 2 = 5$ 位（比用 `next[7] = 3` 多滑动 1 位）。"
+      ],
+      "textbook_ref": "ds_yan_ch04_3",
+      "concept_section": "ds-04-kmp"
     }
   ]
 }

@@ -13,6 +13,7 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  Table2,
   X,
 } from 'lucide-react';
 import type {
@@ -29,6 +30,7 @@ interface Galaxy3DProps {
   chapters: ChapterItem[];
   crossEdges: CrossEdge[];
   onOpenChapter: (chapterId: string, focusSubPoint?: string) => void;
+  onOpenNotes?: (chapterId?: string) => void;
   onPinSubPoint: (sp: SubPointItem) => void;
   onQuickOverride: (spId: string, action: 'ignore_false_positive' | 'mark_mastered') => void;
 }
@@ -300,13 +302,14 @@ export const Galaxy3D: React.FC<Galaxy3DProps> = ({
   chapters,
   crossEdges,
   onOpenChapter,
+  onOpenNotes,
   onPinSubPoint,
   onQuickOverride,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
-  const [viewDim, setViewDim] = useState<'2D' | '3D'>('2D');
+  const [viewDim, setViewDim] = useState<'2D' | '3D' | 'TABLE'>('2D');
   const [subjectFilter, setSubjectFilter] = useState<SubjectCode | 'ALL'>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'WEAK' | 'READY'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -391,10 +394,74 @@ export const Galaxy3D: React.FC<Galaxy3DProps> = ({
   }, [nodes, selectedId]);
   const selectedChapter = selectedNode ? chapterById.get(selectedNode.sp.chapter_id) || null : null;
 
+  const filteredSyllabusGroups = useMemo(() => {
+    const qLower = searchQuery.trim().toLowerCase();
+    return subjects
+      .filter((s) => subjectFilter === 'ALL' || s.id === subjectFilter)
+      .map((sub) => {
+        const subChapters = chapters
+          .filter((c) => c.subject === sub.id)
+          .map((ch) => {
+            const matchedSps = ch.sub_points.filter((sp) => {
+              const matchStat =
+                statusFilter === 'ALL' ||
+                (statusFilter === 'WEAK' && (sp.status === 'red' || sp.status === 'yellow')) ||
+                (statusFilter === 'READY' && sp.has_questions);
+              const matchSearch =
+                !qLower ||
+                sp.name.toLowerCase().includes(qLower) ||
+                sp.id.toLowerCase().includes(qLower) ||
+                ch.title.toLowerCase().includes(qLower) ||
+                ch.chapter.toLowerCase().includes(qLower);
+              return matchStat && matchSearch;
+            });
+            return { chapter: ch, subPoints: matchedSps };
+          })
+          .filter((item) => item.subPoints.length > 0);
+
+        const allSps = subChapters.flatMap((x) => x.subPoints);
+        return {
+          subject: sub,
+          chapters: subChapters,
+          totalSp: allSps.length,
+          redCount: allSps.filter((sp) => sp.status === 'red').length,
+          yellowCount: allSps.filter((sp) => sp.status === 'yellow').length,
+          greenCount: allSps.filter((sp) => sp.status === 'light_green' || sp.status === 'dark_green').length,
+        };
+      })
+      .filter((g) => g.chapters.length > 0);
+  }, [subjects, chapters, subjectFilter, statusFilter, searchQuery]);
+
+  useEffect(() => {
+    if (!selectedId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedId(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedId]);
+
   const focusNode = (spId: string) => {
     const nd = nodesRef.current.find((n) => n.sp.id === spId);
-    if (!nd) return;
+    if (nd) {
+      if (subjectFilter !== 'ALL' && nd.sp.subject !== subjectFilter) {
+        setSubjectFilter('ALL');
+      }
+      if (
+        (statusFilter === 'WEAK' && nd.sp.status !== 'red' && nd.sp.status !== 'yellow') ||
+        (statusFilter === 'READY' && !nd.sp.has_questions)
+      ) {
+        setStatusFilter('ALL');
+      }
+    }
     setSelectedId(spId);
+    if (viewDim === 'TABLE') {
+      window.setTimeout(() => {
+        document.getElementById(`sp-row-${spId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 60);
+      return;
+    }
+    if (!nd) return;
     if (viewDim === '2D') {
       cam2DRef.current.targetZoom = 1.45;
       cam2DRef.current.targetPanX = -nd.x2 * 1.45;
@@ -409,6 +476,7 @@ export const Galaxy3D: React.FC<Galaxy3DProps> = ({
   };
 
   useEffect(() => {
+    if (viewDim === 'TABLE') return;
     let rafId = 0;
 
     const render = (timeMs: number) => {
@@ -474,6 +542,7 @@ export const Galaxy3D: React.FC<Galaxy3DProps> = ({
           const matchSearch =
             !qLower ||
             node.sp.name.toLowerCase().includes(qLower) ||
+            node.sp.id.toLowerCase().includes(qLower) ||
             node.sp.chapter_title.toLowerCase().includes(qLower);
           const dimmed = !(matchSub && matchStat && matchSearch);
           return {
@@ -517,6 +586,7 @@ export const Galaxy3D: React.FC<Galaxy3DProps> = ({
           const matchSearch =
             !qLower ||
             node.sp.name.toLowerCase().includes(qLower) ||
+            node.sp.id.toLowerCase().includes(qLower) ||
             node.sp.chapter_title.toLowerCase().includes(qLower);
           return {
             idx,
@@ -889,20 +959,35 @@ export const Galaxy3D: React.FC<Galaxy3DProps> = ({
     setAutoOrbit(true);
   };
 
-  return (
-    <div ref={containerRef} className="relative h-full w-full overflow-hidden select-none bg-[#f4f1ea]">
-      <canvas
-        ref={canvasRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
-        onWheel={handleWheel}
-        className="block h-full w-full cursor-grab active:cursor-grabbing touch-none"
-      />
+  const isTable = viewDim === 'TABLE';
 
-      {/* Top-Left Filter & Quick Search HUD */}
-      <div className="pointer-events-none absolute left-4 top-4 right-4 flex flex-wrap items-start justify-between gap-3">
+  return (
+    <div
+      ref={containerRef}
+      className={`relative h-full w-full overflow-hidden bg-[#f4f1ea] ${
+        isTable ? 'flex flex-col' : 'select-none'
+      }`}
+    >
+      {!isTable && (
+        <canvas
+          ref={canvasRef}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          onWheel={handleWheel}
+          className="block h-full w-full cursor-grab active:cursor-grabbing touch-none"
+        />
+      )}
+
+      {/* Top Filter & Quick Search HUD (floats over graph, docks cleanly as header in Table mode) */}
+      <div
+        className={
+          isTable
+            ? 'z-20 flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-[#e2dbd1] bg-[#f4f1ea]/98 px-4 py-3'
+            : 'pointer-events-none absolute left-4 top-4 right-4 flex flex-wrap items-start justify-between gap-3'
+        }
+      >
         <div className="pointer-events-auto flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[#ddd6cc] bg-[#faf8f4]/92 p-1 shadow-xs backdrop-blur-md">
             <button
@@ -974,9 +1059,19 @@ export const Galaxy3D: React.FC<Galaxy3DProps> = ({
               placeholder="搜微考点 / 章节 (如 Cache)"
               className="w-full bg-transparent text-xs text-[#2b2523] placeholder-[#9b9085] outline-none"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="ml-1 text-[#8c8177] hover:text-[#2b2523]"
+                title="清空搜索"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
           {searchMatches.length > 0 && (
-            <div className="mt-1.5 max-h-60 overflow-y-auto rounded-xl border border-[#ddd6cc] bg-[#faf8f4] p-1 shadow-lg">
+            <div className="absolute right-0 left-0 top-full z-30 mt-1.5 max-h-60 overflow-y-auto rounded-xl border border-[#ddd6cc] bg-[#faf8f4] p-1 shadow-lg">
               {searchMatches.map((m) => (
                 <button
                   key={m.sp.id}
@@ -1000,6 +1095,177 @@ export const Galaxy3D: React.FC<Galaxy3DProps> = ({
           )}
         </div>
       </div>
+
+      {/* Syllabus Table View (408 考纲表格视图) */}
+      {isTable && (
+        <div className="flex-1 overflow-y-auto px-4 pt-3 pb-28">
+          {filteredSyllabusGroups.length === 0 ? (
+            <div className="mx-auto mt-10 max-w-md rounded-2xl border border-[#ddd6cc] bg-[#faf8f4] p-8 text-center">
+              <Table2 className="mx-auto h-7 w-7 text-[#958b81]" />
+              <div className="mt-2 text-sm font-semibold text-[#2b2523]">当前筛选条件下没有匹配考点</div>
+              <p className="mt-1 text-xs text-[#7a7067]">可取消「仅看红黄盲区」或清空搜索词查看完整 408 考纲。</p>
+            </div>
+          ) : (
+            <div className="mx-auto max-w-6xl space-y-5">
+              {filteredSyllabusGroups.map((group) => (
+                <section key={group.subject.id} className="space-y-2">
+                  {/* Subject Section Header */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="h-2.5 w-2.5 rounded-full"
+                        style={{ backgroundColor: SUBJECT_COLOR[group.subject.id] }}
+                      />
+                      <h2 className="text-sm font-bold text-[#2b2523]">{group.subject.name}</h2>
+                      <span className="text-xs text-[#7a7067]">
+                        {group.chapters.length} 章 · {group.totalSp} 个微考点
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 text-[11px]">
+                      {group.redCount > 0 && (
+                        <span className="rounded-full border border-[#eab5b7] bg-[#fce8e8] px-2 py-0.5 font-medium text-[#9f1d24]">
+                          红 {group.redCount}
+                        </span>
+                      )}
+                      {group.yellowCount > 0 && (
+                        <span className="rounded-full border border-[#ebd19a] bg-[#fef3dc] px-2 py-0.5 font-medium text-[#8c5300]">
+                          黄 {group.yellowCount}
+                        </span>
+                      )}
+                      <span className="rounded-full border border-[#d7cfc4] bg-[#faf8f4] px-2 py-0.5 text-[#5c534b]">
+                        已掌握 {group.greenCount} / {group.totalSp}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Structured 408 Syllabus Table */}
+                  <div className="overflow-x-auto rounded-2xl border border-[#ddd6cc] bg-[#faf8f4] shadow-2xs">
+                    <table className="w-full min-w-[680px] border-collapse text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-[#e4ddd3] bg-[#f1ece4] text-[11px] font-semibold text-[#6b6259]">
+                          <th className="w-[27%] px-3.5 py-2.5">章节（王道考纲）</th>
+                          <th className="w-[33%] px-3 py-2.5">细粒度微考点</th>
+                          <th className="w-[14%] px-3 py-2.5">掌握状态</th>
+                          <th className="w-[11%] px-3 py-2.5">刷题 / 错蒙</th>
+                          <th className="w-[15%] px-3 py-2.5 text-right">下次复习 / 操作</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#ece6dd]">
+                        {group.chapters.map(({ chapter, subPoints }) =>
+                          subPoints.map((sp, spIdx) => {
+                            const st = STATUS_META[sp.status];
+                            const isSelected = selectedId === sp.id;
+                            return (
+                              <tr
+                                key={sp.id}
+                                id={`sp-row-${sp.id}`}
+                                onClick={() => setSelectedId((cur) => (cur === sp.id ? null : sp.id))}
+                                className={`cursor-pointer transition ${
+                                  isSelected ? 'bg-[#f4ebf7]/80' : 'hover:bg-[#f4f1ea]/80'
+                                }`}
+                              >
+                                {spIdx === 0 && (
+                                  <td
+                                    rowSpan={subPoints.length}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onOpenChapter(chapter.id);
+                                    }}
+                                    className="border-r border-[#ece6dd] bg-[#faf8f4] px-3.5 py-3 align-top transition hover:bg-[#f4eef7]"
+                                  >
+                                    <div className="text-[10.5px] text-[#8a8076]">{chapter.chapter}</div>
+                                    <div className="mt-0.5 font-semibold text-[#2b2523] leading-snug">
+                                      {chapter.title}
+                                    </div>
+                                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                                      <span className="inline-flex items-center gap-1 rounded-md border border-[#d6bddf] bg-[#f3eaf6] px-2 py-0.5 text-[10.5px] font-semibold text-[#6d3b7d]">
+                                        进入刷题 ({chapter.question_count}题)
+                                      </span>
+                                      {chapter.note_count > 0 && onOpenNotes && (
+                                        <button
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            onOpenNotes(chapter.id);
+                                          }}
+                                          className="inline-flex items-center gap-1 rounded-md border border-[#aed9c5] bg-[#e3f4ec] px-2 py-0.5 text-[10.5px] font-medium text-[#1d6444] hover:bg-[#d2ecdf]"
+                                        >
+                                          笔记 ({chapter.note_count})
+                                        </button>
+                                      )}
+                                    </div>
+                                  </td>
+                                )}
+
+                                <td className="px-3 py-2.5 align-middle">
+                                  <div className="flex items-center gap-2">
+                                    <span
+                                      className={`h-2 w-2 shrink-0 rounded-full ${
+                                        sp.status === 'dark_green' ? 'ring-2 ring-[#0f6649]/35' : ''
+                                      }`}
+                                      style={{ backgroundColor: st.color }}
+                                    />
+                                    <span className="font-medium text-[#2b2523]">{sp.name}</span>
+                                    {sp.feynman_worthy && (
+                                      <span className="shrink-0 rounded bg-[#edf6f1] px-1.5 py-0.5 text-[9.5px] text-[#267350]">
+                                        可费曼
+                                      </span>
+                                    )}
+                                  </div>
+                                </td>
+
+                                <td className="px-3 py-2.5 align-middle">
+                                  <span
+                                    className={`inline-flex rounded-full border px-2 py-0.5 text-[10.5px] font-medium ${st.badgeClass}`}
+                                  >
+                                    {st.label}
+                                  </span>
+                                </td>
+
+                                <td className="px-3 py-2.5 align-middle font-mono text-[11px] text-[#6f665e]">
+                                  {sp.total_attempts > 0 ? (
+                                    <span>
+                                      {sp.total_attempts}题
+                                      {(sp.wrong_count > 0 || sp.guessed_count > 0) && (
+                                        <span className="ml-1 text-[#c8373b]">
+                                          (错{sp.wrong_count}/蒙{sp.guessed_count})
+                                        </span>
+                                      )}
+                                    </span>
+                                  ) : (
+                                    <span className="text-[#a59b90]">—</span>
+                                  )}
+                                </td>
+
+                                <td className="px-3 py-2.5 text-right align-middle">
+                                  <div className="flex items-center justify-end gap-1.5">
+                                    <span className="font-mono text-[10.5px] text-[#7a7067]">
+                                      {sp.fsrs?.next_review || '未排期'}
+                                    </span>
+                                    <button
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        onPinSubPoint(sp);
+                                      }}
+                                      className="rounded-md border border-[#d6cfc5] bg-[#f4f1ea] px-2 py-0.5 text-[10.5px] font-medium text-[#4c443d] hover:border-[#7e4b8e]/60 hover:bg-[#f3eaf6] hover:text-[#6d3b7d] transition"
+                                      title="主动发起该考点的闭卷费曼检验"
+                                    >
+                                      费曼
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Full 48-Chapter Quick Directory Overlay */}
       {showCatalog && (
@@ -1073,148 +1339,176 @@ export const Galaxy3D: React.FC<Galaxy3DProps> = ({
         </div>
       )}
 
-      {/* Bottom-Left Legend + 2D/3D Toggle & Controls */}
-      <div className="pointer-events-auto absolute bottom-4 left-4 flex flex-wrap items-center gap-2 rounded-xl border border-[#ddd6cc] bg-[#faf8f4]/95 px-3 py-2 text-[11px] text-[#5c534b] shadow-xs backdrop-blur-md">
-        {(['red', 'yellow', 'light_green', 'dark_green', 'unlearned'] as MasteryStatus[]).map((st) => (
-          <div key={st} className="flex items-center gap-1.5">
-            <span
-              className={`h-2.5 w-2.5 rounded-full ${st === 'dark_green' ? 'ring-2 ring-[#0f6649]/40' : ''}`}
-              style={{ backgroundColor: STATUS_META[st].color }}
-            />
-            <span>{STATUS_META[st].label}</span>
-          </div>
-        ))}
-        <span className="mx-1 text-[#d5cdc2]">|</span>
-        <div className="inline-flex rounded-lg border border-[#ddd6cc] bg-[#eee9e1] p-0.5 text-[10px]">
-          <button
-            onClick={() => setViewDim('2D')}
-            className={`rounded-md px-2 py-0.5 font-medium transition ${
-              viewDim === '2D' ? 'bg-[#faf8f4] text-[#2b2523] shadow-xs' : 'text-[#7a7067]'
-            }`}
-          >
-            2D 图谱
-          </button>
-          <button
-            onClick={() => setViewDim('3D')}
-            className={`rounded-md px-2 py-0.5 font-medium transition ${
-              viewDim === '3D' ? 'bg-[#faf8f4] text-[#2b2523] shadow-xs' : 'text-[#7a7067]'
-            }`}
-          >
-            3D 视角
-          </button>
-        </div>
-        {viewDim === '3D' && (
-          <button
-            onClick={() => setAutoOrbit((v) => !v)}
-            className="flex items-center gap-1 rounded-md px-2 py-0.5 text-[#5c534b] hover:bg-[#ebe5dc]"
-          >
-            {autoOrbit ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-            {autoOrbit ? '停转' : '自转'}
-          </button>
-        )}
-        <button
-          onClick={resetCamera}
-          className="flex items-center gap-1 rounded-md px-2 py-0.5 text-[#5c534b] hover:bg-[#ebe5dc]"
-          title="复位画布视角"
-        >
-          <RotateCcw className="h-3 w-3" />
-          复位
-        </button>
-        <span className="hidden text-[#958b81] md:inline">
-          {viewDim === '2D' ? '拖画布平移 · 拖节点微调 · 滚轮放大显全标签' : '拖拽旋转 · 滚轮缩放'}
-        </span>
-      </div>
-
-      {/* Bottom-Right Selected Node Action Card */}
-      {selectedNode && selectedChapter && (
-        <div
-          draggable
-          onDragStart={(e) => {
-            e.dataTransfer.setData(
-              'application/x-408-item',
-              JSON.stringify({ kind: 'sub_point', sub_point: selectedNode.sp })
-            );
-          }}
-          className="pointer-events-auto absolute bottom-4 right-4 w-80 rounded-2xl border border-[#d9d2c7] bg-[#faf8f4]/98 p-4 shadow-xl backdrop-blur-md"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="flex items-center gap-1.5 text-[11px] text-[#7a7067]">
-                <Compass className="h-3 w-3 text-[#7e4b8e]" />
-                <span>{selectedChapter.chapter}</span>
-                <span>·</span>
-                <span>{selectedChapter.subject}</span>
-              </div>
-              <h3 className="mt-0.5 text-sm font-semibold text-[#2b2523]">{selectedNode.sp.name}</h3>
+      {/* Coordinated Bottom HUD: Legend/Switcher + Selected Node Card (Flex-coordinated so they NEVER overlap) */}
+      <div className="pointer-events-none absolute inset-x-4 bottom-4 z-20 flex flex-col-reverse gap-2.5 lg:flex-row lg:items-end lg:justify-between">
+        {/* Bottom-Left Legend + 2D/3D Toggle & Controls */}
+        <div className="pointer-events-auto flex min-w-0 max-w-full flex-wrap items-center gap-2 self-start rounded-xl border border-[#ddd6cc] bg-[#faf8f4]/95 px-3 py-2 text-[11px] text-[#5c534b] shadow-xs backdrop-blur-md lg:self-end">
+          {(['red', 'yellow', 'light_green', 'dark_green', 'unlearned'] as MasteryStatus[]).map((st) => (
+            <div key={st} className="flex items-center gap-1.5">
+              <span
+                className={`h-2.5 w-2.5 rounded-full ${st === 'dark_green' ? 'ring-2 ring-[#0f6649]/40' : ''}`}
+                style={{ backgroundColor: STATUS_META[st].color }}
+              />
+              <span>{STATUS_META[st].label}</span>
             </div>
-            <span
-              className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
-                STATUS_META[selectedNode.sp.status].badgeClass
+          ))}
+          <span className="mx-1 text-[#d5cdc2]">|</span>
+          <div className="inline-flex rounded-lg border border-[#ddd6cc] bg-[#eee9e1] p-0.5 text-[10px]">
+            <button
+              onClick={() => setViewDim('2D')}
+              className={`rounded-md px-2 py-0.5 font-medium transition ${
+                viewDim === '2D' ? 'bg-[#faf8f4] text-[#2b2523] shadow-xs' : 'text-[#7a7067]'
               }`}
             >
-              {STATUS_META[selectedNode.sp.status].label}
-            </span>
-          </div>
-
-          <div className="mt-2.5 grid grid-cols-3 gap-1.5 rounded-lg border border-[#e6dfd5] bg-[#f2eee7] p-2 text-center text-[11px]">
-            <div>
-              <div className="text-[#7a7067]">刷题数</div>
-              <div className="font-semibold text-[#2b2523]">{selectedNode.sp.total_attempts}</div>
-            </div>
-            <div>
-              <div className="text-[#7a7067]">错 / 蒙</div>
-              <div className="font-semibold text-[#c8373b]">
-                {selectedNode.sp.wrong_count} / {selectedNode.sp.guessed_count}
-              </div>
-            </div>
-            <div>
-              <div className="text-[#7a7067]">下次 FSRS</div>
-              <div className="font-semibold text-[#4a7091]">
-                {selectedNode.sp.fsrs?.next_review || '未排期'}
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-3 flex flex-col gap-1.5">
-            <button
-              onClick={() => onOpenChapter(selectedChapter.id, selectedNode.sp.id)}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#7e4b8e] px-3 py-2 text-xs font-semibold text-white hover:bg-[#6b3d7a] transition"
-            >
-              <Eye className="h-3.5 w-3.5" />
-              {selectedChapter.question_count > 0
-                ? `进入本章目标简报 & 刷题 (${selectedChapter.question_count}题)`
-                : '查看本章目标简报（暂未录入题库）'}
+              2D 图谱
             </button>
-
             <button
-              onClick={() => onPinSubPoint(selectedNode.sp)}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#aed9c5] bg-[#e3f4ec] px-3 py-1.5 text-xs font-medium text-[#1d6444] hover:bg-[#d4eddf] transition"
+              onClick={() => setViewDim('3D')}
+              className={`rounded-md px-2 py-0.5 font-medium transition ${
+                viewDim === '3D' ? 'bg-[#faf8f4] text-[#2b2523] shadow-xs' : 'text-[#7a7067]'
+              }`}
             >
-              <Plus className="h-3.5 w-3.5" />
-              发起闭卷费曼检验（冲深绿）
+              3D 视角
             </button>
-
-            {(selectedNode.sp.status === 'red' || selectedNode.sp.status === 'yellow') && (
-              <div className="flex gap-1.5 pt-0.5">
-                <button
-                  onClick={() => onQuickOverride(selectedNode.sp.id, 'ignore_false_positive')}
-                  className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-[#d8d0c5] bg-[#f2eee7] py-1 text-[11px] text-[#5c534b] hover:bg-[#e6dfd6]"
-                >
-                  <ShieldCheck className="h-3 w-3 text-[#4a7091]" />
-                  忽略误判
-                </button>
-                <button
-                  onClick={() => onQuickOverride(selectedNode.sp.id, 'mark_mastered')}
-                  className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-[#96cbb5] bg-[#d9efe6] py-1 text-[11px] text-[#0f6649] hover:bg-[#c8e7da]"
-                >
-                  <CheckCircle2 className="h-3 w-3" />
-                  标为已攻克
-                </button>
-              </div>
-            )}
+            <button
+              onClick={() => setViewDim('TABLE')}
+              className={`rounded-md px-2 py-0.5 font-medium transition ${
+                viewDim === 'TABLE' ? 'bg-[#faf8f4] text-[#2b2523] shadow-xs' : 'text-[#7a7067]'
+              }`}
+            >
+              考纲表格
+            </button>
           </div>
+          {viewDim === '3D' && (
+            <button
+              onClick={() => setAutoOrbit((v) => !v)}
+              className="flex items-center gap-1 rounded-md px-2 py-0.5 text-[#5c534b] hover:bg-[#ebe5dc]"
+            >
+              {autoOrbit ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+              {autoOrbit ? '停转' : '自转'}
+            </button>
+          )}
+          {!isTable && (
+            <button
+              onClick={resetCamera}
+              className="flex items-center gap-1 rounded-md px-2 py-0.5 text-[#5c534b] hover:bg-[#ebe5dc]"
+              title="复位画布视角"
+            >
+              <RotateCcw className="h-3 w-3" />
+              复位
+            </button>
+          )}
+          <span className="hidden text-[#958b81] md:inline">
+            {viewDim === '2D'
+              ? '拖画布平移 · 拖节点微调 · 滚轮放大显全标签'
+              : viewDim === '3D'
+              ? '拖拽旋转 · 滚轮缩放'
+              : '点章节直接进刷题 · 再次点击考点行可收起详情卡'}
+          </span>
         </div>
-      )}
+
+        {/* Bottom-Right Selected Node Action Card */}
+        {selectedNode && selectedChapter && (
+          <div
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.setData(
+                'application/x-408-item',
+                JSON.stringify({ kind: 'sub_point', sub_point: selectedNode.sp })
+              );
+            }}
+            className="pointer-events-auto w-80 max-w-full shrink-0 self-end rounded-2xl border border-[#d9d2c7] bg-[#faf8f4]/98 p-4 shadow-xl backdrop-blur-md"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-[11px] text-[#7a7067]">
+                  <Compass className="h-3 w-3 shrink-0 text-[#7e4b8e]" />
+                  <span>{selectedChapter.chapter}</span>
+                  <span>·</span>
+                  <span>{selectedChapter.subject}</span>
+                </div>
+                <h3 className="mt-0.5 text-sm font-semibold text-[#2b2523]">{selectedNode.sp.name}</h3>
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                <span
+                  className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                    STATUS_META[selectedNode.sp.status].badgeClass
+                  }`}
+                >
+                  {STATUS_META[selectedNode.sp.status].label}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedId(null)}
+                  className="rounded-md p-1 text-[#8d8379] hover:bg-[#ece6dd] hover:text-[#2b2523] transition"
+                  title="关闭详情卡 (Esc)"
+                  aria-label="关闭详情卡"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-2.5 grid grid-cols-3 gap-1.5 rounded-lg border border-[#e6dfd5] bg-[#f2eee7] p-2 text-center text-[11px]">
+              <div>
+                <div className="text-[#7a7067]">刷题数</div>
+                <div className="font-semibold text-[#2b2523]">{selectedNode.sp.total_attempts}</div>
+              </div>
+              <div>
+                <div className="text-[#7a7067]">错 / 蒙</div>
+                <div className="font-semibold text-[#c8373b]">
+                  {selectedNode.sp.wrong_count} / {selectedNode.sp.guessed_count}
+                </div>
+              </div>
+              <div>
+                <div className="text-[#7a7067]">下次复习</div>
+                <div className="font-semibold text-[#4a7091]">
+                  {selectedNode.sp.fsrs?.next_review || '未排期'}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-3 flex flex-col gap-1.5">
+              <button
+                onClick={() => onOpenChapter(selectedChapter.id, selectedNode.sp.id)}
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#7e4b8e] px-3 py-2 text-xs font-semibold text-white hover:bg-[#6b3d7a] transition"
+              >
+                <Eye className="h-3.5 w-3.5" />
+                {selectedChapter.question_count > 0
+                  ? `进入本章目标简报 & 刷题 (${selectedChapter.question_count}题)`
+                  : '查看本章目标简报（暂未录入题库）'}
+              </button>
+
+              <button
+                onClick={() => onPinSubPoint(selectedNode.sp)}
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#aed9c5] bg-[#e3f4ec] px-3 py-1.5 text-xs font-medium text-[#1d6444] hover:bg-[#d4eddf] transition"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                发起闭卷费曼检验（冲深绿）
+              </button>
+
+              {(selectedNode.sp.status === 'red' || selectedNode.sp.status === 'yellow') && (
+                <div className="flex gap-1.5 pt-0.5">
+                  <button
+                    onClick={() => onQuickOverride(selectedNode.sp.id, 'ignore_false_positive')}
+                    className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-[#d8d0c5] bg-[#f2eee7] py-1 text-[11px] text-[#5c534b] hover:bg-[#e6dfd6]"
+                  >
+                    <ShieldCheck className="h-3 w-3 text-[#4a7091]" />
+                    忽略误判
+                  </button>
+                  <button
+                    onClick={() => onQuickOverride(selectedNode.sp.id, 'mark_mastered')}
+                    className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-[#96cbb5] bg-[#d9efe6] py-1 text-[11px] text-[#0f6649] hover:bg-[#c8e7da]"
+                  >
+                    <CheckCircle2 className="h-3 w-3" />
+                    标为已攻克
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 };

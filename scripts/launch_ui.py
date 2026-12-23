@@ -434,20 +434,59 @@ def handle_feynman_intent(paths: DataPaths, body: dict[str, Any]) -> dict[str, A
         }
         write_json_atomic(paths.pending_session, payload)
 
-    # Compose crisp wake prompt for Agent handoff
-    sp_text = "、".join(payload["target_sub_points"]) if payload["target_sub_points"] else chapter_id
+    # Compose crisp wake prompt for external Skill Agents (Codex / Antigravity / Claude Code)
+    syllabus = _load_syllabus()
+    sp_name_map: dict[str, str] = {}
+    sp_to_ch: dict[str, str] = {}
+    ch_title_map: dict[str, str] = {}
+    for c in syllabus.get("chapters", []):
+        ch_title_map[c["id"]] = c["title"]
+        for sp in c.get("sub_points", []):
+            sp_name_map[sp["id"]] = sp["name"]
+            sp_to_ch[sp["id"]] = c["id"]
+
+    sp_names = [sp_name_map.get(s, s) for s in payload["target_sub_points"]]
+    sp_text = "、".join(sp_names) if sp_names else ch_title_map.get(chapter_id, chapter_id)
     q_count = len(payload["pinned_questions"])
     if trigger_mode == "feynman":
         if payload["feynman_draft"]:
-            wake_cmd = f"读取 408-study-copilot 交接单，针对 {sp_text} 审查我在预备舱写的 60 秒闭卷费曼草稿并反黑话追问。"
+            wake_cmd = f"读取 408-study-copilot 交接单，针对「{sp_text}」审查我的闭卷费曼口述草稿并反黑话追问。"
         else:
-            wake_cmd = f"读取 408-study-copilot 交接单，对微考点 {sp_text} 启动 60 秒闭卷费曼检验（或隐选项变式追问）。"
+            wake_cmd = f"读取 408-study-copilot 交接单，对微考点「{sp_text}」启动闭卷费曼检验（或隐选项变式追问）。"
     elif q_count > 0:
         wake_cmd = f"读取 408-study-copilot 交接单，拆解我主动挂入的 {q_count} 道题（考点：{sp_text}），聚焦底层原理与干扰项陷阱（不改动掌握度）。"
     else:
-        wake_cmd = f"读取 408-study-copilot 交接单，针对 {sp_text} 进行 408 底层原理答疑（不改动掌握度）。"
+        wake_cmd = f"读取 408-study-copilot 交接单，针对「{sp_text}」进行 408 底层原理答疑（不改动掌握度）。"
 
-    return {"pending_session": payload, "wake_prompt": wake_cmd}
+    # Also compose self-contained full Markdown prompt for zero-Key pasting into any AI App (豆包/DeepSeek/ChatGPT)
+    full_blocks = [
+        f"我正在备考计算机考研 408（目标 120+），请帮我用严谨的原教材底层原理风格解答（不要输出长篇废话总结）。",
+        f"- 章节：{ch_title_map.get(chapter_id, chapter_id)}",
+        f"- 考点：{sp_text}",
+    ]
+    if trigger_mode == "feynman":
+        full_blocks.append("- 模式：闭卷费曼检验（先别直接剧透答案，拦截模糊黑话，最多追问 2～3 轮）")
+    if payload["feynman_draft"]:
+        full_blocks.append(f"\n【我的提问 / 口述草稿】\n{payload['feynman_draft']}")
+    q_cache: dict[str, dict[str, Any]] = {}
+    for pq in payload["pinned_questions"][-6:]:
+        qid = str(pq.get("q_id") or "")
+        cid = sp_to_ch.get(str(pq.get("sub_point_id") or "")) or chapter_id
+        if cid not in q_cache:
+            qb = _load_chapter_questions(cid)
+            q_cache[cid] = {q["q_id"]: q for q in (qb or {}).get("questions", [])}
+        fq = q_cache.get(cid, {}).get(qid)
+        if fq:
+            opts = "\n".join(fq.get("options") or [])
+            rubric = "；".join(fq.get("rubric_points") or [])
+            full_blocks.append(
+                f"\n---\n### 题目 {qid}\n{fq['stem']}\n{opts}\n"
+                f"参考答案：{fq['official_answer']} | 我的作答：{pq.get('selected') or '未选'} | 蒙的：{'是' if pq.get('guessed') else '否'}\n"
+                f"解析要点：{rubric}"
+            )
+    full_prompt = "\n".join(full_blocks).strip()
+
+    return {"pending_session": payload, "wake_prompt": wake_cmd, "full_prompt": full_prompt}
 
 
 def handle_node_patch(paths: DataPaths, sub_point_id: str, body: dict[str, Any]) -> dict[str, Any]:
@@ -457,17 +496,18 @@ def handle_node_patch(paths: DataPaths, sub_point_id: str, body: dict[str, Any])
         if not note_body:
             raise ValueError("Anchor note body cannot be empty")
         chapter_id = str(body.get("chapter_id") or "").strip()
-        title = str(body.get("title") or "我的白话避坑锚点").strip()
+        title = str(body.get("title") or "一句话总结").strip()
         note_type = str(body.get("type") or "feynman_anchor").strip()
-        note = append_note(
-            paths,
-            chapter_id=chapter_id,
-            note_type=note_type,
-            title=title,
-            body=note_body,
-            sub_point_id=sub_point_id,
-            source="user_manual",
-        )
+        with STATE_LOCK:
+            note = append_note(
+                paths,
+                chapter_id=chapter_id,
+                note_type=note_type,
+                title=title,
+                body=note_body,
+                sub_point_id=sub_point_id,
+                source="user_manual",
+            )
         return {"ok": True, "note": note}
 
     with STATE_LOCK:
@@ -626,7 +666,7 @@ def make_handler(paths: DataPaths, ui_dir: Path):
                     self._send_json(fetch_available_models(paths, body))
                     return
                 if path == "/api/chat":
-                    self._send_json(handle_chat_turn(paths, body))
+                    self._send_json(handle_chat_turn(paths, body, state_lock=STATE_LOCK))
                     return
                 if path == "/api/backup/import":
                     with STATE_LOCK:
@@ -660,15 +700,16 @@ def make_handler(paths: DataPaths, ui_dir: Path):
                     self._send_json({"ok": True, "imported_sub_points": sp_count, "imported_notes": note_count})
                     return
                 if path == "/api/notes":
-                    note = append_note(
-                        paths,
-                        chapter_id=str(body.get("chapter_id") or ""),
-                        note_type=str(body.get("type") or "feynman_anchor"),
-                        title=str(body.get("title") or "我的白话锚点"),
-                        body=str(body.get("body") or ""),
-                        sub_point_id=str(body.get("sub_point_id") or ""),
-                        source=str(body.get("source") or "user_manual"),
-                    )
+                    with STATE_LOCK:
+                        note = append_note(
+                            paths,
+                            chapter_id=str(body.get("chapter_id") or ""),
+                            note_type=str(body.get("type") or "feynman_anchor"),
+                            title=str(body.get("title") or "一句话总结"),
+                            body=str(body.get("body") or ""),
+                            sub_point_id=str(body.get("sub_point_id") or ""),
+                            source=str(body.get("source") or "user_manual"),
+                        )
                     self._send_json({"ok": True, "note": note}, HTTPStatus.CREATED)
                     return
                 self._send_json({"error": f"Unknown POST endpoint: {path}"}, HTTPStatus.NOT_FOUND)
@@ -688,13 +729,14 @@ def make_handler(paths: DataPaths, ui_dir: Path):
                     return
                 if path.startswith("/api/notes/"):
                     note_id = path[len("/api/notes/") :].strip("/")
-                    updated = update_note(
-                        paths,
-                        note_id=note_id,
-                        title=body.get("title"),
-                        body=body.get("body"),
-                        note_type=body.get("type"),
-                    )
+                    with STATE_LOCK:
+                        updated = update_note(
+                            paths,
+                            note_id=note_id,
+                            title=body.get("title"),
+                            body=body.get("body"),
+                            note_type=body.get("type"),
+                        )
                     if updated is None:
                         self._send_json({"error": f"Note not found: {note_id}"}, HTTPStatus.NOT_FOUND)
                     else:
@@ -712,7 +754,8 @@ def make_handler(paths: DataPaths, ui_dir: Path):
             try:
                 if path.startswith("/api/notes/"):
                     note_id = path[len("/api/notes/") :].strip("/")
-                    ok = delete_note(paths, note_id)
+                    with STATE_LOCK:
+                        ok = delete_note(paths, note_id)
                     if not ok:
                         self._send_json({"error": f"Note not found: {note_id}"}, HTTPStatus.NOT_FOUND)
                     else:

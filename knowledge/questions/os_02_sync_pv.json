@@ -302,6 +302,370 @@
       ],
       "textbook_ref": "os_tang_ch02_4_3",
       "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "408_2011_32",
+      "source": "real_408",
+      "year": 2011,
+      "sub_point_id": "os_02_mutex_hw_sw",
+      "q_type": "single_choice",
+      "stem": "【2011·408 第32题】有两个并发执行的进程 $P_1$ 和 $P_2$，共享初值为 1 的变量 `x`。$P_1$ 对 `x` 加 1，$P_2$ 对 `x` 减 1。加 1 和减 1 操作的指令序列分别如下所示：\n```text\n// 加 1 操作（P1）                // 减 1 操作（P2）\n1) load  R1, x  // 取 x 到 R1     4) load  R2, x\n2) inc   R1                       5) dec   R2\n3) store x, R1  // R1 存入 x      6) store x, R2\n```\n两个操作完成后，`x` 的值（ ）。",
+      "options": [
+        "A. 可能为 -1 或 3",
+        "B. 只能为 1",
+        "C. 可能为 0、1 或 2",
+        "D. 可能为 -1、0、1 或 2"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "无互斥保护时，两条 `load-modify-store` 指令流交错会产生三种最终结果：① 完全串行（`1→2→3→4→5→6` 或 `4→5→6→1→2→3`），得 $x = 1$；",
+        "② 两者均读到初值 `1` 后，$P_1$ 先写回 `2`、$P_2$ 后写回 `0`（如 `1→2→4→5→3→6`），得 $x = 0$；③ 两者均读到 `1` 后，$P_2$ 先写回 `0`、$P_1$ 后写回 `2`（如 `1→2→4→5→6→3`），得 $x = 2$。",
+        "由于最多只做一次加 1 和一次减 1，不可能出现 `-1` 或 `3`，故最终结果只可能为 `0、1 或 2`（C 正确）。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_1",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "tang1_exp_03_01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_mutex_hw_sw",
+      "q_type": "single_choice",
+      "stem": "【408 经典缺陷诊断·软件互斥四准则违背】在学习 Peterson 算法之前的三种朴素双进程软件互斥尝试中：① **单标志法**（仅用 `turn` 严格交替进入）；② **双标志先检查后置位法**（先 `while(flag[j]);` 再 `flag[i]=TRUE;`）；③ **双标志先置位后检查法**（先 `flag[i]=TRUE;` 再 `while(flag[j]);`）。上述三种算法依次最致命地违背了同步机制四准则中的（ ）。",
+      "options": [
+        "A. ① 违背空闲让进；② 违背忙则等待；③ 违背空闲让进与有限等待（易发饥饿/死锁）",
+        "B. ① 违背忙则等待；② 违背空闲让进；③ 违背让权等待但满足有限等待",
+        "C. ① 违背有限等待；② 违背让权等待但保证互斥；③ 违背忙则等待",
+        "D. 三者均严格保证互斥，仅违背让权等待准则"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "① **单标志法**强制两进程严格轮流：若临界区空闲且 `turn == 1`，即使 $P_1$ 永远不想进，$P_0$ 也被永久挡在门外，直接违背**空闲让进**。",
+        "② **双标志先检查后置位法**在两进程同时检查到对方 `flag == FALSE` 后双双置位并冲入临界区，彻底破坏互斥（违背**忙则等待**）。",
+        "③ **双标志先置位后检查法**在两进程同时将各自 `flag` 置为 `TRUE` 后互相等待对方释放，谁也进不去且无限期谦让卡死，违背**空闲让进**和**有限等待**（A 正确）。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_1",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "tang1_exp_03_02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_mutex_hw_sw",
+      "q_type": "single_choice",
+      "stem": "【408 逆向改错·Peterson 算法进入区语句倒置】某同学将双进程 Peterson 算法的进入区两条赋值语句顺序写反：\n```c\n// P0 进入区（写反）          // P1 进入区（写反）\nturn = 1;                     turn = 0;\nflag[0] = TRUE;               flag[1] = TRUE;\nwhile (flag[1] && turn == 1); while (flag[0] && turn == 0);\n```\n并发执行 $P_0$ 与 $P_1$ 时，最严重的问题是（ ）。",
+      "options": [
+        "A. 依然能严格保证互斥与无饥饿，仅增加了忙等次数",
+        "B. 不能保证互斥，可能出现 $P_0$ 与 $P_1$ 同时进入临界区",
+        "C. 能保证互斥，但必然立即发生双进程永久死锁",
+        "D. 导致单个进程在对方不竞争时也无法进入临界区"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "构造反例轨迹验证破坏互斥：① $P_0$ 执行 `turn = 1;` 后被抢占（此时 `flag[0]` 仍为 `FALSE`！）；② $P_1$ 依次执行 `turn = 0; flag[1] = TRUE;`，检查 `while (flag[0] && turn == 0)` 时因 `flag[0] == FALSE`，**$P_1$ 直接进入临界区**；",
+        "③ 此时切换回 $P_0$，执行 `flag[0] = TRUE;`，检查 `while (flag[1] && turn == 1)` 时因 `turn` 已被 $P_1$ 改写为 `0`（`turn == 1` 为假），**$P_0$ 也直接冲进临界区**！",
+        "因此先写 `flag[i]=TRUE` 表明意愿、再写 `turn=j` 谦让是 Peterson 算法正确性的必要前提，颠倒顺序会彻底破坏互斥（B 正确）。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_1",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "tang1_exp_03_03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_mutex_hw_sw",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·2.4.2 & 2023大题机理·Swap 硬件指令原子性】使用硬件 `Swap(&key, &lock)` 指令实现互斥的进入区为 `key = TRUE; while (key == TRUE) Swap(&key, &lock);`，退出区为 `lock = FALSE;`（共享 `lock` 初值 `FALSE`）。关于该实现，下列说法中**错误**的是（ ）。",
+      "options": [
+        "A. 若用高级语言函数 `void newSwap(bool *a, bool *b)` 替换硬件 `Swap` 指令，因函数内三条语句不具原子性，并发切换会破坏互斥",
+        "B. 若将进入区的 `while (key == TRUE)` 误写为 `if (key == TRUE)`，当临界区被占用时等待进程仅交换一次便会直接冲入临界区，破坏互斥",
+        "C. 当 `lock` 被占用时，等待进程会一直占据 CPU 反复执行 `Swap` 自旋，故不满足“让权等待”准则",
+        "D. 若在退出区误将 `lock = FALSE;` 写为 `lock = TRUE;`，则只会导致下一个进程提前进入，不会引起其他进程无法进入"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "若退出区误写为 `lock = TRUE;`，首个进入临界区的进程退出后锁依然处于关闭状态（`TRUE`），后续所有进程（包括其自身下一轮）调用 `Swap(&key, &lock)` 换回的 `key` 永远为 `TRUE`，全部陷入无限忙等死锁（D 错）。",
+        "A、B、C 均准确揭示了 2023 年 408 第 45 题及汤小丹 2.4.2 节的核心要点：硬件指令的不可分割原子性、`while` 循环自旋检锁的必要性以及自旋忙等违背让权等待的局限。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_2",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "tang1_exp_03_04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_mutex_hw_sw",
+      "q_type": "single_choice",
+      "stem": "【408 进阶枚举·非对称并发指令交错终值】同进程内两个线程 `T1` 和 `T2` 无互斥保护地并发访问初值为 `1` 的共享全局变量 `x`，其机器级指令序列如下：\n```text\nT1 (x = x + 2):             T2 (x = x * 3):\n1) load  R1, x              4) load  R2, x\n2) add   R1, 2              5) mul   R2, 3\n3) store x, R1              6) store x, R2\n```\n在所有合法的交错执行序列完成后，变量 `x` 的所有可能最终取值集合是（ ）。",
+      "options": [
+        "A. `{3, 5, 9}`",
+        "B. `{5, 9}`",
+        "C. `{1, 3, 5, 9}`",
+        "D. `{3, 5, 6, 9}`"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "分两大类交错情形枚举（共 $\\binom{6}{3}=20$ 种交错）：① **无丢失更新（串行）**：先 `T1` 后 `T2` 得 $(1+2)\\times 3 = 9$；先 `T2` 后 `T1` 得 $(1\\times 3)+2 = 5$。",
+        "② **发生丢失更新（两者在对方写回前都读到初值 `1`）**：`R1 = 1 + 2 = 3`，`R2 = 1 \\times 3 = 3`！无论谁后写回，`x` 的最终值均恰好为 `3`。",
+        "综上，`x` 的所有可能终值集合恰为 `{3, 5, 9}`（不会出现 `1` 或 `6`，A 正确）。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_1",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "tang1_exp_03_05",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_sem_pv",
+      "q_type": "single_choice",
+      "stem": "【408 逆向推演·由信号量当前值反推系统资源与进程分布】某系统中有 **10 个**并发进程共享某类包含 **4 个**实例的互斥资源，使用记录型信号量 `S`（初值 `S = 4`）管理，每个进程至多申请 1 个实例且不重复申请。若运行至某时刻观测到 `S.value = -3`，则此时系统中：① 正在持有该资源的进程数、② 阻塞在 `S` 等待队列中的进程数、③ 尚未申请该资源的进程数，以及自启动以来累积 `P(S)` 次数与 `V(S)` 次数之差 `(#P - #V)` 依次分别是（ ）。",
+      "options": [
+        "A. 4、3、3、7",
+        "B. 3、4、3、7",
+        "C. 4、3、3、3",
+        "D. 1、3、6、3"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "由 `S.value = -3 < 0` 可逆向锁定全系统状态：4 个资源实例已全部被占用（**持有者 = 4**），且阻塞队列中恰有 `|S.value| = 3` 个等待进程（**阻塞者 = 3**），剩余 $10 - 4 - 3 = 3$ 个进程尚未申请该资源。",
+        "每次 `P(S)` 使 `S` 减 1，每次 `V(S)` 使 `S` 加 1，故恒等式 `S_cur = S_init - #P + #V` 成立，逆推 `#P - #V = S_init - S_cur = 4 - (-3) = 7`（A 正确）。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_3",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "tang1_exp_03_06",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_sem_pv",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·2.4.4 前趋图最小同步信号量数】某并发任务包含 6 个语句/进程节点 $S_1 \\sim S_6$，要求满足如下前趋依赖关系集合：\n`S1->S2`, `S1->S3`, `S2->S4`, `S2->S5`, `S3->S5`, `S4->S6`, `S5->S6`, `S1->S4`。\n若使用初值为 `0` 的同步信号量配对实现上述全部前趋约束（不引入额外共享状态变量），则**最少**需要设置多少个同步信号量？（ ）",
+      "options": [
+        "A. 6 个",
+        "B. 8 个",
+        "C. 7 个",
+        "D. 5 个"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "审题关键是识别有向无环图（DAG）中的**传递冗余边**：给定关系中已有路径 `S1 -> S2 -> S4`，当 `S1 -> S2` 与 `S2 -> S4` 均由同步信号量保障时，`S1` 必然已经先于 `S4` 执行，因此显式边 `S1 -> S4` 完全冗余，可以省略！",
+        "检查其余 7 条边（`S1->S2`, `S1->S3`, `S2->S4`, `S2->S5`, `S3->S5`, `S4->S6`, `S5->S6`），不存在任何其他传递替代路径，每条不可约前趋边需对应 1 个初值为 `0` 的同步信号量，故最少需 **7 个**（C 正确；选 B 是未剔除传递冗余边 `S1->S4`）。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_4",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "tang1_exp_03_07",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_sem_pv",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·2.4.3 AND 型信号量破死锁机理】进程 $A$ 和 $B$ 均需同时访问共享数据 $D$ 和 $E$。若改用汤小丹教材定义的 **AND 型信号量** `Swait(Dmutex, Emutex)` 与 `Ssignal(Dmutex, Emutex)` 替代分步 `wait()`，下列关于 `Swait` 行为机理的叙述中，**正确**的是（ ）。",
+      "options": [
+        "A. 当 `Dmutex >= 1` 但 `Emutex < 1` 时，`Swait` 会先扣减 `Dmutex` 再将进程挂入 `Emutex` 的等待队列",
+        "B. `Ssignal(S1, S2)` 释放资源时，至多只能从 `S1` 的等待队列中唤醒 1 个进程，绝不唤醒 `S2` 队列中的进程",
+        "C. AND 型信号量通过允许进程抢占其他进程已持有的共享数据来打破死锁",
+        "D. `Swait` 原子测试所有请求的信号量：只要存在任意一个信号量 $< 1$，则**一个资源也不分配**，将该进程挂入首个不满足条件的信号量等待队列，并将其 `PC` 置回 `Swait` 操作的起点"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "依据汤小丹第 4 版 2.4.3 节（书 p.54–55）：AND 型信号量的核心思想是“**要么全部分配，要么一个也不分配**”（实质破坏了死锁的“请求和保持”条件）：遇到任一 `Si < 1` 时不扣减任何信号量，将进程阻塞到首个不满足条件的 `Si` 队列并把 `PC` 复位到 `Swait` 起点，待被唤醒后重新原子检测全部资源（D 正确，A、C 错）。",
+        "B 错：原书 `Ssignal` 伪代码依次对每个 `Si++`，并把各 `Si` 等待队列中等待的进程移入就绪队列以便重新评估 `Swait` 条件。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_3",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "tang1_exp_03_08",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_sem_pv",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·2.4.3 一般信号量集 `Swait(S, t, d)` 精算】一般信号量集原语 `Swait(S, t, d)` 中，`t` 为资源分配下限值（仅当 `S >= t` 时才允许分配），`d` 为本次实际占用量（分配后执行 `S = S - d`）。设某类资源信号量初值 `S = 6`，3 个进程依次执行：`P1` 执行 `Swait(S, 3, 2)`、`P2` 执行 `Swait(S, 3, 2)`、`P3` 执行 `Swait(S, 3, 1)`（期间无人释放资源）。执行完毕后，`S` 的最终值以及处于阻塞状态的进程分别是（ ）。",
+      "options": [
+        "A. `S = 1`；无进程阻塞",
+        "B. `S = 2`；`P2` 和 `P3` 均阻塞",
+        "C. `S = 1`；仅 `P3` 阻塞",
+        "D. `S = 2`；仅 `P3` 阻塞"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "逐条精准走查 `Swait(S, t, d)`（检验条件为 `S >= t`，满足则 `S -= d`，不满足则不扣减直接阻塞）：",
+        "① `P1` 执行 `Swait(S, 3, 2)`：`S = 6 >= 3` 满足 $\\Rightarrow$ 分配成功，`S = 6 - 2 = 4`；\n② `P2` 执行 `Swait(S, 3, 2)`：`S = 4 >= 3` 满足 $\\Rightarrow$ 分配成功，`S = 4 - 2 = 2`；",
+        "③ `P3` 执行 `Swait(S, 3, 1)`：尽管 `P3` 仅申请 `d = 1 <= 2`，但当前 `S = 2 < t(3)` **低于安全管制下限 `t = 3`**，故不予分配、`S` 保持为 `2` 且仅 `P3` 被阻塞（D 正确；选 A 是忽略了分配下限 `t`）。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_3",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "tang1_exp_03_09",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_sem_pv",
+      "q_type": "single_choice",
+      "stem": "【408 经典进阶·读写公平（防写者饥饿）算法分析】为消除“读者优先”算法中写者可能饥饿的缺陷，在读者与写者代码中增设一个初值为 `1` 的排队信号量 `w`：\n```c\n// 读者进程                           // 写者进程\nP(w);                                 P(w);\nP(rmutex);                            P(wmutex);\nif (readcount == 0) P(wmutex);        写文件;\nreadcount++;                          V(wmutex);\nV(rmutex);                            V(w);\nV(w);\n读文件;\nP(rmutex);\nreadcount--;\nif (readcount == 0) V(wmutex);\nV(rmutex);\n```\n关于该改进算法并发行为的叙述，**正确**的是（ ）。",
+      "options": [
+        "A. 该算法仍然允许多位连续到达的读者在无写者等待时并发读文件，且一旦有写者排队申请 `P(w)`，后续新读者将被挡在 `P(w)` 外，避免写者饥饿",
+        "B. 因为每个读者都执行了 `P(w)`，所以该算法退化为同一时刻至多只允许 1 个读者读文件，彻底丧失读并发性",
+        "C. 若将读者中的 `V(w)` 移到“读文件”操作之后执行，既能保持多读者并发又能更快唤醒写者",
+        "D. 该算法实现了严格的“写者绝对优先”，即便在写者之前先到并已排队的读者也会被后到的写者插队超越"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "读者在“读文件”**之前**就立即执行了 `V(w)`！因此当无写者到来时，多个读者依次快速穿过 `P(w)...V(w)` 后仍可**同时并发读文件**（B 错；若把 `V(w)` 移到读文件之后才会把读并发彻底串行化，C 错）。",
+        "当某写者到达并拿到 `w` 后阻塞在 `P(wmutex)` 等现有读者读完时，后续新到达的读者全都会被挡在 `P(w)` 队列后方，不能再插队抢占，从而保证先到先服务的**读写公平**并消除写者饥饿（A 正确，D 错：这是读写公平而非写者绝对插队优先）。"
+      ],
+      "textbook_ref": "os_tang_ch02_5_3",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "tang1_exp_03_10",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_monitor_cv",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·2.4.5 Hoare 管程 vs Mesa 管程语义差异】现代 POSIX 线程库与 Java 等语言普遍采用 **Mesa 语义**（发信号者继续执行，被唤醒者进入入口队列重新竞争管程锁），而经典教材最初介绍的是 **Hoare 语义**（发信号者立即挂起让出管程给被唤醒者立即执行）。这两种语义对编写条件等待代码产生的直接影响是（ ）。",
+      "options": [
+        "A. Mesa 语义下必须使用 `while (!cond) wait();` 循环重检条件，因为被唤醒者在重新抢到锁前，共享条件可能已被发信号者或其他插队线程再次改变",
+        "B. Hoare 语义下也必须使用 `while (!cond) wait();`，而 Mesa 语义下只需用 `if (!cond) wait();` 即可保证安全",
+        "C. Mesa 语义下允许同一时刻多个线程同时在管程内部执行，因此不再需要互斥锁",
+        "D. Hoare 语义下 `x.signal()` 不会引起任何进程上下文切换，运行效率远高于 Mesa 语义"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "在 **Mesa 语义**（如 `pthread_cond_signal`）中，发送 `signal` 后发信号者继续持有管程/互斥锁并可能继续修改共享状态，被唤醒线程醒来后还要重新排队抢锁，期间条件很可能再次失效（加上 OS 可能虚假唤醒），故必须使用 **`while (!cond) wait();`** 循环重检（A 正确，B 错）。",
+        "在 **Hoare 语义**中，`x.signal()` 立即将管程控制权移交给被唤醒者（需多一次上下文切换，D 错），保障条件在移交瞬间严格为真，故可用 `if`。C 错：两者都严格保证任一时刻至多 1 个线程在管程内执行。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_5",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "tang1_exp_03_11",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_monitor_cv",
+      "q_type": "single_choice",
+      "stem": "【408 竞态 Debug·条件变量“信号丢失”死锁】某程序员试图用互斥锁 `lock` 与条件变量 `ready_cv` 实现“线程 A 完成数据准备后通知线程 B 执行”，写出了如下缺陷代码：\n```c\n// 线程 A                           // 线程 B\nprepare_data();                     lock(m);\nsignal(ready_cv);                   wait(ready_cv, m);\n                                    unlock(m);\n                                    use_data();\n```\n并发运行时，该程序最可能出现的故障及根本原因是（ ）。",
+      "options": [
+        "A. 线程 A 调用 `signal(ready_cv)` 时若线程 B 尚未阻塞在 `ready_cv` 上，该唤醒信号会永久丢失，随后线程 B 调用 `wait()` 时将无限期挂起（死锁）",
+        "B. 线程 B 调用 `wait(ready_cv, m)` 时会反复消耗 `ready_cv` 的内部计数器直至减为负数引发溢出",
+        "C. 线程 A 未加锁就调用 `prepare_data()` 必然导致编译器报错无法通过编译",
+        "D. 该程序完全正确，因为条件变量会自动记录线程 A 发出的历史 `signal` 次数"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "核心根因：**条件变量没有内部计数状态**（不同于信号量 `S.value`）！若线程 A 先执行完毕发出 `signal(ready_cv)`，此时无等待者，信号直接凭空消失（B、D 错）。",
+        "随后线程 B 才进入临界区且没有配合共享布尔谓词 `while (!is_ready)` 检查，直接无条件执行 `wait(ready_cv, m)`，便永远等不到第二次 `signal` 而永久死锁（A 正确）。",
+        "正确做法：增加共享标志 `bool is_ready = false`，A 在锁保护下置 `is_ready = true; signal(ready_cv);`，B 在锁保护下写 `while (!is_ready) wait(ready_cv, m);`。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_5",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "tang1_exp_03_12",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_monitor_cv",
+      "q_type": "single_choice",
+      "stem": "【汤小丹第4版·2.4.5 管程内部队列与互斥边界】在经典 Hoare 管程模型中，为了维护“任意时刻至多一个进程在管程内活动”的不变量，管程机制内部通常维护三类等待队列：入口等待队列、条件变量等待队列以及紧急等待队列（用于存放因执行 `signal` 而暂时让出管程的进程）。当管程内当前活跃进程退出管程时，为保证逻辑优先顺序，通常应按以下哪种优先级从非空队列中选取下一个进入管程的进程？（ ）",
+      "options": [
+        "A. 入口等待队列优先于紧急等待队列",
+        "B. 条件变量等待队列直接优先于入口等待队列与紧急等待队列",
+        "C. 紧急等待队列优先于入口等待队列（条件队列中进程须由显式 `signal` 唤醒）",
+        "D. 三类队列合并为一个无序池随机唤醒"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "在 Hoare 管程中，处于**条件变量等待队列**的进程因逻辑条件未满足而沉睡，绝不能在别人退出管程时无故被唤醒，必须等待显式的 `x.signal()`（排除 B、D）。",
+        "处于**紧急等待队列**中的进程原本就已进入管程执行到一半，仅因执行 `signal` 礼让而被暂停，理应优先于在管程门外尚未开始执行的**入口等待队列**进程继续完成其剩余管程操作（C 正确，A 错）。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_5",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "tang1_exp_03_13",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_monitor_cv",
+      "q_type": "single_choice",
+      "stem": "【408 机制深挖·管程阻塞为何必须释放管程进入权】假设进程 $P_1$ 进入管程 `BufferMonitor` 调用 `get()` 时发现缓冲区为空，于是执行 `not_empty.wait()`。若管程实现存在漏洞——在阻塞 $P_1$ 时**忘记释放管程的互斥进入权**，则系统将立即面临何种后果？（ ）",
+      "options": [
+        "A. 系统正常运行，仅略微增加上下文切换次数",
+        "B. 发生永久死锁：生产者进程调用 `put()` 时被挡在管程入口互斥锁外，永远无法进入管程放入产品并执行 `not_empty.signal()` 唤醒 $P_1$",
+        "C. 其他消费者进程仍可自由绕过管程入口锁直接访问共享缓冲区",
+        "D. 编译器在运行期自动把 `not_empty.wait()` 降级为自旋忙等"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "管程任意时刻只允许 1 个进程在其中执行：如果 $P_1$ 抱着管程互斥锁进入阻塞态，那么唯一能够改变“缓冲区为空”状态并调用 `not_empty.signal()` 的生产者进程连管程的门都进不去（阻塞在入口队列），双方互相永久等待形成**死锁**（B 正确）。",
+        "这与 POSIX `pthread_cond_wait(cond, mutex)` 在阻塞前必须**原子释放 `mutex`**、醒来返回前再**重新获取 `mutex`** 的底层设计原理完全一致！"
+      ],
+      "textbook_ref": "os_tang_ch02_4_5",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "tang1_exp_03_14",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_monitor_cv",
+      "q_type": "single_choice",
+      "stem": "【2022+大纲解析·自旋锁 vs 阻塞型互斥锁选型边界】在操作系统内核与多线程同步设计中，关于**自旋锁（Spinlock）**与**阻塞型互斥锁（Sleep Mutex）**适用场景的判断，下列叙述中**错误**的是（ ）。",
+      "options": [
+        "A. 在多核 CPU 上，若临界区代码极短（持锁时间远小于两次进程上下文切换开销），使用自旋锁往往比阻塞型互斥锁性能更高",
+        "B. 在单核 CPU 上，若某线程持有自旋锁后因触发磁盘 I/O 或缺页而睡眠阻塞，其他竞争该自旋锁的线程只会在时间片内白白空转耗尽 CPU；若进一步禁止了抢占则会直接死锁",
+        "C. 在临界区包含慢速磁盘读写或网络等待的场景中，应优先选用阻塞型互斥锁以实现让权等待",
+        "D. 无论单核还是多核系统、无论临界区长短，自旋锁都能满足“让权等待”准则且总能提供比阻塞型互斥锁更高的系统吞吐量"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "自旋锁（基于 `TSL`/`Swap`/`CAS` 循环测试）本质是**忙等**机制，明确**不满足“让权等待”准则**！在单核系统或长临界区（含 I/O 操作）中使用自旋锁会严重浪费 CPU 甚至导致死锁（D 错）。",
+        "A、B、C 精准刻画了自旋锁的唯一优势区间（多核 + 超短不可睡眠临界区，省去阻塞/唤醒两次上下文切换）与阻塞型互斥锁的适用场景（长临界区或可睡眠操作）。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_2",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "tang1_exp_03_15",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_monitor_cv",
+      "q_type": "single_choice",
+      "stem": "【408 概念辨析·信号量实现管程与原语对比】对比信号量（Semaphore）与管程（Monitor）两种同步工具，下列说法中**正确**的是（ ）。",
+      "options": [
+        "A. 管程的表达能力严格强于信号量，存在管程能解决但记录型信号量在理论上无法解决的同步问题",
+        "B. 信号量操作分散在各个并发进程的用户代码中，程序员一旦漏写或颠倒 `P/V` 顺序极易引发隐蔽死锁；管程将共享数据与同步操作集中封装，由编译器保障互斥，显著降低了并发编程出错率",
+        "C. 管程中的条件变量可直接做加 1 减 1 算术运算来统计当前可用资源实例数",
+        "D. 信号量只能由高级语言编译器静态实现，而管程只能由硬件指令直接实现"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "信号量与管程在理论计算与同步表达能力上是**完全等价**的（可用信号量构造管程，也可用管程构造信号量，A 错）。",
+        "引入管程的核心工程动机是解决信号量 `P/V` 操作散落各进程、极易错序/漏写引发死锁的痛点：管程将共享变量与过程封装并由编程语言/编译器自动施加互斥保护（B 正确，D 颠倒错误）。",
+        "C 错：条件变量仅关联等待队列，**没有整型数值**，不能进行加减算术运算。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_5",
+      "concept_section": "os-03-sync-pv-monitor"
+    },
+    {
+      "q_id": "tang1_exp_03_16",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "os_02_monitor_cv",
+      "q_type": "single_choice",
+      "stem": "【408 深度拓展·优先级反转与优先级继承】某实时单核系统采用抢占式固定优先级调度，有高、中、低三个优先级的线程 $H$、$M$、$L$。若低优先级线程 $L$ 先持有互斥锁 `mutex` 进入临界区，随后 $H$ 到达并尝试获取 `mutex` 被阻塞，紧接着与 `mutex` 无关的中优先级线程 $M$ 变为就绪并立即抢占 $L$ 长时间运行，导致最高优先级的 $H$ 被中优先级 $M$ 间接无限期延迟。这一现象及其经典解决协议分别是（ ）。",
+      "options": [
+        "A. 死锁；银行家算法",
+        "B. 活锁；时间片轮转算法",
+        "C. 优先级反转（Priority Inversion）；优先级继承协议（让持有锁的 $L$ 临时继承等待者 $H$ 的高优先级直至释放锁）",
+        "D. Belady 异常；高响应比优先算法"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "题干精准描述了互斥锁在抢占式优先级调度下引发的著名缺陷——**优先级反转**：高优先级 $H$ 因等待低优先级 $L$ 持有的锁而被迫受制于无关的中优先级 $M$（这不同于死锁，因为 $M$ 结束后 $L$ 仍可释放锁，A 错）。",
+        "**优先级继承协议（Priority Inheritance）**的解法是：当高优先级 $H$ 阻塞在 $L$ 持有的互斥锁上时，临时将 $L$ 的优先级提升至与 $H$ 相同，防止中优先级 $M$ 抢占 $L$；待 $L$ 退出临界区释放锁后立即恢复 $L$ 的原始优先级并由 $H$ 迅速接管执行（C 正确）。"
+      ],
+      "textbook_ref": "os_tang_ch02_4_5",
+      "concept_section": "os-03-sync-pv-monitor"
     }
   ]
 }

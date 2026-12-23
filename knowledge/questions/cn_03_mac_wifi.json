@@ -328,6 +328,398 @@
       ],
       "textbook_ref": "cn_xie_ch09_1_3",
       "concept_section": "cn-04-mac-eth-wifi"
+    },
+    {
+      "q_id": "408_2012_35",
+      "source": "real_408",
+      "year": 2012,
+      "sub_point_id": "cn_03_csmacd",
+      "q_type": "single_choice",
+      "stem": "【2012·408 第35题】以太网的 MAC 协议提供的是（ ）。",
+      "options": [
+        "A. 无连接不可靠服务",
+        "B. 无连接可靠服务",
+        "C. 有连接不可靠服务",
+        "D. 有连接可靠服务"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "有线局域网信道质量高、误码率极低，以太网为了简化硬件与提高效率采取两项关键设计：① 采用**无连接**工作方式（无需先建链）；② 不对发送的数据帧编号，也不要求接收方发回确认帧（出错帧仅经 CRC 校验后直接丢弃，不负责重传）。",
+        "因此以太网 MAC 协议提供的是**无连接、不可靠（尽最大努力交付）**服务（选 A），可靠传输统一交由上层运输层（如 TCP）负责。"
+      ],
+      "textbook_ref": "cn_xie_ch03_3_2",
+      "concept_section": "cn-04-mac-eth-wifi"
+    },
+    {
+      "q_id": "408_2023_36",
+      "source": "real_408",
+      "year": 2023,
+      "sub_point_id": "cn_03_csmacd",
+      "q_type": "single_choice",
+      "stem": "【2023·408 第36题】已知 10BaseT 以太网的争用时间片为 $51.2\\ \\mu\\text{s}$。若网卡在发送某帧时发生了连续 $4$ 次冲突，则基于截断二进制指数退避算法确定的再次尝试重发该帧前等待的最长时间是（ ）。",
+      "options": [
+        "A. $51.2\\ \\mu\\text{s}$",
+        "B. $204.8\\ \\mu\\text{s}$",
+        "C. $768\\ \\mu\\text{s}$",
+        "D. $819.2\\ \\mu\\text{s}$"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "根据截断二进制指数退避算法，连续发生第 $c = 4$ 次冲突时，参数 $k = \\min(4,\\; 10) = 4$，随机退避倍数 $r$ 从整数集合 $\\{0, 1, \\dots, 2^4 - 1\\} = \\{0, 1, \\dots, 15\\}$ 中等概率选取。",
+        "最大退避倍数 $r_{\\max} = 15$，故再次尝试重发前等待的最长时间 $= 15 \\times 51.2\\ \\mu\\text{s} = 768\\ \\mu\\text{s}$（选 C）。",
+        "高频陷阱：选 D（$819.2\\ \\mu\\text{s} = 16 \\times 51.2\\ \\mu\\text{s}$）是忘记随机数上界为 $2^k - 1$ 而错用 $2^k$；选 B（$204.8\\ \\mu\\text{s}$）是误将 $4 \\times 51.2$ 当作线性退避。"
+      ],
+      "textbook_ref": "cn_xie_ch03_3_2",
+      "concept_section": "cn-04-mac-eth-wifi"
+    },
+    {
+      "q_id": "xie1_exp_c03m_01",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_03_csmacd",
+      "q_type": "single_choice",
+      "stem": "【举一反三·由电缆跨距与最小帧长逆推 CSMA/CD 最高允许比特率】某采用 CSMA/CD 协议的半双工共享总线局域网中，最远两个站点之间的物理距离为 $1.6\\text{ km}$，电磁波在介质中的传播速率为 $2.0 \\times 10^8\\text{ m/s}$。若协议规定最小有效数据帧长度为 $200\\text{ B}$（不含物理层前导码），且忽略中继器延迟，则该网络理论上能够支持的最高数据传输速率是（ ）。",
+      "options": [
+        "A. $50\\text{ Mbps}$",
+        "B. $100\\text{ Mbps}$",
+        "C. $200\\text{ Mbps}$",
+        "D. $12.5\\text{ Mbps}$"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "先求争用期（往返传播时延）：单向传播时延 $\\tau = \\frac{1600\\text{ m}}{2.0 \\times 10^8\\text{ m/s}} = 8\\ \\mu\\text{s}$，故争用期 $2\\tau = 16\\ \\mu\\text{s}$。",
+        "由 CSMA/CD 最小帧长硬约束 $L_{\\min} \\ge 2\\tau \\times R$（发送时延必须不小于争用期才能在发完前检测到最远端冲突），代入 $L_{\\min} = 200\\text{ B} = 1600\\text{ bit}$ 得：$R_{\\max} = \\frac{1600\\text{ bit}}{16 \\times 10^{-6}\\text{ s}} = 100\\text{ Mbps}$（选 B）。",
+        "避坑指南：选 C（$200\\text{ Mbps}$）是忘了把单向时延乘 2 得到争用期；选 D（$12.5\\text{ Mbps}$）是把 $200\\text{ B}$ 直接当比特忘了乘 8。"
+      ],
+      "textbook_ref": "cn_xie_ch03_3_2",
+      "concept_section": "cn-04-mac-eth-wifi"
+    },
+    {
+      "q_id": "xie1_exp_c03m_02",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_03_csmacd",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·3.3.2 & 对标 2010 第47题 冲突检测最短/最长时间与强化碰撞】某 $10\\text{ Mbps}$ 总线型以太网采用 CSMA/CD 协议，主机甲和主机乙相距 $2\\text{ km}$，信号传播速率为 $2.0 \\times 10^8\\text{ m/s}$。若甲、乙发送数据时发生冲突（假设期间无其他主机发送），则从最早开始发送数据的时刻起，到**两台主机均检测到冲突**时刻止，所需的最短时间与最长时间分别是（ ）。",
+      "options": [
+        "A. $5\\ \\mu\\text{s}$，$10\\ \\mu\\text{s}$",
+        "B. $5\\ \\mu\\text{s}$，$20\\ \\mu\\text{s}$",
+        "C. $10\\ \\mu\\text{s}$，$20\\ \\mu\\text{s}$",
+        "D. $10\\ \\mu\\text{s}$，$40\\ \\mu\\text{s}$"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "两站单向传播时延 $\\tau = \\frac{2000\\text{ m}}{2.0 \\times 10^8\\text{ m/s}} = 10\\ \\mu\\text{s}$。",
+        "**最短时间**（甲、乙在同一时刻同时发帧）：两信号在 $t = 0.5\\tau$ 处于电缆正中碰撞，碰撞波继续向两端传播，经另外 $0.5\\tau$ 同时抵达甲和乙，故两站均检测到冲突最短耗时为 **$\\tau = 10\\ \\mu\\text{s}$**（选 A/B 错把碰撞发生时刻 $0.5\\tau$ 当作两站检测到冲突的时刻！）。",
+        "**最长时间**（甲于 $t=0$ 先发，乙在甲的信号即将抵达前的瞬间 $t = \\tau - \\varepsilon$ 才开始发）：乙瞬间检测到冲突，但叠加的冲突信号还须传回甲端（另需 $\\tau$），故甲检测到冲突（即双方均检测到）最长耗时趋近 **$2\\tau = 20\\ \\mu\\text{s}$**（选 C）。检测到冲突停发后还需继续发 32/48 bit 人为干扰信号以强化碰撞。"
+      ],
+      "textbook_ref": "cn_xie_ch03_3_2",
+      "concept_section": "cn-04-mac-eth-wifi"
+    },
+    {
+      "q_id": "xie1_exp_c03m_03",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_03_csmacd",
+      "q_type": "single_choice",
+      "stem": "【举一反三·截断二进制指数退避二次冲突概率与重传上限】在半双工 10BaseT 以太网上，仅站点 A 和站点 B 同时开始发送数据帧并发生第 1 次冲突。随后两站各自独立执行截断二进制指数退避算法（忽略传播时延与随机同步微小偏差）。则两站在退避后的紧接着下一次发送尝试中**再次发生冲突的概率**，以及某帧连续重传冲突达到 **16 次**仍失败时的协议处理分别是（ ）。",
+      "options": [
+        "A. $50\\%$；丢弃该帧并向高层报告错误",
+        "B. $25\\%$；丢弃该帧并向高层报告错误",
+        "C. $50\\%$；将 $k$ 重置为 $1$ 后继续无限重试",
+        "D. $25\\%$；保持 $k = 10$ 继续退避重传"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "第 1 次冲突时 $k = \\min(1,\\; 10) = 1$，A 和 B 各自从集合 $\\{0, 1\\}$ 中等概率独立抽取退避倍数 $r_A, r_B$，共有 $2 \\times 2 = 4$ 种等可能组合 `{(0,0), (0,1), (1,0), (1,1)}`。",
+        "若两者抽到相同值 `(0,0)` 或 `(1,1)`（若 `(1,1)` 期间信道一直空闲），则会在同一时刻再次撞车（若抽到 `(0,1)` 或 `(1,0)` 则先发者占用信道，另一站监听到信道忙而推迟发送，避免冲突）。故再次冲突概率为 $\\frac{2}{4} = 50\\%$（排除 B、D）。",
+        "谢希仁第 8 版 3.3.2 规定：重传连续失败达到 **16 次**时，判定链路严重拥塞或故障，直接**丢弃该帧并向高层报告**（选 A，排除 C）。"
+      ],
+      "textbook_ref": "cn_xie_ch03_3_2",
+      "concept_section": "cn-04-mac-eth-wifi"
+    },
+    {
+      "q_id": "xie1_exp_c03m_04",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_03_csmacd",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·式(3-1) 以太网极限信道利用率逆推最小帧长】对于 CSMA/CD 以太网，谢希仁教材给出其理想极限信道利用率为 $S_{\\max} = \\frac{1}{1 + a}$，其中参数 $a = \\frac{\\tau}{T_0}$（$\\tau$ 为单向传播时延，$T_0$ 为数据帧发送时延）。若某 $10\\text{ Mbps}$ 以太网的单向传播时延 $\\tau = 25\\ \\mu\\text{s}$，为使理想极限信道利用率 $S_{\\max}$ 不低于 $80\\%$，发送的数据帧长度至少应为（ ）。",
+      "options": [
+        "A. $64\\text{ B}$",
+        "B. $100\\text{ B}$",
+        "C. $125\\text{ B}$",
+        "D. $250\\text{ B}$"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "由极限利用率约束 $\\frac{1}{1 + a} \\ge 0.8 \\implies 1 + a \\le 1.25 \\implies a \\le 0.25$。",
+        "将 $a = \\frac{\\tau}{T_0} \\le 0.25$ 变形为 $T_0 \\ge 4\\tau = 4 \\times 25\\ \\mu\\text{s} = 100\\ \\mu\\text{s}$。",
+        "换算为帧长度：$L \\ge T_0 \\times R = 100 \\times 10^{-6}\\text{ s} \\times 10 \\times 10^6\\text{ bit/s} = 1000\\text{ bit} = 125\\text{ B}$（选 C）。这直观展示了减小参数 $a$（增大帧长或缩短连线距离）才能提高以太网信道利用率；选 A 是机械套用了传统最小帧长 64B，选 D 是错把 $2\\tau$ 代入了参数 $a$。"
+      ],
+      "textbook_ref": "cn_xie_ch03_3_3",
+      "concept_section": "cn-04-mac-eth-wifi"
+    },
+    {
+      "q_id": "xie1_exp_c03m_05",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_03_switch_vlan",
+      "q_type": "single_choice",
+      "stem": "【举一反三·交换机 + 集线器 + VLAN 混合组网的冲突域与广播域精算】一台 8 端口以太网交换机 `SW` 划分为 2 个虚拟局域网（端口 7、8 空闲未接任何设备）：\n- `VLAN 10` 包含端口 1、2、3：端口 1 连接 1 台集线器 `Hub1`（`Hub1` 下挂主机 `H1, H2, H3`），端口 2 直连主机 `H4`，端口 3 直连主机 `H5`；\n- `VLAN 20` 包含端口 4、5、6：端口 4 连接 1 台集线器 `Hub2`（`Hub2` 下挂主机 `H6, H7`），端口 5 直连主机 `H8`，端口 6 直连主机 `H9`。\n\n则该局域网中共有多少个**冲突域**和多少个**广播域**？（ ）",
+      "options": [
+        "A. 9 个冲突域，2 个广播域",
+        "B. 6 个冲突域，1 个广播域",
+        "C. 6 个冲突域，2 个广播域",
+        "D. 2 个冲突域，2 个广播域"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "**数冲突域**：交换机的每个活跃端口隔离出一个独立冲突域，而集线器（物理层设备）**不隔离冲突域**，其下挂所有主机与上行链路共处同一冲突域。端口 1 侧 `{Hub1, H1, H2, H3}` 占 1 个，端口 2 `{H4}`、端口 3 `{H5}` 各占 1 个；端口 4 侧 `{Hub2, H6, H7}` 占 1 个，端口 5 `{H8}`、端口 6 `{H9}` 各占 1 个，合计 **6 个冲突域**（排除把 Hub 当成隔离设备的 A 和混淆冲突域/广播域的 D）。",
+        "**数广播域**：普通未划 VLAN 的交换机全网同属 1 个广播域，但 `SW` 划分了 `VLAN 10` 与 `VLAN 20`，每个 VLAN 逻辑上隔离为一个独立的广播域，故共 **2 个广播域**（排除忽略 VLAN 作用的 B，选 C）。"
+      ],
+      "textbook_ref": "cn_xie_ch03_4_3",
+      "concept_section": "cn-04-mac-eth-wifi"
+    },
+    {
+      "q_id": "xie1_exp_c03m_06",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_03_switch_vlan",
+      "q_type": "single_choice",
+      "stem": "【举一反三·双交换机级联自学习追踪与“仅收未发”表项盲区】两台以太网交换机 `SW1` 和 `SW2` 通过各自端口 3 直接相连（初始转发表均为空）：`SW1` 端口 1、2 分别直连主机 `H1`（MAC `M1`）、`H2`（MAC `M2`）；`SW2` 端口 1、2 分别直连主机 `H3`（MAC `M3`）、`H4`（MAC `M4`）。依次发生以下 3 次单播通信：① `H1 → H3`；② `H3 → H2`；③ `H4 → H1`。则在这 3 次通信完成后，下列叙述中**正确**的是（ ）。",
+      "options": [
+        "A. `SW1` 与 `SW2` 的转发表中均各有 3 条表项（均不含 `M2`），且第③帧仅被精准单播转发至 `H1` 而未洪泛",
+        "B. `SW1` 与 `SW2` 的转发表中均已学齐全部 4 台主机的 MAC 地址，且第③帧需要由 `SW2` 向全网洪泛",
+        "C. `SW1` 的转发表中有 3 条表项（含 `M2`），`SW2` 的转发表中有 2 条表项",
+        "D. 发送第③帧时，`H2` 和 `H3` 均会从物理层收到该数据帧的副本"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "交换机自学习**只登记收到帧的源 MAC 与入端口**！逐帧追踪：① `H1→H3`：`SW1` 学 `(M1, p1)` 并从 `{2,3}` 洪泛；`SW2` 从 p3 收到后学 `(M1, p3)` 并从 `{1,2}` 洪泛。② `H3→H2`：`SW2` 学 `(M3, p1)` 并洪泛；`SW1` 从 p3 收到后学 `(M3, p3)` 并洪泛送达 `H2`。",
+        "③ `H4→H1`：`SW2` 从 p2 收到后学 `(M4, p2)`，查表命中 `(M1, p3)` 直接单播发往 p3（**不给 `H3`**）；`SW1` 从 p3 收到后学 `(M4, p3)`，查表命中 `(M1, p1)` 直接单播送给 `H1`（**不给 `H2`**）。",
+        "由于 `H2` 全程只接收过帧、**从未发送过任何帧**，故 `SW1` 与 `SW2` 转发表中均无 `M2`，两表各有 3 条表项且第③帧零洪泛（选 A）。"
+      ],
+      "textbook_ref": "cn_xie_ch03_4_2",
+      "concept_section": "cn-04-mac-eth-wifi"
+    },
+    {
+      "q_id": "xie1_exp_c03m_07",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_03_switch_vlan",
+      "q_type": "single_choice",
+      "stem": "【举一反三·存储-转发 vs 直通式交换机内部转发时延对比】一台 $100\\text{ Mbps}$ 以太网交换机收到一个总长为 $1500\\text{ B}$ 的以太网 V2 帧（不计物理层前导码、处理查表与排队时延）。若该交换机分别工作在① **存储-转发（Store-and-Forward）**模式（完整接收整帧并校验 FCS 后转发）和② **直通（Cut-through）**模式（仅接收完帧首部前 $6\\text{ B}$ 目的 MAC 地址即刻开始转发），则该交换机自身引入的转发时延分别是（ ）。",
+      "options": [
+        "A. $120\\ \\mu\\text{s}$，$1.12\\ \\mu\\text{s}$",
+        "B. $120\\ \\mu\\text{s}$，$0.48\\ \\mu\\text{s}$",
+        "C. $15\\ \\mu\\text{s}$，$0.48\\ \\mu\\text{s}$",
+        "D. $120\\ \\mu\\text{s}$，$0.96\\ \\mu\\text{s}$"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "存储-转发模式需等待整个 $1500\\text{ B}$ 帧完全进入缓存才能开始转发，引入的延迟 $= \\frac{1500 \\times 8\\text{ bit}}{100 \\times 10^6\\text{ bit/s}} = 120\\ \\mu\\text{s}$（优点是可做 CRC 校验过滤误码帧并支持不同速率端口互连）。",
+        "直通交换模式只需读取以太网 V2 帧最前面的 **6 字节目的 MAC 地址**即可查表启动转发，延迟 $= \\frac{6 \\times 8\\text{ bit}}{100 \\times 10^6\\text{ bit/s}} = 0.48\\ \\mu\\text{s}$（选 B；缺点是无法检验帧尾 FCS，会将出错帧转发出去，且要求出入端口速率相同）。",
+        "干扰项排除：选 A（$1.12\\ \\mu\\text{s}$）是按 $14\\text{ B}$ 完整 MAC 帧头计算；选 D（$0.96\\ \\mu\\text{s}$）是按 $12\\text{ B}$（目的+源 MAC）计算；选 C 忘了字节乘 8。"
+      ],
+      "textbook_ref": "cn_xie_ch03_4_2",
+      "concept_section": "cn-04-mac-eth-wifi"
+    },
+    {
+      "q_id": "xie1_exp_c03m_08",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_03_switch_vlan",
+      "q_type": "single_choice",
+      "stem": "【举一反三·以太网 V2 短帧填充与 802.1Q Trunk 标签帧长联动】某主机发出一个总长度为 $32\\text{ B}$ 的 IPv4 数据报（含 $20\\text{ B}$ IP 首部），先经标准以太网接入链路送至交换机 `SW1`，再经 `SW1` 与 `SW2` 之间的 IEEE 802.1Q VLAN 汇聚链路（Trunk）转发。若不计物理层 $8\\text{ B}$ 前导码与帧开始定界符，则该帧在接入链路上需要填充的字节数、接入链路上的 MAC 帧总长，以及在 Trunk 链路上的 802.1Q 帧总长依次是（ ）。",
+      "options": [
+        "A. $0\\text{ B}$、$50\\text{ B}$、$54\\text{ B}$",
+        "B. $14\\text{ B}$、$64\\text{ B}$、$64\\text{ B}$",
+        "C. $32\\text{ B}$、$64\\text{ B}$、$68\\text{ B}$",
+        "D. $14\\text{ B}$、$64\\text{ B}$、$68\\text{ B}$"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "标准以太网 V2 帧的数据字段下限为 **$46\\text{ B}$**（加上 $6\\text{ B}$ 目的 MAC + $6\\text{ B}$ 源 MAC + $2\\text{ B}$ 类型 + $4\\text{ B}$ FCS = $18\\text{ B}$ 帧头尾，保证整帧不少于 $64\\text{ B}$）。",
+        "待封装的 IP 分组总长为 $32\\text{ B} < 46\\text{ B}$，故接入链路发送前必须在数据字段末尾填充 $46 - 32 = 14\\text{ B}$，使接入链路 MAC 帧长达到 **$64\\text{ B}$**（排除不填充的 A 与误算填充长度的 C）。",
+        "进入两交换机间的 802.1Q Trunk 链路时，交换机在源 MAC 与类型字段之间插入 **4 字节 VLAN 标签**（并重新计算 FCS），使 Trunk 链路上该帧总长度增至 $64 + 4 = 68\\text{ B}$（选 D）。"
+      ],
+      "textbook_ref": "cn_xie_ch03_4_3",
+      "concept_section": "cn-04-mac-eth-wifi"
+    },
+    {
+      "q_id": "xie1_exp_c03m_09",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_03_switch_vlan",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·3.4.2 交换机总容量与全双工免 CSMA/CD 机理】将 8 台主机分别接入：① 一台 8 端口 $100\\text{ Mbps}$ **集线器（Hub）**；② 一台 8 端口 $100\\text{ Mbps}$ **全双工以太网交换机**（每端口仅直连 1 台主机）。按谢希仁教材关于共享式与交换式以太网总容量的计算口径，这两种组网方式所能提供的最大总容量以及各自是否需要运行 CSMA/CD 协议的正确对比是（ ）。",
+      "options": [
+        "A. Hub 最大总容量 $800\\text{ Mbps}$（需 CSMA/CD）；交换机最大总容量 $800\\text{ Mbps}$（需 CSMA/CD）",
+        "B. Hub 最大总容量 $100\\text{ Mbps}$（需 CSMA/CD）；交换机最大总容量 $400\\text{ Mbps}$（需 CSMA/CD）",
+        "C. Hub 最大总容量 $100\\text{ Mbps}$（需 CSMA/CD）；交换机最大总容量 $800\\text{ Mbps}$（无需 CSMA/CD）",
+        "D. Hub 最大总容量 $100\\text{ Mbps}$（无需 CSMA/CD）；交换机最大总容量 $800\\text{ Mbps}$（无需 CSMA/CD）"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "集线器（Hub）工作在物理层半双工共享信道模式，8 个端口共享同一冲突域，同一时刻仅允许 1 台主机发送，故最大总容量仅为 **$100\\text{ Mbps}$**（平均每主机 $12.5\\text{ Mbps}$），且**必须运行 CSMA/CD** 仲裁冲突（排除 A、D）。",
+        "8 端口 $100\\text{ Mbps}$ 全双工以太网交换机每个端口独占一条双向无碰撞通道，可同时支持 4 对主机以全双工双向通信（每对 $200\\text{ Mbps}$，即 8 个端口同时以 $100\\text{ Mbps}$ 发送），按谢希仁第 8 版 3.4.2 公式总容量为 $N \\times R = 8 \\times 100 = 800\\text{ Mbps}$；因全双工点对点链路不存在碰撞，故**不再运行 CSMA/CD**（选 C）。"
+      ],
+      "textbook_ref": "cn_xie_ch03_4_2",
+      "concept_section": "cn-04-mac-eth-wifi"
+    },
+    {
+      "q_id": "xie1_exp_c03m_10",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_03_switch_vlan",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·3.4.3 跨交换机 802.1Q VLAN 广播隔离与标签字段】两台支持 IEEE 802.1Q 的交换机 `SW1` 和 `SW2` 通过一条 Trunk 汇聚链路相连。主机 `A`（属 `VLAN 10`）和 `B`（属 `VLAN 20`）接入 `SW1`；主机 `C`（属 `VLAN 10`）和 `D`（属 `VLAN 20`）接入 `SW2`（所有接入链路均不带 VLAN 标签）。当主机 `A` 发送一个目的 MAC 为 `FF-FF-FF-FF-FF-FF` 的二层广播帧时，下列说法中**正确**的是（ ）。",
+      "options": [
+        "A. 仅有主机 `C` 能收到该广播帧；该帧在 Trunk 链路上传输时携带 4 字节 802.1Q 标签（前 2 字节 TPID 为 `0x8100`，12 位 VID 为 `10`）",
+        "B. 主机 `B`、`C`、`D` 均能收到该广播帧，因为二层交换机无法隔离广播域",
+        "C. 仅有主机 `C` 能收到该广播帧，且主机 `C` 网卡收到的帧中仍保留 `VID = 10` 的 4 字节 802.1Q 标签",
+        "D. 仅有主机 `B` 能收到该广播帧，因为 `A` 和 `B` 连接在同一台物理交换机 `SW1` 上"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "划分 VLAN 后，二层广播帧严格限定在同一 VLAN 内部传播，与主机接入哪台物理交换机无关：`A` 属 `VLAN 10`，故 `SW1` 不会发给属 `VLAN 20` 的 `B`，而是打上 `TPID = 0x8100`、`VID = 10` 的 4 字节 802.1Q 标签经 Trunk 链路发往 `SW2`。",
+        "`SW2` 根据 `VID = 10` 定位至 `VLAN 10` 端口，**剥离 4 字节标签还原普通以太网帧**（并重算 FCS）后仅交付给主机 `C`（绝不发给属 `VLAN 20` 的 `D`），故 A 正确。",
+        "常见陷阱排查：选 C 忘了接入链路对终端主机透明、出交换机送往主机前必剥离 VLAN 标签；选 B/D 忘了 VLAN 的核心价值正是“打破物理位置束缚、逻辑隔离广播域”。"
+      ],
+      "textbook_ref": "cn_xie_ch03_4_3",
+      "concept_section": "cn-04-mac-eth-wifi"
+    },
+    {
+      "q_id": "xie1_exp_c03m_11",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_03_wifi_80211",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·9.1.4 表 9-2 802.11 上行去往 AP `(1, 0)` 三地址填写】无线终端 `H1`（MAC `M_H1`）关联到无线接入点 `AP`（BSSID 为 `M_AP`），该 AP 经交换机连向本子网默认网关路由器 `R` 的接口 `E0`（MAC `M_R`），外网连接公网 Web 服务器 `S`（MAC `M_S`）。当 `H1` 向 Web 服务器 `S` 发送 HTTP 请求分组时，在 `H1 → AP` 这段无线链路上，该 802.11 数据帧的 `(To DS, From DS)` 以及 `地址 1、地址 2、地址 3` 依次为（ ）。",
+      "options": [
+        "A. `(1, 0)`；`M_AP`、`M_H1`、`M_S`",
+        "B. `(1, 0)`；`M_H1`、`M_AP`、`M_R`",
+        "C. `(1, 0)`；`M_AP`、`M_H1`、`M_R`",
+        "D. `(0, 1)`；`M_AP`、`M_H1`、`M_R`"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "判方向：该帧由无线终端 `H1` **发往 AP**（进入分配系统 DS），故 `To DS = 1, From DS = 0`（排除 D）。",
+        "套 802.11 地址铁律：**地址 1 永远是本跳接收地址（RA）** = `M_AP`；**地址 2 永远是本跳发送地址（TA）** = `M_H1`（排除把收发颠倒的 B）。",
+        "当 `(To DS, From DS) = (1, 0)` 时，**地址 3 填写目的 MAC 地址（DA）**：因 Web 服务器 `S` 在另一网络，IP 分组在本局域网内的二层目的节点是默认网关接口 `E0`，故地址 3 填 **`M_R`**（而非远端公网服务器的 `M_S`，排除 A），选 C！"
+      ],
+      "textbook_ref": "cn_xie_ch09_1_4",
+      "concept_section": "cn-04-mac-eth-wifi"
+    },
+    {
+      "q_id": "xie1_exp_c03m_12",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_03_wifi_80211",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·9.1.4 表 9-2 802.11 四地址帧 `WDS` 无线桥接场景】在扩展服务集采用无线分布式系统（WDS 无线网桥）互联的场景中，两个无线接入点 `AP1`（MAC `M_AP1`）和 `AP2`（MAC `M_AP2`）之间直接通过无线链路转发从移动终端 `H1`（MAC `M_H1`）发往移动终端 `H2`（MAC `M_H2`）的数据帧。则在 `AP1 → AP2` 无线链路上，该 802.11 帧的 `(To DS, From DS)` 以及 `地址 1、地址 2、地址 3、地址 4` 依次为（ ）。",
+      "options": [
+        "A. `(1, 1)`；`M_AP1`、`M_AP2`、`M_H2`、`M_H1`",
+        "B. `(1, 1)`；`M_AP2`、`M_AP1`、`M_H2`、`M_H1`",
+        "C. `(1, 1)`；`M_AP2`、`M_AP1`、`M_H1`、`M_H2`",
+        "D. `(0, 0)`；`M_AP2`、`M_AP1`、`M_H2`、`M_H1`"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "仅当帧在两个 AP 之间通过无线分布式系统转发时，`To DS = 1` 且 `From DS = 1`（排除 D，`(0,0)` 是无 AP 的自组网 IBSS 模式），此时 802.11 MAC 首部的**全部 4 个地址字段**均被启用。",
+        "对照谢希仁第 8 版表 9-2 第 4 行：`地址 1 = 接收端 AP 地址 (RA)` = `M_AP2`；`地址 2 = 发送端 AP 地址 (TA)` = `M_AP1`；`地址 3 = 最终目的地址 (DA)` = `M_H2`；`地址 4 = 最初源地址 (SA)` = `M_H1`（选 B）。",
+        "记忆口诀：无论何种模式，**地址 1 恒为本跳收 (RA)、地址 2 恒为本跳发 (TA)**，且在四地址模式下“先目的（地址 3）后源（地址 4）”，与前两字段“先收后发”顺序完全对称，据此秒排除 A、C。"
+      ],
+      "textbook_ref": "cn_xie_ch09_1_4",
+      "concept_section": "cn-04-mac-eth-wifi"
+    },
+    {
+      "q_id": "xie1_exp_c03m_13",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_03_wifi_80211",
+      "q_type": "single_choice",
+      "stem": "【举一反三·由 RTS 与 CTS 的 NAV 差值逆推 CTS 传输时长】在 IEEE 802.11 采用 RTS/CTS 信道预约的完整交互序列 `DIFS → RTS → SIFS → CTS → SIFS → DATA → SIFS → ACK` 中，忽略无线电波传播时延。已知发送站周围监听到 `RTS` 的节点据此设置的网络分配向量 $\\text{NAV}_{\\text{RTS}} = 450\\ \\mu\\text{s}$，而仅监听到 `CTS` 的隐蔽站设置的 $\\text{NAV}_{\\text{CTS}} = 400\\ \\mu\\text{s}$，且帧间间隔 $\\text{SIFS} = 28\\ \\mu\\text{s}$。则发送 `CTS` 帧本身所消耗的时间 $T_{\\text{CTS}}$ 是（ ）。",
+      "options": [
+        "A. $50\\ \\mu\\text{s}$",
+        "B. $78\\ \\mu\\text{s}$",
+        "C. $14\\ \\mu\\text{s}$",
+        "D. $22\\ \\mu\\text{s}$"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "对照谢希仁第 8 版图 9-10 的严格时间轴：`RTS` 结束后剩余占用信道时间 $\\text{NAV}_{\\text{RTS}} = \\text{SIFS} + T_{\\text{CTS}} + \\text{SIFS} + T_{\\text{DATA}} + \\text{SIFS} + T_{\\text{ACK}}$。",
+        "而 `CTS` 结束后剩余占用信道时间 $\\text{NAV}_{\\text{CTS}} = \\text{SIFS} + T_{\\text{DATA}} + \\text{SIFS} + T_{\\text{ACK}}$。",
+        "两式相减消去后面的 DATA 与 ACK 项：$\\text{NAV}_{\\text{RTS}} - \\text{NAV}_{\\text{CTS}} = \\text{SIFS} + T_{\\text{CTS}} \\implies 450 - 400 = 28 + T_{\\text{CTS}} \\implies T_{\\text{CTS}} = 22\\ \\mu\\text{s}$（选 D）。选 A（$50\\ \\mu\\text{s}$）漏减了 `RTS` 与 `CTS` 之间的那个 SIFS。"
+      ],
+      "textbook_ref": "cn_xie_ch09_1_3",
+      "concept_section": "cn-04-mac-eth-wifi"
+    },
+    {
+      "q_id": "xie1_exp_c03m_14",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_03_wifi_80211",
+      "q_type": "single_choice",
+      "stem": "【举一反三·由隐蔽站 CTS 的 NAV 值逆推预约数据帧长度】某 IEEE 802.11g 无线局域网传输速率为 $54\\text{ Mbps}$，帧间间隔 $\\text{SIFS} = 16\\ \\mu\\text{s}$、$\\text{DIFS} = 34\\ \\mu\\text{s}$，确认帧 `ACK` 的发送时间为 $24\\ \\mu\\text{s}$（忽略无线传播时延）。若隐蔽站在收到 AP 广播的 `CTS` 帧后，将自身的网络分配向量（NAV）设置为 $256\\ \\mu\\text{s}$，则发送站本次预约发送的数据帧长度为（ ）。",
+      "options": [
+        "A. $1350\\text{ B}$",
+        "B. $1458\\text{ B}$",
+        "C. $1228.5\\text{ B}$",
+        "D. $1566\\text{ B}$"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "由 CTS 携带的 NAV 公式 $\\text{NAV}_{\\text{CTS}} = \\text{SIFS} + T_{\\text{DATA}} + \\text{SIFS} + T_{\\text{ACK}}$，代入已知量：$256 = 16 + T_{\\text{DATA}} + 16 + 24 \\implies T_{\\text{DATA}} = 256 - 56 = 200\\ \\mu\\text{s}$。",
+        "逆推数据帧字节长度：$L = \\frac{T_{\\text{DATA}} \\times R}{8} = \\frac{200 \\times 10^{-6}\\text{ s} \\times 54 \\times 10^6\\text{ bit/s}}{8} = \\frac{10{,}800}{8} = 1350\\text{ B}$（选 A）。",
+        "错项定位：选 B（$1458\\text{ B}$）漏扣了 1 个 SIFS（算成 $T_{\\text{DATA}} = 216\\ \\mu\\text{s}$）；选 C 错把 `DIFS` 当成 `SIFS` 代入扣减。"
+      ],
+      "textbook_ref": "cn_xie_ch09_1_3",
+      "concept_section": "cn-04-mac-eth-wifi"
+    },
+    {
+      "q_id": "xie1_exp_c03m_15",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_03_wifi_80211",
+      "q_type": "single_choice",
+      "stem": "【谢希仁第8版·9.1.3 无线局域网隐蔽站与暴露站机理辨析】无线节点 `A`、`B`、`C`、`D` 沿直线等距排布（`A — B — C — D`），假设每个节点的有效无线电波覆盖半径仅能到达其紧邻节点（即 `A` 与 `C` 互相听不到对方，`B` 与 `D` 互相听不到对方）。考察以下两种并发场景：\n- 场景Ⅰ：`A` 正在向 `B` 发送数据，同时 `C` 侦听信道为空闲也向 `B` 发送数据；\n- 场景Ⅱ：`B` 正在向 `A` 发送数据，此时 `C` 欲向 `D` 发送数据，但 `C` 侦听到 `B` 的信号认为信道忙而推迟发送。\n\n关于场景Ⅰ和场景Ⅱ的名称及后果，下列判断中**正确**的是（ ）。",
+      "options": [
+        "A. 场景Ⅰ是暴露站问题，不会发生碰撞；场景Ⅱ是隐蔽站问题，在 `D` 处发生碰撞",
+        "B. 场景Ⅰ和场景Ⅱ均会在接收端导致严重帧碰撞，因此两者都必须严禁并发",
+        "C. 场景Ⅰ是**隐蔽站问题**（导致在 `B` 处碰撞，可用 RTS/CTS 缓解）；场景Ⅱ是**暴露站问题**（本可无碰撞并发却错失机会，降低空间复用率）",
+        "D. 场景Ⅰ和场景Ⅱ均可通过在无线网卡上启用有线以太网的 CSMA/CD 边发边听机制彻底根除"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "场景Ⅰ中，`A` 和 `C` 互在通信盲区（彼此“隐蔽”），`C` 载波监听误判空闲而同时发往 `B`，导致两信号在接收者 `B` 处叠加碰撞，这是经典的**隐蔽站（Hidden Terminal）问题**；启用 RTS/CTS 后，`B` 发出的 CTS 能同时覆盖 `A` 和 `C` 让 `C` 设置 NAV 静默。",
+        "场景Ⅱ中，`B → A` 与 `C → D` 的接收端分别为 `A`（听不到 `C`）和 `D`（听不到 `B`），本可完全无碰撞并发；但 `C` 暴露在 `B` 的信号范围内被物理载波监听误阻，降低了信道空间复用率，这是经典的**暴露站（Exposed Terminal）问题**（选 C）。",
+        "D 错：无线电波发射功率远高于接收微弱信号，且存在远端隐蔽站，无线网无法用 CSMA/CD 边发边听。"
+      ],
+      "textbook_ref": "cn_xie_ch09_1_3",
+      "concept_section": "cn-04-mac-eth-wifi"
+    },
+    {
+      "q_id": "xie1_exp_c03m_16",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "cn_03_wifi_80211",
+      "q_type": "single_choice",
+      "stem": "【举一反三·802.11 DCF 退避计时器冻结与多站抢占追踪】在 IEEE 802.11 DCF 无线局域网中（每退避时隙时长为 $20\\ \\mu\\text{s}$），站点 `A` 和站点 `B` 均检测到信道忙并分别随机抽取了退避时隙数 $r_A = 5$、$r_B = 8$。当信道变为空闲并持续满 `DIFS` 后，两站同时启动退避倒计时。此后经过 $5$ 个时隙，站点 `A` 倒计时归零并立即开始发送数据帧。假设在 `A` 发送期间，站点 `C` 也产生待发帧、检测到信道忙后抽取了退避时隙 $r_C = 2$。待 `A` 发送完毕（收到 ACK）且信道再次持续空闲 `DIFS` 后，下列说法中**正确**的是（ ）。",
+      "options": [
+        "A. `B` 的退避计数器在 `A` 发送时被清零重抽，因此无法确定 `B` 与 `C` 谁先发送",
+        "B. `B` 剩余的冻结退避时间为 $100\\ \\mu\\text{s}$，且 `B` 将先于 `C` 抢占信道发送",
+        "C. `B` 剩余的冻结退避时间为 $60\\ \\mu\\text{s}$，且 `B` 将先于 `C` 抢占信道发送",
+        "D. `B` 剩余的冻结退避时间为 $60\\ \\mu\\text{s}$（$3$ 个时隙），但在新一轮倒计时中 `C`（仅剩 $2$ 个时隙 = $40\\ \\mu\\text{s}$）将先于 `B` 发送"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "802.11 CSMA/CA 的退避计时器**遇忙冻结而非清零重抽**（排除 A）：当 `A` 倒数 5 个时隙归零开始发送时，`B` 同步倒数了 5 个时隙，剩余退避计数被冻结为 $8 - 5 = 3$ 个时隙，即剩余退避时间 $= 3 \\times 20\\ \\mu\\text{s} = 60\\ \\mu\\text{s}$（排除 B）。",
+        "待 `A` 的本次帧交互结束且信道再次持续空闲 `DIFS` 后，`B` 从冻结值 **3 时隙（$60\\ \\mu\\text{s}$）**继续倒计时，而新加入竞争的 `C` 从 **$r_C = 2$ 时隙（$40\\ \\mu\\text{s}$）**开始倒计时；经过 2 个时隙后 `C` 率先归零发送，`B` 再次在剩余 1 时隙处冻结（选 D，排除未比较 $r_C$ 的 C）。"
+      ],
+      "textbook_ref": "cn_xie_ch09_1_3",
+      "concept_section": "cn-04-mac-eth-wifi"
     }
   ]
 }
