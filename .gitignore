@@ -1,0 +1,32 @@
+# Local private study progress & raw copyrighted textbooks (NEVER commit)
+raw_textbooks/
+*my-progress*/
+mastery_state.json
+wrong_questions.json
+pending_session.json
+llm_config.json
+feynman_notes/
+*.pdf
+*.epub
+*.db
+*.sqlite*
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Frontend build / node_modules (assets/ui/ IS committed for zero-setup runtime!)
+web_src/node_modules/
+web_src/.vite/
+*.log
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.env
+.env.local

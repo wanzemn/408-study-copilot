@@ -1,0 +1,1154 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  BookMarked,
+  BookOpen,
+  Check,
+  Copy,
+  Edit3,
+  Globe,
+  Loader2,
+  MessageSquare,
+  Mic,
+  Pause,
+  Play,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Send,
+  Settings,
+  Sparkles,
+  Trash2,
+  Wifi,
+  X,
+} from 'lucide-react';
+import { api } from '../api';
+import type {
+  ChatMessageItem,
+  LLMConfigPublic,
+  LLMProtocol,
+  LLMProviderGroup,
+  LLMTestResult,
+  NoteCard,
+  NoteCardType,
+  PendingSession,
+  PinnedQuestion,
+  RuntimeMode,
+  SubPointItem,
+} from '../types';
+import { MathMarkdown } from './MathMarkdown';
+
+type ChatMode = 'quiz_review' | 'feynman_prep' | 'variant_drill' | 'free_qa';
+
+interface CopilotDockProps {
+  pending: PendingSession;
+  wakePrompt: string;
+  notes: NoteCard[];
+  activeChapterId: string;
+  runtimeMode?: RuntimeMode;
+  onSyncIntent: (payload: {
+    chapter_id?: string;
+    trigger_mode?: ChatMode;
+    target_sub_points?: string[];
+    pinned_questions?: PinnedQuestion[];
+    feynman_draft?: string;
+  }) => Promise<void>;
+  onDropItem: (item: { kind: 'question'; question: PinnedQuestion } | { kind: 'sub_point'; sub_point: SubPointItem }) => void;
+  onCreateNote: (payload: {
+    chapter_id: string;
+    sub_point_id?: string;
+    type: NoteCardType;
+    title: string;
+    body: string;
+  }) => Promise<void>;
+  onUpdateNote: (noteId: string, body: string) => Promise<void>;
+  onDeleteNote: (noteId: string) => Promise<void>;
+  onStateMutated: () => Promise<void>;
+}
+
+const NOTE_BADGE: Record<NoteCardType, { label: string; cls: string }> = {
+  feynman_anchor: {
+    label: '白话锚点',
+    cls: 'bg-[#e3f4ec] text-[#1d6444] border-[#aed9c5]',
+  },
+  pitfall_refute: {
+    label: '错因驳斥',
+    cls: 'bg-[#fce8e8] text-[#9f1d24] border-[#eab5b7]',
+  },
+  extension_insight: {
+    label: '延伸拓展',
+    cls: 'bg-[#e7f0f7] text-[#2c597d] border-[#bdd3e6]',
+  },
+};
+
+const MODE_LABELS: Record<ChatMode, string> = {
+  quiz_review: '错题复盘',
+  feynman_prep: '费曼输出',
+  variant_drill: '变式抽查',
+  free_qa: '自由提问',
+};
+
+const PROVIDER_GROUPS: Array<{ id: LLMProviderGroup; label: string }> = [
+  { id: 'domestic', label: '国内主流' },
+  { id: 'global', label: '国际旗舰' },
+  { id: 'local', label: '本地 / 中转' },
+];
+
+const PROTOCOL_OPTIONS: Array<{ id: LLMProtocol; label: string }> = [
+  { id: 'openai', label: 'OpenAI 兼容' },
+  { id: 'anthropic', label: 'Anthropic 原生' },
+  { id: 'gemini', label: 'Gemini 原生' },
+];
+
+export const CopilotDock: React.FC<CopilotDockProps> = ({
+  pending,
+  wakePrompt,
+  notes,
+  activeChapterId,
+  runtimeMode = 'local_server',
+  onSyncIntent,
+  onDropItem,
+  onCreateNote,
+  onUpdateNote,
+  onDeleteNote,
+  onStateMutated,
+}) => {
+  const [tab, setTab] = useState<'chat' | 'notes'>('chat');
+  const [showSettings, setShowSettings] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+
+  const [mode, setMode] = useState<ChatMode>((pending.trigger_mode as ChatMode) || 'feynman_prep');
+  const [messages, setMessages] = useState<ChatMessageItem[]>([]);
+  const [input, setInput] = useState('');
+  const [sending, setSending] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  // 60s Feynman countdown timer
+  const [secondsLeft, setSecondsLeft] = useState(60);
+  const [timerRunning, setTimerRunning] = useState(false);
+
+  // LLM config state
+  const [llmCfg, setLlmCfg] = useState<LLMConfigPublic | null>(null);
+  const [cfgGroup, setCfgGroup] = useState<LLMProviderGroup>('domestic');
+  const [cfgProvider, setCfgProvider] = useState('deepseek');
+  const [cfgProtocol, setCfgProtocol] = useState<LLMProtocol>('openai');
+  const [cfgBaseUrl, setCfgBaseUrl] = useState('https://api.deepseek.com/v1');
+  const [cfgModel, setCfgModel] = useState('deepseek-chat');
+  const [cfgApiKey, setCfgApiKey] = useState('');
+  const [cfgProxyUrl, setCfgProxyUrl] = useState('');
+  const [cfgSaving, setCfgSaving] = useState(false);
+  const [testingConn, setTestingConn] = useState(false);
+  const [testResult, setTestResult] = useState<LLMTestResult | null>(null);
+  const [fetchingModels, setFetchingModels] = useState(false);
+  const [discoveredModels, setDiscoveredModels] = useState<string[]>([]);
+  const [discoverError, setDiscoverError] = useState<string | null>(null);
+
+  // Notes tab state
+  const [noteFilter, setNoteFilter] = useState<'ALL' | NoteCardType>('ALL');
+  const [newTitle, setNewTitle] = useState('');
+  const [newBody, setNewBody] = useState('');
+  const [newType, setNewType] = useState<NoteCardType>('feynman_anchor');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editBody, setEditBody] = useState('');
+
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    api
+      .getLLMConfig()
+      .then((c) => {
+        setLlmCfg(c);
+        setCfgProvider(c.provider);
+        setCfgProtocol(c.protocol || 'openai');
+        setCfgBaseUrl(c.base_url);
+        setCfgModel(c.model);
+        setCfgProxyUrl(c.proxy_url || '');
+        const grp = c.presets?.[c.provider]?.group;
+        if (grp) setCfgGroup(grp);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (pending.trigger_mode) {
+      setMode(pending.trigger_mode as ChatMode);
+    }
+  }, [pending.trigger_mode]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, sending]);
+
+  useEffect(() => {
+    if (!timerRunning) return;
+    const t = window.setInterval(() => {
+      setSecondsLeft((s) => {
+        if (s <= 1) {
+          setTimerRunning(false);
+          return 0;
+        }
+        return s - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [timerRunning]);
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setDragOver(false);
+    const raw = e.dataTransfer.getData('application/x-408-item');
+    if (!raw) return;
+    try {
+      const parsed = JSON.parse(raw);
+      onDropItem(parsed);
+      setTab('chat');
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleSaveConfig = async (clearKey = false) => {
+    setCfgSaving(true);
+    setTestResult(null);
+    try {
+      const saved = await api.saveLLMConfig({
+        provider: cfgProvider,
+        protocol: cfgProtocol,
+        base_url: cfgBaseUrl,
+        model: cfgModel,
+        api_key: clearKey ? undefined : cfgApiKey || undefined,
+        proxy_url: cfgProxyUrl,
+        clear_key: clearKey || undefined,
+      });
+      setLlmCfg(saved);
+      setCfgApiKey('');
+      if (!clearKey) {
+        setShowSettings(false);
+      }
+    } finally {
+      setCfgSaving(false);
+    }
+  };
+
+  const handleTestConnection = async () => {
+    setTestingConn(true);
+    setTestResult(null);
+    setDiscoverError(null);
+    try {
+      const res = await api.testLLMConnection({
+        protocol: cfgProtocol,
+        base_url: cfgBaseUrl,
+        model: cfgModel,
+        api_key: cfgApiKey || undefined,
+        proxy_url: cfgProxyUrl,
+      });
+      setTestResult(res);
+    } catch (err: any) {
+      setTestResult({ ok: false, error: err?.message || '测试请求异常' });
+    } finally {
+      setTestingConn(false);
+    }
+  };
+
+  const handleFetchModels = async () => {
+    setFetchingModels(true);
+    setDiscoverError(null);
+    try {
+      const res = await api.fetchLLMModels({
+        protocol: cfgProtocol,
+        base_url: cfgBaseUrl,
+        api_key: cfgApiKey || undefined,
+        proxy_url: cfgProxyUrl,
+      });
+      if (res.ok && res.models.length > 0) {
+        setDiscoveredModels(res.models);
+        if (!cfgModel && res.models[0]) {
+          setCfgModel(res.models[0]);
+        }
+      } else {
+        setDiscoveredModels([]);
+        setDiscoverError(res.error || '未返回可用模型列表，可手动输入模型 ID');
+      }
+    } catch (err: any) {
+      setDiscoveredModels([]);
+      setDiscoverError(err?.message || '拉取模型失败');
+    } finally {
+      setFetchingModels(false);
+    }
+  };
+
+  const sendMessage = async (textOverride?: string, modeOverride?: ChatMode) => {
+    const content = (textOverride ?? input).trim();
+    if (!content || sending) return;
+    const activeMode = modeOverride || mode;
+    if (modeOverride) setMode(modeOverride);
+
+    const userMsg: ChatMessageItem = {
+      id: `u_${Date.now()}`,
+      role: 'user',
+      content,
+    };
+    const nextHistory = [...messages, userMsg];
+    setMessages(nextHistory);
+    if (!textOverride) setInput('');
+    setTimerRunning(false);
+    setSending(true);
+
+    // Sync pending_session draft too so external Skill always has latest context
+    onSyncIntent({
+      chapter_id: pending.chapter_id || activeChapterId || 'co_03_cache',
+      trigger_mode: activeMode,
+      target_sub_points: pending.target_sub_points,
+      pinned_questions: pending.pinned_questions,
+      feynman_draft: activeMode === 'feynman_prep' ? content : pending.feynman_draft,
+    }).catch(() => {});
+
+    try {
+      const res = await api.sendChat({
+        chapter_id: pending.chapter_id || activeChapterId || 'co_03_cache',
+        trigger_mode: activeMode,
+        target_sub_points: pending.target_sub_points,
+        pinned_questions: pending.pinned_questions,
+        messages: nextHistory.map((m) => ({ role: m.role, content: m.content })),
+      });
+      const aiMsg: ChatMessageItem = {
+        id: `a_${Date.now()}`,
+        role: 'assistant',
+        content: res.reply,
+        slice_sources: res.slice_sources,
+        receipts: res.actions_applied?.receipts || [],
+        needs_config: res.needs_config,
+      };
+      setMessages((prev) => [...prev, aiMsg]);
+      if (res.needs_config) {
+        setShowSettings(true);
+      }
+      if ((res.actions_applied?.evals?.length || 0) > 0 || (res.actions_applied?.notes?.length || 0) > 0) {
+        await onStateMutated();
+      }
+    } catch (err: any) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `e_${Date.now()}`,
+          role: 'assistant',
+          content: `请求模型失败：${err.message}\n\n可点击右上角「⚙️」检查模型地址与 API Key，或点击下方「复制口令」切回外部 Agent 对话框。`,
+        },
+      ]);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleCopyExternalPrompt = async () => {
+    await onSyncIntent({
+      chapter_id: pending.chapter_id || activeChapterId || 'co_03_cache',
+      trigger_mode: mode,
+      target_sub_points: pending.target_sub_points,
+      pinned_questions: pending.pinned_questions,
+      feynman_draft: input.trim() || pending.feynman_draft,
+    });
+    const text =
+      wakePrompt ||
+      `读取 408-study-copilot 交接单，针对 ${
+        pending.target_sub_points.join('、') || activeChapterId
+      }（${pending.pinned_questions.length} 道题）启动 ${MODE_LABELS[mode]}。`;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
+  };
+
+  const removeQuestion = (qId: string) => {
+    onSyncIntent({ pinned_questions: pending.pinned_questions.filter((q) => q.q_id !== qId) });
+  };
+
+  const removeSubPoint = (spId: string) => {
+    onSyncIntent({ target_sub_points: pending.target_sub_points.filter((id) => id !== spId) });
+  };
+
+  const filteredNotes = notes.filter((n) => noteFilter === 'ALL' || n.type === noteFilter);
+  const attachCount = pending.pinned_questions.length + pending.target_sub_points.length;
+
+  return (
+    <aside
+      onDragOver={(e) => {
+        e.preventDefault();
+        setDragOver(true);
+      }}
+      onDragLeave={() => setDragOver(false)}
+      onDrop={handleDrop}
+      className={`flex h-full flex-col border-l transition-colors ${
+        dragOver
+          ? 'border-[#7e4b8e] bg-[#f0e6f3] ring-2 ring-inset ring-[#7e4b8e]/40'
+          : 'border-[#ddd6cc] bg-[#ece7e1]'
+      }`}
+    >
+      {/* Top Tab Header */}
+      <div className="flex shrink-0 items-center gap-1 border-b border-[#ddd6cc] px-2.5 py-2">
+        <button
+          onClick={() => setTab('chat')}
+          className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-medium transition ${
+            tab === 'chat'
+              ? 'bg-[#faf8f4] text-[#2b2523] shadow-xs border border-[#dad3c8]'
+              : 'text-[#6f665e] hover:bg-[#e3dcd3] hover:text-[#2b2523]'
+          }`}
+        >
+          <MessageSquare className="h-3.5 w-3.5 text-[#7e4b8e]" />
+          AI 考官对话
+          {attachCount > 0 && (
+            <span className="rounded-full bg-[#efe3f3] px-1.5 text-[10px] font-semibold text-[#6d3b7d]">
+              {attachCount}
+            </span>
+          )}
+        </button>
+        <button
+          onClick={() => setTab('notes')}
+          className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-medium transition ${
+            tab === 'notes'
+              ? 'bg-[#faf8f4] text-[#2b2523] shadow-xs border border-[#dad3c8]'
+              : 'text-[#6f665e] hover:bg-[#e3dcd3] hover:text-[#2b2523]'
+          }`}
+        >
+          <BookMarked className="h-3.5 w-3.5 text-[#2f8f63]" />
+          高价值短卡
+          <span className="rounded-full bg-[#e2dbd1] px-1.5 text-[10px] text-[#5c534b]">{notes.length}</span>
+        </button>
+        <button
+          onClick={() => setShowSettings((s) => !s)}
+          className={`relative flex items-center justify-center rounded-lg p-1.5 text-xs transition ${
+            showSettings
+              ? 'bg-[#7e4b8e] text-white'
+              : 'text-[#6f665e] hover:bg-[#e3dcd3] hover:text-[#2b2523]'
+          }`}
+          title="配置右侧对话框模型接口（20+ 平台 / OpenAI·Anthropic·Gemini 三协议 / 本地 Ollama）"
+        >
+          <Settings className="h-3.5 w-3.5" />
+          <span
+            className={`absolute right-1 top-1 h-1.5 w-1.5 rounded-full ${
+              llmCfg?.configured ? 'bg-[#2f8f63]' : 'bg-[#c27803]'
+            }`}
+          />
+        </button>
+      </div>
+
+      {/* Collapsible Inline LLM Settings Panel */}
+      {showSettings && (
+        <div className="max-h-[72vh] shrink-0 space-y-2.5 overflow-y-auto border-b border-[#d9d2c7] bg-[#f7f4ee] p-3 text-xs">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-[#2b2523]">模型接口配置（仅存本地私有目录）</span>
+            <button onClick={() => setShowSettings(false)} className="text-[#8d8379] hover:text-[#2b2523]">
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          {/* 3 Categorized Provider Groups */}
+          <div className="space-y-1.5">
+            <div className="grid grid-cols-3 gap-1 rounded-lg border border-[#ddd6cc] bg-[#ece6dd] p-0.5 text-[10.5px]">
+              {PROVIDER_GROUPS.map((g) => {
+                const count = llmCfg
+                  ? Object.values(llmCfg.presets).filter((p) => p.group === g.id).length
+                  : 0;
+                return (
+                  <button
+                    key={g.id}
+                    onClick={() => setCfgGroup(g.id)}
+                    className={`rounded-md py-1 font-medium transition ${
+                      cfgGroup === g.id
+                        ? 'bg-[#faf8f4] text-[#2b2523] shadow-2xs'
+                        : 'text-[#6f665e] hover:text-[#2b2523]'
+                    }`}
+                  >
+                    {g.label}
+                    {count > 0 && <span className="ml-0.5 text-[9.5px] opacity-70">({count})</span>}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap gap-1">
+              {llmCfg &&
+                Object.entries(llmCfg.presets)
+                  .filter(([, preset]) => preset.group === cfgGroup)
+                  .map(([key, preset]) => (
+                    <button
+                      key={key}
+                      onClick={() => {
+                        setCfgProvider(key);
+                        setCfgProtocol(preset.protocol || 'openai');
+                        setCfgBaseUrl(preset.base_url);
+                        setCfgModel(preset.default_model);
+                        setDiscoveredModels([]);
+                        setDiscoverError(null);
+                        setTestResult(null);
+                      }}
+                      className={`rounded-md border px-2 py-0.5 text-[11px] transition ${
+                        cfgProvider === key
+                          ? 'border-[#7e4b8e] bg-[#f3eaf6] font-medium text-[#6d3b7d]'
+                          : 'border-[#ddd6cc] bg-[#faf8f4] text-[#5c534b] hover:bg-[#ebe5dc]'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+            </div>
+          </div>
+
+          {/* Native Wire Protocol Selector */}
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-[10.5px] text-[#7a7067]">
+              <span>原生接口协议（中转站/自定义可自由切换）</span>
+            </div>
+            <div className="grid grid-cols-3 gap-1">
+              {PROTOCOL_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  onClick={() => {
+                    setCfgProtocol(opt.id);
+                    setTestResult(null);
+                  }}
+                  className={`rounded-lg border py-1 text-[10.5px] font-medium transition ${
+                    cfgProtocol === opt.id
+                      ? 'border-[#7e4b8e] bg-[#f3eaf6] text-[#6d3b7d]'
+                      : 'border-[#dad3c8] bg-[#faf8f4] text-[#5c534b] hover:bg-[#ebe5dc]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Base URL */}
+          <div className="space-y-1">
+            <input
+              value={cfgBaseUrl}
+              onChange={(e) => {
+                setCfgBaseUrl(e.target.value);
+                setTestResult(null);
+              }}
+              placeholder="Base URL（支持填域名、/v1、中转站或 Azure 完整地址）"
+              className="w-full rounded-lg border border-[#dad3c8] bg-[#faf8f4] px-2.5 py-1.5 font-mono text-[11px] text-[#2b2523] outline-none focus:border-[#7e4b8e]"
+            />
+          </div>
+
+          {/* Model ID + Live Discovery Button */}
+          <div className="space-y-1.5">
+            <div className="flex gap-1.5">
+              <input
+                value={cfgModel}
+                onChange={(e) => {
+                  setCfgModel(e.target.value);
+                  setTestResult(null);
+                }}
+                placeholder="模型 ID（如 deepseek-chat / gemini-2.5-flash）"
+                className="min-w-0 flex-1 rounded-lg border border-[#dad3c8] bg-[#faf8f4] px-2.5 py-1.5 font-mono text-[11px] text-[#2b2523] outline-none focus:border-[#7e4b8e]"
+              />
+              <button
+                onClick={handleFetchModels}
+                disabled={fetchingModels || !cfgBaseUrl.trim()}
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#d6cfc5] bg-[#faf8f4] px-2 py-1 text-[10.5px] font-medium text-[#4c443d] hover:bg-[#eae3d9] disabled:opacity-45"
+                title="从当前接口实时拉取可用模型列表"
+              >
+                <RefreshCw className={`h-3 w-3 ${fetchingModels ? 'animate-spin' : ''}`} />
+                拉取模型
+              </button>
+            </div>
+
+            {/* Discovered Models Selector OR Preset Model Quick-Chips */}
+            {discoveredModels.length > 0 ? (
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[10px] text-[#2f8f63]">
+                  <span>✓ 已实时拉取 {discoveredModels.length} 个模型</span>
+                  <button
+                    onClick={() => setDiscoveredModels([])}
+                    className="text-[#8d8379] hover:text-[#2b2523]"
+                  >
+                    收起
+                  </button>
+                </div>
+                <select
+                  value={discoveredModels.includes(cfgModel) ? cfgModel : ''}
+                  onChange={(e) => {
+                    if (e.target.value) setCfgModel(e.target.value);
+                  }}
+                  className="w-full rounded-lg border border-[#aed9c5] bg-[#f1f9f5] px-2 py-1 font-mono text-[11px] text-[#1d6444] outline-none"
+                >
+                  <option value="">-- 选择已拉取的模型 --</option>
+                  {discoveredModels.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              (() => {
+                const presetModels = llmCfg?.presets?.[cfgProvider]?.models || [];
+                if (presetModels.length === 0) return null;
+                return (
+                  <div className="flex flex-wrap gap-1">
+                    {presetModels.map((m) => (
+                      <button
+                        key={m}
+                        onClick={() => setCfgModel(m)}
+                        className={`rounded border px-1.5 py-0.5 font-mono text-[10px] transition ${
+                          cfgModel === m
+                            ? 'border-[#7e4b8e] bg-[#f3eaf6] text-[#6d3b7d]'
+                            : 'border-[#e0d9cf] bg-[#faf8f4] text-[#6f665e] hover:bg-[#ebe5dc]'
+                        }`}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                );
+              })()
+            )}
+            {discoverError && (
+              <div className="rounded-md border border-[#eab5b7] bg-[#fce8e8] px-2 py-1 text-[10.5px] text-[#9f1d24]">
+                拉取失败：{discoverError}
+              </div>
+            )}
+          </div>
+
+          {/* API Key */}
+          <div className="flex gap-1.5">
+            <input
+              type="password"
+              value={cfgApiKey}
+              onChange={(e) => {
+                setCfgApiKey(e.target.value);
+                setTestResult(null);
+              }}
+              placeholder={
+                llmCfg?.has_api_key
+                  ? `已存 ${llmCfg.api_key_preview}（留空保持原 Key）`
+                  : 'API Key（本地 Ollama / LM Studio 可留空）'
+              }
+              className="min-w-0 flex-1 rounded-lg border border-[#dad3c8] bg-[#faf8f4] px-2.5 py-1.5 font-mono text-[11px] text-[#2b2523] outline-none focus:border-[#7e4b8e]"
+            />
+            {llmCfg?.has_api_key && (
+              <button
+                onClick={() => handleSaveConfig(true)}
+                disabled={cfgSaving}
+                className="shrink-0 rounded-lg border border-[#e3c2c4] bg-[#faf8f4] px-2 py-1 text-[10.5px] text-[#9f1d24] hover:bg-[#fce8e8]"
+                title="清空已保存的本地 API Key"
+              >
+                清Key
+              </button>
+            )}
+          </div>
+
+          {/* Optional Proxy URL (local server mode) or CORS note (standalone PWA mode) */}
+          {runtimeMode === 'standalone_pwa' ? (
+            <div className="rounded-lg border border-[#e3ddd3] bg-[#f4f1ea] px-2.5 py-1.5 text-[10px] leading-snug text-[#6f665e]">
+              平板免配置独立态：浏览器直连模型接口，优先推荐开放跨域的 DeepSeek / 硅基流动 / 智谱 / Gemini / OpenRouter / Anthropic。
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 rounded-lg border border-[#dad3c8] bg-[#faf8f4] px-2.5 py-1.5 focus-within:border-[#7e4b8e]">
+              <Globe className="h-3 w-3 shrink-0 text-[#8d8379]" />
+              <input
+                value={cfgProxyUrl}
+                onChange={(e) => {
+                  setCfgProxyUrl(e.target.value);
+                  setTestResult(null);
+                }}
+                placeholder="可选代理（留空自动跟随系统代理，如 http://127.0.0.1:7890）"
+                className="min-w-0 flex-1 bg-transparent font-mono text-[10.5px] text-[#2b2523] placeholder-[#9c9288] outline-none"
+              />
+            </div>
+          )}
+
+          {/* Live Test Connection Result */}
+          {testResult && (
+            <div
+              className={`rounded-lg border px-2.5 py-1.5 text-[10.5px] leading-snug ${
+                testResult.ok
+                  ? 'border-[#aed9c5] bg-[#e3f4ec] text-[#1d6444]'
+                  : 'border-[#eab5b7] bg-[#fce8e8] text-[#9f1d24]'
+              }`}
+            >
+              {testResult.ok ? (
+                <span>
+                  ✓ 连通成功 · {testResult.latency_ms} ms · {testResult.model} ({testResult.protocol})
+                </span>
+              ) : (
+                <span className="break-all">✗ 连接失败：{testResult.error}</span>
+              )}
+            </div>
+          )}
+
+          {/* Action Row: Test + Save */}
+          <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+            <button
+              onClick={handleTestConnection}
+              disabled={testingConn || !cfgBaseUrl.trim() || !cfgModel.trim()}
+              className="inline-flex items-center justify-center gap-1 rounded-lg border border-[#d6cfc5] bg-[#faf8f4] py-1.5 text-xs font-medium text-[#3b3330] hover:bg-[#eae3d9] disabled:opacity-50"
+            >
+              {testingConn ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wifi className="h-3.5 w-3.5 text-[#2f8f63]" />}
+              {testingConn ? '测速中...' : '测试连接'}
+            </button>
+            <button
+              onClick={() => handleSaveConfig(false)}
+              disabled={cfgSaving || !cfgBaseUrl.trim() || !cfgModel.trim()}
+              className="rounded-lg bg-[#7e4b8e] py-1.5 text-xs font-semibold text-white hover:bg-[#6a3d78] disabled:opacity-50"
+            >
+              {cfgSaving ? '保存中...' : '保存并启用'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 1: REAL INTERACTIVE AI CHAT BOX */}
+      {tab === 'chat' && (
+        <div className="flex min-h-0 flex-1 flex-col">
+          {/* Compact Context Attachment Strip (Drop Target) */}
+          <div className="shrink-0 space-y-1.5 border-b border-[#ded7cd] bg-[#f1ece4]/80 px-3 py-2">
+            {/* Mode Switcher */}
+            <div className="grid grid-cols-4 gap-1 rounded-lg border border-[#ddd6cc] bg-[#e6dfd7] p-0.5 text-[10.5px]">
+              {(['quiz_review', 'feynman_prep', 'variant_drill', 'free_qa'] as ChatMode[]).map((m) => (
+                <button
+                  key={m}
+                  onClick={() => {
+                    setMode(m);
+                    onSyncIntent({ trigger_mode: m });
+                  }}
+                  className={`rounded-md py-1 font-medium transition ${
+                    mode === m
+                      ? 'bg-[#faf8f4] text-[#2b2523] shadow-xs'
+                      : 'text-[#6f665e] hover:text-[#2b2523]'
+                  }`}
+                >
+                  {MODE_LABELS[m]}
+                </button>
+              ))}
+            </div>
+
+            {/* Pinned Questions & Sub-Points Chips */}
+            {attachCount === 0 ? (
+              <div
+                className={`rounded-lg border border-dashed px-2.5 py-1.5 text-center text-[10.5px] transition ${
+                  dragOver
+                    ? 'border-[#7e4b8e] bg-[#efe3f3] text-[#6d3b7d]'
+                    : 'border-[#d3cbc0] text-[#857b71]'
+                }`}
+              >
+                {dragOver ? '松手添加到对话上下文' : '拖拽左侧题目 / 点「+」即可挂进本对话框'}
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-1">
+                {pending.target_sub_points.map((spId) => (
+                  <span
+                    key={spId}
+                    className="inline-flex items-center gap-1 rounded-md border border-[#d6bddf] bg-[#f3eaf6] px-1.5 py-0.5 text-[10.5px] font-medium text-[#6d3b7d]"
+                  >
+                    @{spId}
+                    <button onClick={() => removeSubPoint(spId)} className="hover:text-[#2b2523]">
+                      <X className="h-2.5 w-2.5" />
+                    </button>
+                  </span>
+                ))}
+                {pending.pinned_questions.map((q) => (
+                  <span
+                    key={q.q_id}
+                    className="inline-flex items-center gap-1 rounded-md border border-[#d7cfc4] bg-[#faf8f4] px-1.5 py-0.5 font-mono text-[10.5px] text-[#2b2523]"
+                  >
+                    {q.q_id}
+                    {q.is_correct === false && <span className="text-[#c8373b]">错</span>}
+                    {q.is_correct && q.guessed && <span className="text-[#c27803]">蒙</span>}
+                    <button onClick={() => removeQuestion(q.q_id)} className="text-[#958b81] hover:text-[#c8373b]">
+                      <X className="h-2.5 w-2.5" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Scrollable Message Stream */}
+          <div className="flex-1 space-y-3 overflow-y-auto px-3 py-3">
+            {messages.length === 0 ? (
+              <div className="space-y-3 pt-2">
+                <div className="rounded-xl border border-[#ddd6cc] bg-[#faf8f4] p-3.5 text-xs leading-relaxed text-[#5c534b]">
+                  <div className="flex items-center gap-1.5 font-semibold text-[#2b2523]">
+                    <Sparkles className="h-3.5 w-3.5 text-[#7e4b8e]" />
+                    408 严苛考官已就位
+                  </div>
+                  <p className="mt-1.5 text-[11.5px] text-[#6f665e]">
+                    把左侧任意题目或节点拖进来即可直接开聊。自动加载原教材切片，反黑话追问，高价值白话自动记入短卡；
+                    <strong className="text-[#2b2523]">「自由提问」永不误标红</strong>。
+                  </p>
+                  {llmCfg?.configured ? (
+                    <div className="mt-2 flex items-center justify-between rounded-lg border border-[#e3ddd3] bg-[#f4f1ea] px-2.5 py-1 text-[10.5px] text-[#5c534b]">
+                      <span className="truncate font-mono">
+                        ● {llmCfg.model} · {llmCfg.protocol}
+                      </span>
+                      <button
+                        onClick={() => setShowSettings(true)}
+                        className="shrink-0 text-[#7e4b8e] hover:underline"
+                      >
+                        切换
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => setShowSettings(true)}
+                      className="mt-2 inline-flex items-center gap-1 rounded-lg border border-[#d6bddf] bg-[#f3eaf6] px-2.5 py-1 text-[11px] font-medium text-[#6d3b7d] hover:bg-[#eadbf0]"
+                    >
+                      <Settings className="h-3 w-3" />
+                      配置模型接口（20+ 平台 / 三协议 / Ollama）
+                    </button>
+                  )}
+                </div>
+
+                {/* Quick Action Starters */}
+                <div className="space-y-1.5">
+                  <div className="text-[10.5px] font-medium text-[#8d8379]">一键发起：</div>
+                  <button
+                    onClick={() =>
+                      sendMessage(
+                        pending.pinned_questions.length > 0
+                          ? '请结合原教材底层原理拆解我挂进来的这几道题，重点指出干扰项陷阱，然后追问我一个核心问题。'
+                          : '请先结合原教材给我出一个直击 Cache 底层因果的闭卷费曼提问，先别剧透答案。',
+                        pending.pinned_questions.length > 0 ? 'quiz_review' : 'feynman_prep'
+                      )
+                    }
+                    className="block w-full rounded-xl border border-[#ddd6cc] bg-[#faf8f4] px-3 py-2 text-left text-xs text-[#3b3330] hover:border-[#7e4b8e]/60 hover:bg-[#f6f1f8] transition"
+                  >
+                    🎯 {pending.pinned_questions.length > 0 ? '精讲挂入的题目与干扰项陷阱' : '出题考我 60 秒闭卷费曼'}
+                  </button>
+                  <button
+                    onClick={() =>
+                      sendMessage(
+                        '请对我当前挂入的微考点/历史错题，隐去 ABCD 选项，改写一个前置条件（如路数/编址单位/写策略）出 1 道变式题考我。',
+                        'variant_drill'
+                      )
+                    }
+                    className="block w-full rounded-xl border border-[#ddd6cc] bg-[#faf8f4] px-3 py-2 text-left text-xs text-[#3b3330] hover:border-[#7e4b8e]/60 hover:bg-[#f6f1f8] transition"
+                  >
+                    🔀 隐选项 + 改条件考我一道变式题
+                  </button>
+                  <button
+                    onClick={() =>
+                      sendMessage(
+                        '自由延伸提问（不计掌握度）：请帮我从硬件电路和 OS 协同角度对比一下 Cache 写回脏位和虚拟内存页面修改位的异同。',
+                        'free_qa'
+                      )
+                    }
+                    className="block w-full rounded-xl border border-[#ddd6cc] bg-[#faf8f4] px-3 py-2 text-left text-xs text-[#3b3330] hover:border-[#7e4b8e]/60 hover:bg-[#f6f1f8] transition"
+                  >
+                    🔭 自由跨科延伸提问（永不标红）
+                  </button>
+                </div>
+              </div>
+            ) : (
+              messages.map((m) => (
+                <div
+                  key={m.id}
+                  className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
+                >
+                  <div
+                    className={`max-w-[94%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
+                      m.role === 'user'
+                        ? 'bg-[#efe4f2] text-[#2b2523] border border-[#dfc9e6]'
+                        : 'bg-[#faf8f4] text-[#2b2523] border border-[#ddd6cc] shadow-2xs'
+                    }`}
+                  >
+                    <MathMarkdown text={m.content} />
+
+                    {/* Grounded Textbook Slice Badges */}
+                    {m.slice_sources && m.slice_sources.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1 border-t border-[#ece6dc] pt-1.5">
+                        {m.slice_sources.map((s, i) => (
+                          <span
+                            key={i}
+                            className="inline-flex items-center gap-1 rounded bg-[#f1ece4] px-1.5 py-0.5 text-[10px] text-[#7a7067]"
+                          >
+                            <BookOpen className="h-2.5 w-2.5 text-[#7e4b8e]" />
+                            {s.source_mode === 'raw_textbook' ? '原书切片' : '内置补丁'} · {s.lines}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Autonomous Action Receipts */}
+                    {m.receipts && m.receipts.length > 0 && (
+                      <div className="mt-2 space-y-1 rounded-lg border border-[#aed9c5] bg-[#e9f5ef] px-2.5 py-1.5 text-[10.5px] text-[#1d6444]">
+                        {m.receipts.map((r, i) => (
+                          <div key={i}>✓ {r}</div>
+                        ))}
+                      </div>
+                    )}
+
+                    {m.needs_config && (
+                      <div className="mt-2 flex gap-1.5">
+                        <button
+                          onClick={() => setShowSettings(true)}
+                          className="rounded-lg bg-[#7e4b8e] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-[#6a3d78]"
+                        >
+                          配置模型 Key
+                        </button>
+                        <button
+                          onClick={handleCopyExternalPrompt}
+                          className="rounded-lg border border-[#d6cfc5] bg-[#f4f1ea] px-2.5 py-1 text-[11px] text-[#4f4740] hover:bg-[#e6dfd6]"
+                        >
+                          复制给外部 Agent
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+
+            {sending && (
+              <div className="flex items-center gap-2 rounded-xl border border-[#ddd6cc] bg-[#faf8f4] px-3 py-2 text-xs text-[#6f665e]">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#7e4b8e]" />
+                考官正在对照原教材切片审阅...
+              </div>
+            )}
+            <div ref={bottomRef} />
+          </div>
+
+          {/* Bottom Docked Chat Composer + Inline 60s Feynman Timer */}
+          <div className="shrink-0 border-t border-[#ddd6cc] bg-[#f4f1ea] p-2.5">
+            <div className="mb-1.5 flex items-center justify-between text-[11px]">
+              <div className="flex items-center gap-1.5 text-[#1d6444]">
+                <Mic className="h-3 w-3" />
+                <span className="font-mono font-semibold">
+                  {String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:
+                  {String(secondsLeft % 60).padStart(2, '0')}
+                </span>
+                <button
+                  onClick={() => setTimerRunning((r) => !r)}
+                  className="rounded bg-[#e3f4ec] p-0.5 text-[#1d6444] hover:bg-[#cfead9]"
+                  title="60秒闭卷费曼倒计时"
+                >
+                  {timerRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                </button>
+                <button
+                  onClick={() => {
+                    setTimerRunning(false);
+                    setSecondsLeft(60);
+                  }}
+                  className="rounded bg-[#e6dfd6] p-0.5 text-[#5c534b] hover:bg-[#dad1c6]"
+                  title="重置60秒"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                {messages.length > 0 && (
+                  <button
+                    onClick={() => setMessages([])}
+                    className="text-[10.5px] text-[#8d8379] hover:text-[#2b2523]"
+                  >
+                    清空
+                  </button>
+                )}
+                <button
+                  onClick={handleCopyExternalPrompt}
+                  className="inline-flex items-center gap-1 rounded-md border border-[#d8d0c5] bg-[#faf8f4] px-2 py-0.5 text-[10.5px] text-[#5c534b] hover:bg-[#e6dfd6]"
+                  title={
+                    runtimeMode === 'standalone_pwa'
+                      ? '一键复制带题目与考点的结构化提问口令，可粘贴到任意 AI App（免配 Key）'
+                      : '同步写入 pending_session.json 并复制口令到 Antigravity 外部对话框'
+                  }
+                >
+                  {copied ? <Check className="h-2.5 w-2.5 text-[#2f8f63]" /> : <Copy className="h-2.5 w-2.5" />}
+                  {copied ? '已复制' : runtimeMode === 'standalone_pwa' ? '复制口令' : '转外部Agent'}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-end gap-1.5 rounded-xl border border-[#d6cfc5] bg-[#faf8f4] p-2 focus-within:border-[#7e4b8e]">
+              <textarea
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                  }
+                }}
+                rows={2}
+                placeholder="输入问题，或按 Win+H 语音闭卷口述（Enter 发送，Shift+Enter 换行）"
+                className="flex-1 resize-none bg-transparent text-xs leading-relaxed text-[#2b2523] placeholder-[#9c9288] outline-none"
+              />
+              <button
+                onClick={() => sendMessage()}
+                disabled={!input.trim() || sending}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#7e4b8e] text-white hover:bg-[#6a3d78] disabled:opacity-40 transition"
+                title="发送 (Enter)"
+              >
+                <Send className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: High-Value Short Cards (feynman_notes/) */}
+      {tab === 'notes' && (
+        <div className="flex flex-1 flex-col gap-2.5 overflow-hidden p-3">
+          <div className="flex flex-wrap gap-1">
+            {(['ALL', 'feynman_anchor', 'pitfall_refute', 'extension_insight'] as const).map((f) => (
+              <button
+                key={f}
+                onClick={() => setNoteFilter(f)}
+                className={`rounded-lg px-2 py-1 text-[11px] font-medium transition ${
+                  noteFilter === f
+                    ? 'bg-[#faf8f4] text-[#2b2523] border border-[#d6cfc5] shadow-xs'
+                    : 'text-[#6f665e] hover:bg-[#e3dcd3]'
+                }`}
+              >
+                {f === 'ALL' ? '全部' : NOTE_BADGE[f].label}
+              </button>
+            ))}
+          </div>
+
+          <div className="rounded-xl border border-[#ddd6cc] bg-[#faf8f4] p-2.5 space-y-1.5">
+            <div className="flex items-center justify-between gap-1">
+              <input
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                placeholder="短卡标题（如：读缺失也写回脏块）"
+                className="flex-1 bg-transparent text-xs text-[#2b2523] placeholder-[#9c9288] outline-none"
+              />
+              <select
+                value={newType}
+                onChange={(e) => setNewType(e.target.value as NoteCardType)}
+                className="rounded border border-[#dcd5ca] bg-[#f4f1ea] px-1.5 py-0.5 text-[10px] text-[#4c443d] outline-none"
+              >
+                <option value="feynman_anchor">白话锚点</option>
+                <option value="pitfall_refute">错因驳斥</option>
+                <option value="extension_insight">延伸拓展</option>
+              </select>
+            </div>
+            <textarea
+              value={newBody}
+              onChange={(e) => setNewBody(e.target.value)}
+              rows={2}
+              placeholder="写下你刚悟出来的一句大白话避坑锚点..."
+              className="w-full resize-none rounded-lg border border-[#e2dbd1] bg-[#f4f1ea] p-2 text-xs text-[#2b2523] placeholder-[#9c9288] outline-none focus:border-[#2f8f63]"
+            />
+            <button
+              onClick={async () => {
+                if (!newBody.trim()) return;
+                await onCreateNote({
+                  chapter_id: activeChapterId || 'co_03_cache',
+                  type: newType,
+                  title: newTitle.trim() || '我的白话锚点',
+                  body: newBody.trim(),
+                });
+                setNewTitle('');
+                setNewBody('');
+              }}
+              className="flex w-full items-center justify-center gap-1 rounded-lg bg-[#2f8f63] py-1.5 text-xs font-medium text-white hover:bg-[#247550]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              存入本地 feynman_notes/
+            </button>
+          </div>
+
+          <div className="flex-1 space-y-2 overflow-y-auto pr-0.5">
+            {filteredNotes.length === 0 ? (
+              <div className="rounded-xl border border-[#ddd6cc] bg-[#f4f1ea]/70 p-4 text-center text-xs text-[#8d8379]">
+                暂无高价值短卡。你在对话或费曼复盘中悟出的核心洞察将自动沉淀到这里，支持随时编辑或删除。
+              </div>
+            ) : (
+              filteredNotes.map((n) => (
+                <div
+                  key={n.note_id}
+                  className="rounded-xl border border-[#ddd6cc] bg-[#faf8f4] p-2.5 text-xs space-y-1.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${
+                          NOTE_BADGE[n.type]?.cls || 'bg-[#ebe6de] text-[#5c534b]'
+                        }`}
+                      >
+                        {n.type_label}
+                      </span>
+                      <span className="font-semibold text-[#2b2523]">{n.title.replace(/^\[[^\]]+\]\s*/, '')}</span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        onClick={() => {
+                          setEditingId(n.note_id);
+                          setEditBody(n.body);
+                        }}
+                        className="text-[#958b81] hover:text-[#4a7091]"
+                        title="编辑短卡"
+                      >
+                        <Edit3 className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        onClick={() => onDeleteNote(n.note_id)}
+                        className="text-[#958b81] hover:text-[#c8373b]"
+                        title="删除短卡"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {editingId === n.note_id ? (
+                    <div className="space-y-1.5">
+                      <textarea
+                        value={editBody}
+                        onChange={(e) => setEditBody(e.target.value)}
+                        rows={3}
+                        className="w-full rounded-lg border border-[#7e4b8e] bg-[#f4f1ea] p-2 text-xs text-[#2b2523] outline-none"
+                      />
+                      <div className="flex justify-end gap-1.5">
+                        <button
+                          onClick={() => setEditingId(null)}
+                          className="rounded px-2 py-0.5 text-[11px] text-[#6f665e] hover:bg-[#ebe5dc]"
+                        >
+                          取消
+                        </button>
+                        <button
+                          onClick={async () => {
+                            await onUpdateNote(n.note_id, editBody);
+                            setEditingId(null);
+                          }}
+                          className="rounded bg-[#7e4b8e] px-2.5 py-0.5 text-[11px] text-white hover:bg-[#6a3d78]"
+                        >
+                          保存
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="m-0 leading-relaxed text-[#4f4740]">{n.body}</p>
+                  )}
+
+                  <div className="flex items-center justify-between text-[10px] text-[#958b81]">
+                    <span>{n.sub_point_id || n.chapter_id}</span>
+                    <span>
+                      {n.source === 'auto_user_quote'
+                        ? 'AI提炼原话'
+                        : n.source === 'skill_auto'
+                        ? 'AI自主识别'
+                        : '手动记录'}
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </aside>
+  );
+};

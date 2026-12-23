@@ -1,0 +1,653 @@
+{
+  "schema_version": "1.0.0",
+  "chapter_id": "co_03_cache",
+  "title": "高速缓冲存储器 Cache（全量真题 + 袁春风原教材精选单选）",
+  "questions": [
+    {
+      "q_id": "408_2024_16",
+      "source": "real_408",
+      "year": 2024,
+      "sub_point_id": "co_03_cache_locality",
+      "q_type": "single_choice",
+      "stem": "【2024·408 第16题】关于存储器层次结构中“Cache-主存”与“主存-外存”两个层次的对比，下列叙述中**错误**的是（ ）。",
+      "options": [
+        "A. Cache-主存层次的交换单位为主存块，主存-外存层次的交换单位为页",
+        "B. Cache-主存层次的替换算法由硬件实现，主存-外存层次的替换算法由软件实现",
+        "C. Cache-主存层次可采用回写法写策略，主存-外存层次通常采用回写法",
+        "D. Cache-主存层次可采用直接映射，主存-外存层次通常采用直接映射"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "主存-外存（虚拟存储）缺失损失高达毫秒级（访问磁盘），为了将冲突缺失率压到最低，主存-外存层次采用**全相联映射**（页表记录任意虚页到任意物理页框的映射），绝不采用直接映射。",
+        "A 正确：Cache-主存按块（常见 32B/64B）交换，主存-外存按页（常见 4KB）交换。",
+        "B 正确：Cache 缺失由纯硬件控制（纳秒级），缺页由操作系统内核软件处理（毫秒级）。",
+        "C 正确：Cache 可用写直达或回写，但写磁盘极慢，虚存必采用回写（仅在换出脏页时写盘）。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_1",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "408_2024_18",
+      "source": "real_408",
+      "year": 2024,
+      "sub_point_id": "co_03_cache_locality",
+      "q_type": "single_choice",
+      "stem": "【2024·408 第18题】下列事件中，**不是**在存储管理部件（MMU）进行虚拟地址到物理地址转换过程中检测到的是（ ）。",
+      "options": [
+        "A. 访问越权（存储保护错）",
+        "B. Cache 缺失",
+        "C. 页面缺失（缺页异常）",
+        "D. TLB 缺失"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "MMU 负责虚拟地址（VA）到物理地址（PA）的翻译，途中依次查 TLB（可检测 TLB 缺失）、查页表（可检测 Valid=0 缺页及 R/W/X 权限位越权）。",
+        "物理地址翻译完成后，才由物理地址去访问 Cache，因此 Cache 缺失发生在地址转换**之后**，不在 MMU 转换阶段检测。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_1",
+      "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "408_2022_14",
+      "source": "real_408",
+      "year": 2022,
+      "sub_point_id": "co_03_cache_map",
+      "q_type": "single_choice",
+      "stem": "【2022·408 第14题】某计算机主存地址为 32 位，按字节编址，主存块大小为 $64\\text{ B}$。若采用 **8 路组相联**映射方式，Cache 数据区容量为 $32\\text{ KB}$，则该 Cache 中用于比较主存地址标记（Tag）的**比较器个数**以及每个比较器**比较的位数**分别是（ ）。",
+      "options": [
+        "A. 8 个，20 位",
+        "B. 8 个，23 位",
+        "C. 64 个，20 位",
+        "D. 64 个，23 位"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "8 路组相联要求在同一组内对 8 行的 Tag 同时并行比较，故硬件比较器个数等于路数 $E = 8$（组数 64 不等于比较器数）。",
+        "块大小 $64\\text{ B} = 2^6\\text{ B} \\Rightarrow \\text{Offset} = 6$ 位；总行数 $= 32\\text{ KB}/64\\text{ B} = 512$；组数 $S = 512 / 8 = 64 = 2^6 \\Rightarrow \\text{Index} = 6$ 位。",
+        "Tag 位数 $= 32 - 6 - 6 = 20$ 位，故每个比较器比较 20 位。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_3",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "408_2021_15",
+      "source": "real_408",
+      "year": 2021,
+      "sub_point_id": "co_03_cache_size",
+      "q_type": "single_choice",
+      "stem": "【2021·408 第15题】假定某计算机主存地址为 32 位，按字节编址，Cache 数据区容量为 $32\\text{ KB}$，主存块大小为 $32\\text{ B}$，采用**直接映射**方式和**回写（Write Back）**策略，则每个 Cache 行的总位数至少是（ ）。",
+      "options": [
+        "A. 275",
+        "B. 274",
+        "C. 258",
+        "D. 257"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "块内地址 $\\text{Offset} = \\log_2 32 = 5$ 位；Cache 总行数 $= 32\\text{ KB}/32\\text{ B} = 1024 = 2^{10} \\Rightarrow \\text{Index} = 10$ 位；$\\text{Tag} = 32 - 10 - 5 = 17$ 位。",
+        "控制位：有效位 `Valid` 占 1 位 + 回写策略必须含修改位（脏位 `Dirty`）占 1 位；直接映射无需替换算法位（0 位）。",
+        "每行总位数 $= 32 \\times 8\\text{ (Data)} + 17\\text{ (Tag)} + 1\\text{ (Valid)} + 1\\text{ (Dirty)} = 256 + 19 = 275\\text{ bit}$。B 选项是漏算了 1 位脏位或有效位。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_3",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "408_2020_15",
+      "source": "real_408",
+      "year": 2020,
+      "sub_point_id": "co_03_cache_locality",
+      "q_type": "single_choice",
+      "stem": "【2020·408 第15题】关于现代计算机中 Cache、TLB 与主存所采用的半导体存储器芯片，下列说法中**正确**的是（ ）。",
+      "options": [
+        "A. Cache 和主存均采用 DRAM 芯片构成，都需要周期性刷新",
+        "B. Cache 采用 SRAM 构成，TLB 容量较大故采用 DRAM 构成",
+        "C. Cache 和 TLB 均采用非易失性 Flash 存储器构成",
+        "D. Cache 和 TLB 均可用高速 SRAM 构成（无需周期性刷新），主存通常采用 DRAM"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "Cache 和 TLB 都在 CPU 访存关键路径上，要求纳秒级延迟，因此均采用高速静态随机存取存储器 SRAM（6 管触发器，无需刷新，断电易失）。",
+        "主存容量大且注重成本与集成度，采用单管电容结构的 DRAM（需定时按行刷新）。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_1",
+      "concept_section": "co-05-ram-ssd-ecc"
+    },
+    {
+      "q_id": "408_2016_15",
+      "source": "real_408",
+      "year": 2016,
+      "sub_point_id": "co_03_cache_array_hit",
+      "q_type": "single_choice",
+      "stem": "【2016·408 第15题】有如下 C 语言程序段：\n```c\nfor (k = 0; k < 1000; k++)\n    a[k] = a[k] + 32;\n```\n若数组 `a` 及变量 `k` 均为 `int` 型（占 $4\\text{ B}$），`k` 分配在寄存器中；数据 Cache 采用直接映射方式，数据区大小为 $1\\text{ KB}$、块大小为 $16\\text{ B}$，执行前 Cache 为空，且数组 `a` 按块边界对齐存放。则执行过程中访问数组 `a` 的 **Cache 缺失率**约为（ ）。",
+      "options": [
+        "A. 1.25%",
+        "B. 2.5%",
+        "C. 25%",
+        "D. 12.5%"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "超级易错点：`a[k] = a[k] + 32` 对每个数组元素要执行 **2 次访存**（先读 `a[k]`，再写回 `a[k]`），而不是 1 次！",
+        "主存块大小为 $16\\text{ B}$，可装 $16 / 4 = 4$ 个 `int` 元素；每个块对应 $4 \\times 2 = 8$ 次数组访存。",
+        "仅访问每块第 1 个元素的**读操作**缺失并将整块调入 Cache，后续 7 次读写全部命中，故缺失率 $= 1 / 8 = 12.5\\%$。选 C（25%）是忘了每元素访问 2 次！"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_1",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "408_2015_15",
+      "source": "real_408",
+      "year": 2015,
+      "sub_point_id": "co_03_cache_size",
+      "q_type": "single_choice",
+      "stem": "【2015·408 第15题】假定主存地址为 32 位，按字节编址，主存和 Cache 之间采用**直接映射**方式，主存块大小为 4 个字，每字 32 位，采用**回写（Write Back）**方式，则能存放 **4K 字**数据的 Cache 总容量位数至少是（ ）。",
+      "options": [
+        "A. 146K",
+        "B. 147K",
+        "C. 148K",
+        "D. 158K"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "先统一单位到字节：每字 32 位 = $4\\text{ B}$；块大小 $= 4 \\times 4\\text{ B} = 16\\text{ B} = 2^4\\text{ B} \\Rightarrow \\text{Offset} = 4$ 位。",
+        "Cache 数据区 $= 4\\text{K 字} = 16\\text{ KB}$，总行数 $= 16\\text{ KB} / 16\\text{ B} = 1024 = 2^{10} \\Rightarrow \\text{Index} = 10$ 位；$\\text{Tag} = 32 - 10 - 4 = 18$ 位。",
+        "每行位数 $= 16 \\times 8\\text{ (Data=128)} + 18\\text{ (Tag)} + 1\\text{ (Valid)} + 1\\text{ (Dirty)} = 148\\text{ bit}$；总容量 $= 1\\text{K} \\times 148\\text{ bit} = 148\\text{K bit}$。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_3",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "408_2015_16",
+      "source": "real_408",
+      "year": 2015,
+      "sub_point_id": "co_03_cache_write",
+      "q_type": "single_choice",
+      "stem": "【2015·408 第16题】假定编译器将赋值语句 `x = x + 3;` 转换为一条指令 `add xaddr, 3`（其中 `xaddr` 是变量 `x` 的存储单元地址）。若该机采用页式虚拟存储管理、配有 TLB，且 Cache 采用**直写（Write Through）**方式，则完成该指令功能**至少**需要访问主存的次数是（ ）。",
+      "options": [
+        "A. 0",
+        "B. 1",
+        "C. 2",
+        "D. 3"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "求“至少”即考虑最理想命中情况：取指令时 TLB 与指令 Cache 均命中（0 次主存）；读取 `x` 时 TLB 与数据 Cache 均命中（0 次主存）。",
+        "但将 `x + 3` 写回 `xaddr` 时，由于 Cache 采用**直写（Write Through）**策略，写命中也**必须同步写入主存**，因此至少访问主存 **1 次**！"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_5",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "408_2014_16",
+      "source": "real_408",
+      "year": 2014,
+      "sub_point_id": "co_03_cache_locality",
+      "q_type": "single_choice",
+      "stem": "【2014·408 第16题】现代处理器普遍采用指令 Cache 与数据 Cache 分离（哈佛结构 L1 Cache）的**主要目的**是（ ）。",
+      "options": [
+        "A. 降低 Cache 的缺失损失",
+        "B. 提高 Cache 的命中率",
+        "C. 降低 CPU 平均访存时间",
+        "D. 减少指令流水线资源冲突（结构冒险）"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "在五段指令流水线中，第 $i$ 条指令在 MEM 段访问数据内存的同时，第 $i+3$ 条指令正在 IF 段取指。",
+        "若指令与数据共用统一 L1 Cache，同一时钟周期内取指与取数必发生端口资源争抢（结构冒险）；分离 I-Cache 与 D-Cache 正是为了在同拍并行完成取指与访数，消除结构冒险。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_1",
+      "concept_section": "co-09-pipeline-hazards"
+    },
+    {
+      "q_id": "408_2010_17",
+      "source": "real_408",
+      "year": 2010,
+      "sub_point_id": "co_03_cache_map",
+      "q_type": "single_choice",
+      "stem": "【2010·408 第17题】在带有 TLB（快表）、页式虚存（Page）和物理标记 Cache 的计算机中，一次访存过程中**不可能**发生的命中组合是（ ）。",
+      "options": [
+        "A. TLB 未命中，Cache 未命中，Page 未命中",
+        "B. TLB 未命中，Cache 命中，Page 命中",
+        "C. TLB 命中，Cache 未命中，Page 命中",
+        "D. TLB 命中，Cache 命中，Page 未命中"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "TLB 是主存有效页表的子集，且 Cache 是主存物理块的副本；只要 `Page 未命中`（该页不在主存），则 TLB 必不命中且 Cache 也必不命中！",
+        "B 是高频反直觉合法项：TLB 项数很少可能把该页表项踢掉了，但该页依然留在主存中且其部分块仍在 Cache 中。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_3",
+      "concept_section": "cross-01-vm-tlb-cache"
+    },
+    {
+      "q_id": "408_2009_14",
+      "source": "real_408",
+      "year": 2009,
+      "sub_point_id": "co_03_cache_map",
+      "q_type": "single_choice",
+      "stem": "【2009·408 第14题】某计算机的 Cache 共有 16 块，采用 **2 路组相联**映射方式（即每组 2 块）。每个主存块大小为 $32\\text{ B}$，按字节编址。主存 **129 号**单元所在的主存块应装入到的 Cache 组号是（ ）。",
+      "options": [
+        "A. 0",
+        "B. 1",
+        "C. 4",
+        "D. 6"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "Cache 组数 $S = 16 / 2 = 8$ 组（组号 0～7）。",
+        "主存 129 号字节所在的主存块号 $= \\lfloor 129 / 32 \\rfloor = 4$（第 4 块范围 128～159）。",
+        "按标准低位组相联映射：$\\text{Cache 组号} = 4 \\bmod 8 = 4$。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_3",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "408_2009_21",
+      "source": "real_408",
+      "year": 2009,
+      "sub_point_id": "co_03_cache_locality",
+      "q_type": "single_choice",
+      "stem": "【2009·408 第21题】假设某计算机的存储系统由 Cache 和主存组成，某程序执行过程中共访存 1000 次，其中访问 Cache **缺失（未命中）** 50 次，则该程序执行时的 Cache 命中率是（ ）。",
+      "options": [
+        "A. 5%",
+        "B. 9.5%",
+        "C. 50%",
+        "D. 95%"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "审题防反转：题干给出的是**缺失次数 50 次**（缺失率 $50/1000 = 5\\%$），所求为**命中率** $= (1000 - 50) / 1000 = 95\\%$。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_1",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan_ch07_ex11_1",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_map",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·习题 7-11(1)】假定某计算机主存地址空间大小为 $1\\text{ GB}$，按字节编址，Cache 数据区容量为 $64\\text{ KB}$，主存块大小为 $128\\text{ B}$，采用直接映射方式。则 30 位主存地址从高到低划分为 `Tag | 行号(Index) | 块内地址(Offset)` 的位数分别是（ ）。",
+      "options": [
+        "A. 14 位、9 位、7 位",
+        "B. 15 位、8 位、7 位",
+        "C. 14 位、10 位、6 位",
+        "D. 16 位、7 位、7 位"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "主存地址 $1\\text{ GB} = 2^{30}\\text{ B} \\Rightarrow 30$ 位；块大小 $128\\text{ B} = 2^7\\text{ B} \\Rightarrow \\text{Offset} = 7$ 位。",
+        "Cache 总行数 $= 64\\text{ KB} / 128\\text{ B} = 2^{16} / 2^7 = 2^9 = 512$ 行 $\\Rightarrow \\text{Index} = 9$ 位。",
+        "$\\text{Tag} = 30 - 9 - 7 = 14$ 位。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_3",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan_ch07_ex18_1",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_map",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·习题 7-18(1)】某计算机主存地址空间大小为 $64\\text{ MB}$，按字节编址，Cache 数据区容量为 $4\\text{ KB}$，采用 **4 路组相联**映射，块大小为 $64\\text{ B}$。则主存地址中 `Tag`、`组号(Index)`、`块内地址(Offset)` 各占多少位？（ ）",
+      "options": [
+        "A. 14 位、6 位、6 位",
+        "B. 16 位、4 位、6 位",
+        "C. 16 位、6 位、4 位",
+        "D. 18 位、2 位、6 位"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "$64\\text{ MB} = 2^{26}\\text{ B} \\Rightarrow$ 总地址 26 位；块大小 $64\\text{ B} = 2^6\\text{ B} \\Rightarrow \\text{Offset} = 6$ 位。",
+        "Cache 总行数 $= 4\\text{ KB}/64\\text{ B} = 64$ 行；4 路组相联组数 $S = 64 / 4 = 16 = 2^4 \\Rightarrow \\text{Index} = 4$ 位。",
+        "$\\text{Tag} = 26 - 4 - 6 = 16$ 位。A 选项忘了除以路数 4，直接拿总行数 64 算组号导致 Index 多出 2 位！"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_3",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan_ch07_ex11_2",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_size",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·习题 7-11(2)】承接习题 7-11：主存 $1\\text{ GB}$ 按字节编址，Cache 数据区 $64\\text{ KB}$，块大小 $128\\text{ B}$，采用**直接映射**和**直写（Write Through）**方式。若每行仅需必要的有效位与标记位（不计其他额外位），则该 Cache 总容量为多少位？（ ）",
+      "options": [
+        "A. 531,456 bit",
+        "B. 531,968 bit",
+        "C. 532,480 bit",
+        "D. 524,288 bit"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "直写方式无需修改位（Dirty = 0 位），直接映射无需替换位（LRU = 0 位），仅需 1 位有效位 Valid + 14 位 Tag。",
+        "每行位数 $= 128 \\times 8 + 14 + 1 = 1024 + 15 = 1039\\text{ bit}$。",
+        "共 512 行，总容量 $= 512 \\times 1039 = 531,968\\text{ bit}$。选 C 是误给直写策略加了 1 位脏位；选 A 是漏了 1 位有效位；选 D 只算了数据区。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_3",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan_ch07_ex18_2",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_size",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·习题 7-18(2)】主存 $64\\text{ MB}$ 按字节编址，Cache 数据区 $4\\text{ KB}$，块大小 $64\\text{ B}$，采用 **4 路组相联**、**回写（Write Back）**策略及 **LRU 替换算法**（408 常见按每行 $\\log_2 4 = 2\\text{ bit}$ 计 LRU 计数器位）。则该 Cache 总容量为多少位？（ ）",
+      "options": [
+        "A. 33,920 bit",
+        "B. 33,984 bit",
+        "C. 34,048 bit",
+        "D. 34,176 bit"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "总行数 $= 4\\text{ KB} / 64\\text{ B} = 64$ 行；Tag = 16 位（由 $26 - 4 - 6$ 得）。",
+        "每行控制位 $= 16\\text{ (Tag)} + 1\\text{ (Valid)} + 1\\text{ (Dirty)} + 2\\text{ (LRU)} = 20\\text{ bit}$。",
+        "每行总位数 $= 64 \\times 8 + 20 = 532\\text{ bit}$；总容量 $= 64 \\times 532 = 34,048\\text{ bit}$。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_3",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan_ch07_word_addr_trap",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_size",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.5.2 按字编址口径专项】某机器字长 32 位，主存**按字编址**，主存容量为 $16\\text{M 字}$。Cache 共有 1024 行，主存块大小为 **4 个字**，采用直接映射和写直达策略（仅含 1 位有效位）。则每个 Cache 行的总位数（含数据位与控制位）为（ ）。",
+      "options": [
+        "A. 139 bit",
+        "B. 141 bit",
+        "C. 142 bit",
+        "D. 143 bit"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "高频编址单位坑：主存**按字编址**！$16\\text{M 字} = 2^{24}$ 个编址单位 $\\Rightarrow$ 主存地址 24 位；每块 4 个字 $\\Rightarrow$ 块内偏移 $\\text{Offset} = \\log_2 4 = 2$ 位（绝不是按字节算 4 位！）。",
+        "1024 行直接映射 $\\Rightarrow \\text{Index} = 10$ 位；$\\text{Tag} = 24 - 10 - 2 = 12$ 位。",
+        "每行数据区 $= 4 \\times 32 = 128\\text{ bit}$，加上 12 位 Tag 与 1 位 Valid（写直达无 Dirty，直接映射无 LRU）$= 141\\text{ bit}$。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_3",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan_ch07_q2_7",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_replace",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·习题 7-2(7)】为什么直接映射（Direct Mapped）Cache **不需要**任何替换算法（如 LRU / FIFO），也不需要替换控制位？（ ）",
+      "options": [
+        "A. 因为直接映射的冲突缺失率为 0，永远不会发生替换",
+        "B. 因为每个主存块在 Cache 中仅对应唯一固定的一行，调入新块时无选择余地，只能直接替换该固定行",
+        "C. 因为直接映射的替换工作交由操作系统在软件层完成",
+        "D. 因为直接映射采用全相联比较器自动按时间戳覆盖"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "替换算法只有在“目标集合有多个候选行可选（路数 $E \\ge 2$）”时才有意义。",
+        "直接映射 $E = 1$，主存块 $j$ 锁死映射到第 `j mod N` 行，发生冲突时没有其他候选行可挑，直接覆盖该行（若脏先写回），故无需替换策略与替换位。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_4",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan_ch07_ex12_1",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_replace",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·习题 7-12(1)】某计算机 Cache 共 16 行，初始为空，块大小为 **1 个字**，采用直接映射，按字编址。CPU 依次访问主存字地址序列：`2, 3, 11, 16, 21, 13, 64, 48, 19, 11, 3, 22, 4, 27, 6, 11`。则访问过程中 Cache 共命中多少次？（ ）",
+      "options": [
+        "A. 0 次",
+        "B. 1 次",
+        "C. 3 次",
+        "D. 4 次"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "块大小 1 字、16 行直接映射，映射规则为 `行号 = 地址 mod 16`，`Tag = 地址 // 16`。",
+        "逐次检查冲突：`3` 在行 3（Tag 0），后续 `19`（`19%16=3, Tag 1`）把行 3 顶掉了，导致第 11 次再访 `3` 缺失；`11` 在行 11（Tag 0），在第 10 次访 `11` 时**首次命中**！",
+        "随后第 14 次访 `27`（`27%16=11, Tag 1`）把行 11 顶掉，故第 16 次访 `11` 又缺失。16 次访问全程仅命中 **1 次**！"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_4",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan_ch07_ex12_2",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_replace",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·习题 7-12(2)】接上题：保持 Cache 数据区总容量（16 字）和直接映射不变，将主存块大小增大为 **4 个字**（此时 Cache 为 4 行），仍访问相同地址序列：`2, 3, 11, 16, 21, 13, 64, 48, 19, 11, 3, 22, 4, 27, 6, 11`。命中次数变为多少次？（ ）",
+      "options": [
+        "A. 1 次",
+        "B. 2 次",
+        "C. 4 次",
+        "D. 6 次"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "块大小 4 字，主存块号 `blk = addr // 4`，Cache 行号 `blk % 4`（共 4 行）：",
+        "① 访 `2` 调入块 0（含 0..3）→ 紧接着访 `3` 空间局部性**命中（第1次）**；② 访 `11`（块 2→行 2）；访 `16`（块 4→行 0 顶走块 0）；访 `21`（块 5→行 1）；访 `13`（块 3→行 3）；访 `64`（块 16→行 0）；访 `48`（块 12→行 0）；访 `19`（块 4→行 0）；",
+        "③ 访 `11` 时块 2 仍在行 2 → **命中（第2次）**；访 `3`（块 0→行 0）；访 `22`（块 5 仍在行 1）→ **命中（第3次）**；访 `4`（块 1→行 1）；访 `27`（块 6→行 2 顶走块 2）；访 `6`（块 1 仍在行 1）→ **命中（第4次）**；访 `11`（块 2 已被顶走，缺失）。共命中 **4 次**！"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_4",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan_ch07_ex21",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_replace",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·习题 7-21】关于“提高 Cache 关联度（如从直接映射升级为同容量 2 路组相联 + LRU）与缺失率的关系”，下列判断**正确**的是（ ）。",
+      "options": [
+        "A. 对任意访问序列，同容量 2 路组相联（LRU）的缺失率都严格小于或等于直接映射",
+        "B. 提高关联度通常降低冲突缺失，但存在特定序列使 2 路组相联（LRU）缺失率**高于**直接映射",
+        "C. 提高关联度会降低缺失率，同时也会缩短 Cache 命中时间",
+        "D. LRU 在 2 路组相联下会发生 Belady 异常"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "构造反例（4 行 Cache、块长 1 字，循环访问 `0, 2, 4, 0, 2, 4, ...`）：直接映射下 `0, 4` 争行 0，但 `2` 独占行 2 永不被踢（命中率 $33\\%$）；而 2 路组相联（2 组）下 `0, 2, 4` 模 2 全落入第 0 组，3 块抢 2 槽在 LRU 下**命中率为 0%**！",
+        "C 错：提高关联度增加组内并行比较器与多路选择器延迟，命中时间通常会**变长**；D 错：LRU 是栈算法，无 Belady 异常。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_4",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan_ch07_ex710",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_replace",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·例 7.10】主存按字编址，Cache 数据区 $4\\text{K 字}$，采用 **4 路组相联**（16 组 × 4 行）、块大小 $64\\text{ 字}$、**LRU 替换**，初始为空。CPU 连续顺序访问主存 0～4351 号字（恰为前 **68 个主存块**）并重复执行 **10 轮**。则第 2～10 轮中，每轮发生缺失的主存块数是多少？（ ）",
+      "options": [
+        "A. 0 块（全部留在 Cache）",
+        "B. 4 块（仅多出来的 4 块缺失）",
+        "C. 20 块（第 0～3 组共 20 块在 LRU 下全部发生循环替换缺失）",
+        "D. 68 块（每轮所有块都缺失）"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "Cache 共 16 组 × 4 路 = 64 行。前 68 块（块 0～67）按 `blk % 16` 映射：第 4～15 组每组恰好只分到 4 块（$12 \\times 4 = 48$ 块），装满后永不被踢！",
+        "但第 0～3 组每组都分到 **5 个主存块**（如第 0 组有块 `0, 16, 32, 48, 64`）抢 4 个槽位！顺序循环访问配 LRU 替换时，最老的恰好是下一个要用的块，导致这 4 组里的全部 $4 \\times 5 = 20$ 块在后续 9 轮里每轮首字必缺失（总缺失 $68 + 9\\times 20 = 248$ 次）。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_4",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan_ch07_s755_dirty",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_write",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.5.5 回写脏块触发时机】在采用**回写（Write Back）**策略的单核 Cache 中，某个已修改的脏块（`Valid=1, Dirty=1`）在下列哪种情况下**必须**被写回主存？（ ）",
+      "options": [
+        "A. 仅当发生写命中时立刻写回主存",
+        "B. 仅当发生写缺失且需要替换该行时才写回主存",
+        "C. 无论发生读缺失还是写缺失，只要该脏行被选为牺牲行替换出 Cache 时，必先写回主存",
+        "D. 只要 CPU 执行完一条读指令就定时将所有脏行刷回主存"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "头号概念盲区驳斥：绝不是“只有写缺失才把脏块写回主存”！",
+        "只要发生**任何缺失引发的替换**（包括**读缺失**把新块调进来顶掉旧行），硬件检查被踢牺牲行的 `Valid == 1 && Dirty == 1` 就必须先将该脏块写回主存，否则修改将永久丢失。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_5",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan_ch07_q2_8",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_write",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·习题 7-2(8) & 7.5.5】关于 Cache 一致性问题，以下说法**正确**的是（ ）。",
+      "options": [
+        "A. 只有 CPU 执行写操作时才存在 Cache 一致性问题，读操作永远不会出现数据不一致",
+        "B. 当存在 DMA 直接写主存或多核私有 Cache 时，CPU 读自身 Cache 也可能读到陈旧无效数据",
+        "C. 采用直写（Write Through）策略就能自动彻底解决多核 CPU 私有 Cache 间的一致性问题",
+        "D. 单核无 DMA 系统中，采用回写策略会导致 CPU 自己读到旧数据"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "当 DMA 外设直接改写主存某块，或另一核修改了其私有 Cache/主存时，若本核 Cache 中仍缓存着旧副本且未作废，本核执行**读操作**就会命中陈旧数据！",
+        "C 错：多核下即便 A 核用直写更新了主存，B 核私有 Cache 里的旧副本若不通过监听协议（如 MESI）置无效，B 核仍会读错。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_5",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan_ch07_ex19",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_write",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·习题 7-19】若某处理器支持软件配置 Cache 写策略，面临场景①“包含大量频繁写操作的数据密集型科学计算”和场景②“安全性极高、要求主存与 Cache 随时强一致且掉电/外设读绝不能有旧值”，最合理的写策略搭配分别是（ ）。",
+      "options": [
+        "A. 场景①用直写，场景②用回写",
+        "B. 场景①用回写，场景②用直写",
+        "C. 两者均用直写 + 非写分配",
+        "D. 两者均用回写 + 写分配"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "场景①大量重复写操作：用**回写（Write Back）**可将多次写合并在 Cache 内，仅在块替换时写主存一次，大幅减轻主存总线带宽压力。",
+        "场景②强一致性安全要求：用**直写（Write Through）**确保每次写操作都同步更新主存，保证主存副本时刻最新。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_5",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan_ch07_s755_wbuf",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_write",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·7.5.5 写缓冲与写分配】为了缓解直写（Write Through）策略频写慢速主存的性能瓶颈，硬件通常在 Cache 与主存间增加一个 FIFO **写缓冲（Write Buffer）**。下列说法中**错误**的是（ ）。",
+      "options": [
+        "A. 写操作频率不高时，CPU 写入高速写缓冲后即可继续执行，不必等待慢速主存完成写入",
+        "B. 若连续突发大量写操作填满写缓冲，CPU 仍不得不阻塞等待写缓冲腾出空位",
+        "C. 直写策略在写缺失时通常搭配非写分配（Not Write Allocate），直接写主存而不调块入 Cache",
+        "D. 增加了写缓冲后，直写策略的每个 Cache 行就必须增设 1 位脏位（Dirty Bit）"
+      ],
+      "official_answer": "D",
+      "rubric_points": [
+        "直写策略下每次写命中都会把数据送往主存（经由写缓冲异步落盘），Cache 行替换时直接覆盖无需由 Dirty 位触发回写，故**仍不需要 Dirty 位**。",
+        "A、B、C 均直接对应袁春风第 3 版 7.5.5 节原书阐述。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_5",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan_ch07_ex15_2",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_array_hit",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·习题 7-15(2)】考虑向量点积程序：\n```c\nfor (i = 0; i < 8; i++)\n    sum += x[i] * y[i];\n```\n其中 `x`、`y` 均为 `float[8]`（4B/元素），`sum` 和 `i` 在寄存器中。数据 Cache 容量 $32\\text{ B}$、**直接映射**、块大小 $16\\text{ B}$，初始为空。数组 `x` 始于 `0x00000040`，`y` 紧随其后始于 `0x00000060`。则访问数组 `x` 和 `y` 的总命中率是（ ）。",
+      "options": [
+        "A. 0%",
+        "B. 25%",
+        "C. 50%",
+        "D. 75%"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "经典“2 的幂次数组间距冲突抖动”：`32B / 16B = 2` 行（行 0 和行 1）。",
+        "`x[0..3]` 在 `0x40..0x4F`（块号 4 → 行 0），`y[0..3]` 在 `0x60..0x6F`（块号 6 → 行 0）！",
+        "每次循环先读 `x[i]` 把行 0 覆盖，紧接着读 `y[i]` 又把行 0 踢掉；`x[4..7]` 与 `y[4..7]` 同理互相踢行 1！16 次访问**次次缺失，命中率 = 0%**！"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_1",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan_ch07_ex15_3",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_array_hit",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·习题 7-15(3)】承接上题（`x` 始于 `0x40`，`y` 始于 `0x60`，各 32B）：保持 Cache 总容量 $32\\text{ B}$ 不变，改为 **2 路组相联**映射且块大小改为 $8\\text{ B}$（LRU 替换）。此时该向量点积循环访问 `x` 和 `y` 的总命中率提升为（ ）。",
+      "options": [
+        "A. 0%",
+        "B. 25%",
+        "C. 50%",
+        "D. 75%"
+      ],
+      "official_answer": "C",
+      "rubric_points": [
+        "块大小 $8\\text{ B}$ 装 2 个 `float`，总行数 $32/8 = 4$ 行，2 路组相联分 **2 组 × 2 路**。",
+        "`x[0..1]`（块 8 → 组 0）与 `y[0..1]`（块 12 → 组 0）虽然仍映射到同一组，但组 0 有 **2 路**恰好同时容纳两块，不再互相踢出！",
+        "因此 `i=0` 两次缺失后，`i=1` 的 `x[1]` 与 `y[1]` 全部命中；每 2 次迭代 4 次访存命中 2 次，总命中率 $= 8 / 16 = 50\\%$！"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_1",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan_ch07_ex23_dm",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_array_hit",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·习题 7-23(1)】某处理器有 $256\\text{ B}$ **直接映射**数据 Cache，块大小 $32\\text{ B}$。运行如下 C 代码（`sizeof(int)=4`，`a` 首址按块对齐，`i,j,c,s` 在寄存器）：\n```c\nint a[128];\nfor (i = 0; i < 10000; i++)\n    for (j = 0; j < 128; j = j + s)\n        c = a[j];\n```\n当步长 `s = 64` 与 `s = 63` 时，稳态下的 Cache 缺失率分别约为（ ）。",
+      "options": [
+        "A. s=64 时 100%，s=63 时 0%",
+        "B. s=64 时 100%，s=63 时 66.7%",
+        "C. s=64 时 50%，s=63 时 0%",
+        "D. s=64 时 50%，s=63 时 33.3%"
+      ],
+      "official_answer": "B",
+      "rubric_points": [
+        "极强反直觉原书陷阱！Cache 共 $256/32 = 8$ 行，每块装 $32/4 = 8$ 个 `int`。",
+        "`s = 64` 访问 `a[0]`（块 0 → 行 0）与 `a[64]`（块 8 → `8%8=0` 行 0），两者永远互踢 → 缺失率 **100%**。",
+        "`s = 63` 访问 `a[0]`（块 0 → 行 0）、`a[63]`（字节 252 → 块 7 → 行 7）、`a[126]`（字节 504 → 块 15 → `15%8=7` 行 7）！`a[0]` 恒命中，但 `a[63]` 与 `a[126]` 在行 7 持续互踢！每轮 3 次访存缺失 2 次 → 缺失率 $\\approx 2/3 = 66.7\\%$（绝不是 0%！）。"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_1",
+      "concept_section": "co-06-cache-mapping"
+    },
+    {
+      "q_id": "yuan_ch07_ex23_2way",
+      "source": "textbook",
+      "year": null,
+      "sub_point_id": "co_03_cache_array_hit",
+      "q_type": "single_choice",
+      "stem": "【袁春风第3版·习题 7-23(2)】承接上题：若将 $256\\text{ B}$ Cache（块长 $32\\text{ B}$）改为 **2 路组相联**（4 组 × 2 路，LRU 替换），则步长 `s = 64` 和 `s = 63` 在循环 10000 轮后的整体 Cache 缺失率分别趋近于（ ）。",
+      "options": [
+        "A. s=64 趋近 0%，s=63 趋近 0%",
+        "B. s=64 趋近 0%，s=63 仍为 66.7%",
+        "C. s=64 仍为 100%，s=63 趋近 0%",
+        "D. s=64 为 50%，s=63 为 33.3%"
+      ],
+      "official_answer": "A",
+      "rubric_points": [
+        "2 路组相联共 4 组每组 2 路：`s = 64` 时块 0 与块 8 同落组 0，恰被 2 路同时容纳，仅第 1 轮冷启动缺 2 次（$2/20000 = 0.01\\% \\approx 0\\%$）。",
+        "`s = 63` 时块 0 落组 0，块 7 与块 15 同落组 3（`7%4=3, 15%4=3`），组 3 的 2 路同样恰好同时装下两块，仅冷启动缺 3 次（$3/30000 = 0.01\\% \\approx 0\\%$）！"
+      ],
+      "textbook_ref": "co_yuan_ch07_5_1",
+      "concept_section": "co-06-cache-mapping"
+    }
+  ]
+}

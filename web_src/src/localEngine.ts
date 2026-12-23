@@ -1,0 +1,1685 @@
+/**
+ * Browser-Native Offline Local Engine for 408 Study Copilot (Zero-Config Tablet / PWA Mode).
+ *
+ * Mirrors the deterministic Python runtime 1:1 inside the browser:
+ *  - Loads bundled static_knowledge.json (syllabus + screened questions + distilled concepts)
+ *  - Persists user mastery_state, wrong_questions, pending_session, notes & llm_config in IndexedDB
+ *  - Runs exact FSRS-4.5 + strict single-veto coloring locally (works 100% offline)
+ *  - Calls OpenAI-compat / Anthropic Native / Gemini Native APIs directly from the browser
+ *  - Exports / imports portable JSON progress packages 100% compatible with PC 408-my-progress/
+ */
+
+import type {
+  BackupPackage,
+  ChapterItem,
+  ChapterQuizPayload,
+  DashboardPayload,
+  DueQueueItem,
+  FSRSState,
+  GradedQuestion,
+  LLMConfigPublic,
+  LLMModelsResult,
+  LLMProtocol,
+  LLMProviderPreset,
+  LLMTestResult,
+  MasteryStatus,
+  NoteCard,
+  NoteCardType,
+  PendingSession,
+  PinnedQuestion,
+  QuizQuestion,
+  QuizSubmitResponse,
+  SubPointItem,
+  SubPointSubmitResult,
+} from './types';
+
+// ---------- Provider Presets (exact mirror of scripts/chat_bridge.py) ----------
+export const PROVIDER_PRESETS: Record<string, LLMProviderPreset> = {
+  deepseek: {
+    group: 'domestic',
+    label: 'DeepSeek',
+    protocol: 'openai',
+    base_url: 'https://api.deepseek.com/v1',
+    default_model: 'deepseek-chat',
+    models: ['deepseek-chat', 'deepseek-reasoner'],
+  },
+  dashscope: {
+    group: 'domestic',
+    label: '阿里云百炼 (Qwen)',
+    protocol: 'openai',
+    base_url: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    default_model: 'qwen-plus',
+    models: ['qwen-plus', 'qwen-max', 'qwen-turbo', 'qwq-plus'],
+  },
+  zhipu: {
+    group: 'domestic',
+    label: '智谱 GLM',
+    protocol: 'openai',
+    base_url: 'https://open.bigmodel.cn/api/paas/v4',
+    default_model: 'glm-4-plus',
+    models: ['glm-4-plus', 'glm-4-air', 'glm-4-flash'],
+  },
+  moonshot: {
+    group: 'domestic',
+    label: 'Kimi (月之暗面)',
+    protocol: 'openai',
+    base_url: 'https://api.moonshot.cn/v1',
+    default_model: 'kimi-k2-0711-preview',
+    models: ['kimi-k2-0711-preview', 'moonshot-v1-32k', 'moonshot-v1-8k'],
+  },
+  ark: {
+    group: 'domestic',
+    label: '火山方舟 (豆包)',
+    protocol: 'openai',
+    base_url: 'https://ark.cn-beijing.volces.com/api/v3',
+    default_model: 'doubao-1-5-pro-32k-250115',
+    models: ['doubao-1-5-pro-32k-250115', 'doubao-1-5-thinking-pro-250415'],
+  },
+  siliconflow: {
+    group: 'domestic',
+    label: '硅基流动 (SiliconFlow)',
+    protocol: 'openai',
+    base_url: 'https://api.siliconflow.cn/v1',
+    default_model: 'deepseek-ai/DeepSeek-V3',
+    models: ['deepseek-ai/DeepSeek-V3', 'deepseek-ai/DeepSeek-R1', 'Qwen/Qwen2.5-72B-Instruct'],
+  },
+  hunyuan: {
+    group: 'domestic',
+    label: '腾讯混元',
+    protocol: 'openai',
+    base_url: 'https://api.hunyuan.cloud.tencent.com/v1',
+    default_model: 'hunyuan-turbo',
+    models: ['hunyuan-turbo', 'hunyuan-pro', 'hunyuan-lite'],
+  },
+  minimax: {
+    group: 'domestic',
+    label: 'MiniMax',
+    protocol: 'openai',
+    base_url: 'https://api.minimaxi.com/v1',
+    default_model: 'MiniMax-M1',
+    models: ['MiniMax-M1', 'MiniMax-Text-01'],
+  },
+  modelscope: {
+    group: 'domestic',
+    label: '魔搭 ModelScope',
+    protocol: 'openai',
+    base_url: 'https://api-inference.modelscope.cn/v1',
+    default_model: 'deepseek-ai/DeepSeek-V3',
+    models: ['deepseek-ai/DeepSeek-V3', 'deepseek-ai/DeepSeek-R1', 'Qwen/Qwen2.5-72B-Instruct'],
+  },
+  qianfan: {
+    group: 'domestic',
+    label: '百度千帆 (v2)',
+    protocol: 'openai',
+    base_url: 'https://qianfan.baidubce.com/v2',
+    default_model: 'deepseek-v3',
+    models: ['deepseek-v3', 'deepseek-r1', 'ernie-4.5-turbo-128k'],
+  },
+  gemini: {
+    group: 'global',
+    label: 'Google Gemini (原生)',
+    protocol: 'gemini',
+    base_url: 'https://generativelanguage.googleapis.com/v1beta',
+    default_model: 'gemini-2.5-flash',
+    models: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash'],
+  },
+  openai: {
+    group: 'global',
+    label: 'OpenAI',
+    protocol: 'openai',
+    base_url: 'https://api.openai.com/v1',
+    default_model: 'gpt-4.1-mini',
+    models: ['gpt-4.1-mini', 'gpt-4.1', 'gpt-4o', 'o4-mini'],
+  },
+  anthropic: {
+    group: 'global',
+    label: 'Anthropic Claude (原生)',
+    protocol: 'anthropic',
+    base_url: 'https://api.anthropic.com',
+    default_model: 'claude-sonnet-4-20250514',
+    models: ['claude-sonnet-4-20250514', 'claude-3-7-sonnet-latest', 'claude-3-5-haiku-latest'],
+  },
+  openrouter: {
+    group: 'global',
+    label: 'OpenRouter (百款模型)',
+    protocol: 'openai',
+    base_url: 'https://openrouter.ai/api/v1',
+    default_model: 'google/gemini-2.5-flash',
+    models: ['google/gemini-2.5-flash', 'anthropic/claude-sonnet-4', 'deepseek/deepseek-chat-v3-0324'],
+  },
+  xai: {
+    group: 'global',
+    label: 'xAI Grok',
+    protocol: 'openai',
+    base_url: 'https://api.x.ai/v1',
+    default_model: 'grok-3-mini',
+    models: ['grok-3-mini', 'grok-3'],
+  },
+  groq: {
+    group: 'global',
+    label: 'Groq (极速)',
+    protocol: 'openai',
+    base_url: 'https://api.groq.com/openai/v1',
+    default_model: 'llama-3.3-70b-versatile',
+    models: ['llama-3.3-70b-versatile', 'qwen-qwq-32b', 'deepseek-r1-distill-llama-70b'],
+  },
+  ollama: {
+    group: 'local',
+    label: '本地 Ollama (免Key)',
+    protocol: 'openai',
+    base_url: 'http://127.0.0.1:11434/v1',
+    default_model: 'qwen2.5:14b',
+    models: ['qwen2.5:14b', 'qwen2.5:7b', 'deepseek-r1:14b'],
+  },
+  lmstudio: {
+    group: 'local',
+    label: 'LM Studio (免Key)',
+    protocol: 'openai',
+    base_url: 'http://127.0.0.1:1234/v1',
+    default_model: 'local-model',
+    models: ['local-model'],
+  },
+  oneapi: {
+    group: 'local',
+    label: 'One-API / 中转站',
+    protocol: 'openai',
+    base_url: 'https://your-relay-domain.com/v1',
+    default_model: 'deepseek-chat',
+    models: ['deepseek-chat', 'gpt-4.1-mini', 'claude-sonnet-4-20250514', 'gemini-2.5-flash'],
+  },
+  custom: {
+    group: 'local',
+    label: '完全自定义',
+    protocol: 'openai',
+    base_url: '',
+    default_model: '',
+    models: [],
+  },
+};
+
+const NOTE_TYPE_LABELS: Record<NoteCardType, string> = {
+  feynman_anchor: '白话锚点',
+  pitfall_refute: '错因驳斥',
+  extension_insight: '延伸拓展',
+};
+
+const INIT_STABILITY: Record<number, number> = { 1: 0.5, 2: 1.5, 3: 3.5, 4: 8.0 };
+const STATUS_PRIORITY: Record<string, number> = {
+  red: 0,
+  yellow: 1,
+  light_green: 2,
+  dark_green: 3,
+  unlearned: 4,
+};
+
+interface StaticKnowledgeBundle {
+  schema_version: string;
+  syllabus: {
+    subjects: DashboardPayload['subjects'];
+    chapters: Array<
+      Omit<ChapterItem, 'question_count' | 'note_count' | 'sub_points'> & {
+        sub_points: Array<{
+          id: string;
+          name: string;
+          feynman_worthy?: boolean;
+          textbook_anchor?: string;
+        }>;
+      }
+    >;
+    cross_edges: DashboardPayload['cross_edges'];
+  };
+  questions_by_chapter: Record<
+    string,
+    {
+      chapter_id: string;
+      questions: Array<Omit<QuizQuestion, 'history'>>;
+    }
+  >;
+  concepts: Record<string, { id: string; title: string; file: string; content: string }>;
+}
+
+interface SubPointMasteryRecord {
+  sub_point_id: string;
+  status: MasteryStatus;
+  total_attempts: number;
+  correct_count: number;
+  wrong_count: number;
+  guessed_count: number;
+  last_quiz_total: number;
+  last_quiz_wrong: number;
+  last_quiz_guessed: number;
+  feynman_passed: boolean;
+  feynman_count: number;
+  manual_override: string | null;
+  fsrs: FSRSState;
+  updated_at: string;
+}
+
+interface MasteryStateStore {
+  schema_version: string;
+  updated_at: string;
+  sub_points: Record<string, SubPointMasteryRecord>;
+}
+
+interface WrongQuestionRecord {
+  q_id: string;
+  chapter_id: string;
+  sub_point_id: string;
+  attempts: number;
+  wrong_count: number;
+  guessed_count: number;
+  status: 'active' | 'cleared';
+  last_user_answer?: string;
+  last_result?: string;
+  history: Array<{ at: string; selected: string; guessed: boolean; correct: boolean }>;
+}
+
+interface WrongQuestionsStore {
+  schema_version: string;
+  updated_at: string;
+  questions: Record<string, WrongQuestionRecord>;
+  recent_sessions: Array<{ at: string; chapter_id: string; total: number; wrong: number; guessed: number }>;
+}
+
+interface LLMConfigStored {
+  provider: string;
+  protocol: LLMProtocol;
+  base_url: string;
+  model: string;
+  api_key: string;
+  proxy_url: string;
+  updated_at: string | null;
+}
+
+// ---------- IndexedDB Key-Value Store (with localStorage fallback) ----------
+const IDB_NAME = 'copilot_408_local_v1';
+const IDB_STORE = 'kv';
+const LS_PREFIX = 'copilot408_v1_';
+
+let dbPromise: Promise<IDBDatabase | null> | null = null;
+
+function openDB(): Promise<IDBDatabase | null> {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve) => {
+    try {
+      if (typeof indexedDB === 'undefined') {
+        resolve(null);
+        return;
+      }
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+  return dbPromise;
+}
+
+async function kvGet<T>(key: string, fallback: T): Promise<T> {
+  const db = await openDB();
+  if (db) {
+    try {
+      const val = await new Promise<T | undefined>((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(key);
+        req.onsuccess = () => resolve(req.result as T | undefined);
+        req.onerror = () => reject(req.error);
+      });
+      if (val !== undefined && val !== null) return val;
+    } catch {
+      // fall through to localStorage
+    }
+  }
+  try {
+    const raw = localStorage.getItem(LS_PREFIX + key);
+    if (raw) return JSON.parse(raw) as T;
+  } catch {
+    // ignore
+  }
+  return fallback;
+}
+
+async function kvSet<T>(key: string, val: T): Promise<void> {
+  const db = await openDB();
+  if (db) {
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(val, key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      return;
+    } catch {
+      // fall through to localStorage
+    }
+  }
+  try {
+    localStorage.setItem(LS_PREFIX + key, JSON.stringify(val));
+  } catch {
+    // ignore quota error
+  }
+}
+
+// ---------- Static Knowledge Loader ----------
+let bundlePromise: Promise<StaticKnowledgeBundle> | null = null;
+
+async function getKnowledgeBundle(): Promise<StaticKnowledgeBundle> {
+  if (!bundlePromise) {
+    bundlePromise = fetch('./static_knowledge.json')
+      .then((res) => {
+        if (!res.ok) throw new Error(`无法加载离线知识包 (HTTP ${res.status})`);
+        return res.json() as Promise<StaticKnowledgeBundle>;
+      })
+      .catch((err) => {
+        bundlePromise = null;
+        throw err;
+      });
+  }
+  return bundlePromise;
+}
+
+// ---------- Date & FSRS-4.5 Math (1:1 parity with scripts/fsrs_engine.py) ----------
+function nowIso(): string {
+  return new Date().toISOString();
+}
+
+function todayStr(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function parseIsoDate(val: string | null | undefined): Date | null {
+  if (!val) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(val);
+  if (!m) return null;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+function addDays(base: Date, days: number): string {
+  const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + days);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function diffDays(a: Date, b: Date): number {
+  const ms =
+    Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) -
+    Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+  return Math.round(ms / 86400000);
+}
+
+function clamp(v: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+function defaultSubPointRecord(spId: string): SubPointMasteryRecord {
+  return {
+    sub_point_id: spId,
+    status: 'unlearned',
+    total_attempts: 0,
+    correct_count: 0,
+    wrong_count: 0,
+    guessed_count: 0,
+    last_quiz_total: 0,
+    last_quiz_wrong: 0,
+    last_quiz_guessed: 0,
+    feynman_passed: false,
+    feynman_count: 0,
+    manual_override: null,
+    fsrs: {
+      stability: 0,
+      difficulty: 5.0,
+      reps: 0,
+      lapses: 0,
+      last_rating: null,
+      last_review: null,
+      next_review: null,
+    },
+    updated_at: nowIso(),
+  };
+}
+
+function updateFsrs(prevFsrs: FSRSState | null | undefined, rating: 1 | 2 | 3 | 4): FSRSState {
+  const today = parseIsoDate(todayStr())!;
+  const s = Number(prevFsrs?.stability || 0);
+  const d = Number(prevFsrs?.difficulty || 5.0);
+  const reps = Number(prevFsrs?.reps || 0);
+  const lapses = Number(prevFsrs?.lapses || 0);
+  const lastDt = parseIsoDate(prevFsrs?.last_review);
+
+  let newS: number;
+  let newD: number;
+  let newReps: number;
+  let newLapses: number;
+
+  if (reps === 0 || s <= 0) {
+    newS = INIT_STABILITY[rating];
+    newD = clamp(5.0 - 1.15 * (rating - 3), 1.0, 10.0);
+    newReps = 1;
+    newLapses = lapses + (rating === 1 ? 1 : 0);
+  } else {
+    const elapsed = lastDt ? Math.max(0, diffDays(today, lastDt)) : 1;
+    const retrievability = Math.pow(1.0 + elapsed / Math.max(0.5, 9.0 * s), -1.0);
+    const dDelta = -0.65 * (rating - 3);
+    newD = clamp(0.9 * (d + dDelta) + 0.1 * 5.0, 1.0, 10.0);
+
+    if (rating === 1) {
+      newS = Math.max(0.5, Math.min(1.5, 0.28 * s));
+      newLapses = lapses + 1;
+      newReps = reps + 1;
+    } else {
+      const hardPenalty = rating === 2 ? 0.72 : 1.0;
+      const easyBonus = rating === 4 ? 1.45 : 1.0;
+      let growth =
+        Math.exp(0.55) *
+        (11.0 - newD) *
+        Math.pow(Math.max(s, 0.5), -0.18) *
+        (Math.exp(0.95 * (1.0 - retrievability)) - 0.15) *
+        hardPenalty *
+        easyBonus;
+      growth = Math.max(rating === 2 ? 0.25 : 0.55, growth);
+      newS = Math.min(365.0, s * (1.0 + growth));
+      newReps = reps + 1;
+      newLapses = lapses;
+    }
+  }
+
+  let intervalDays: number;
+  if (rating === 1) intervalDays = 1;
+  else if (rating === 2) intervalDays = Math.max(1, Math.min(7, Math.round(newS)));
+  else if (rating === 3) intervalDays = Math.max(2, Math.round(newS));
+  else intervalDays = Math.max(4, Math.round(newS));
+
+  return {
+    stability: Math.round(newS * 1000) / 1000,
+    difficulty: Math.round(newD * 1000) / 1000,
+    reps: newReps,
+    lapses: newLapses,
+    last_rating: rating,
+    last_review: todayStr(),
+    next_review: addDays(today, intervalDays),
+  };
+}
+
+function applyQuizOutcome(
+  prev: SubPointMasteryRecord | undefined,
+  spId: string,
+  total: number,
+  wrong: number,
+  guessed: number
+): SubPointMasteryRecord {
+  const rec: SubPointMasteryRecord = prev ? { ...prev, fsrs: { ...prev.fsrs } } : defaultSubPointRecord(spId);
+  const correct = Math.max(0, total - wrong);
+  rec.total_attempts += total;
+  rec.correct_count += correct;
+  rec.wrong_count += wrong;
+  rec.guessed_count += guessed;
+  rec.last_quiz_total = total;
+  rec.last_quiz_wrong = wrong;
+  rec.last_quiz_guessed = guessed;
+  rec.manual_override = null;
+
+  const wasDarkGreen = rec.status === 'dark_green' && Boolean(rec.feynman_passed);
+  let rating: 1 | 2 | 3 | 4;
+  if (wrong >= 1) {
+    rec.status = 'red';
+    rec.feynman_passed = false;
+    rating = 1;
+  } else if (guessed >= 1) {
+    rec.status = 'yellow';
+    rec.feynman_passed = false;
+    rating = 2;
+  } else if (wasDarkGreen) {
+    rec.status = 'dark_green';
+    rating = 4;
+  } else {
+    rec.status = 'light_green';
+    rating = 3;
+  }
+
+  rec.fsrs = updateFsrs(rec.fsrs, rating);
+  rec.updated_at = nowIso();
+  return rec;
+}
+
+function applyFeynmanEval(
+  prev: SubPointMasteryRecord | undefined,
+  spId: string,
+  result: 'pass' | 'yellow' | 'red'
+): SubPointMasteryRecord {
+  const rec: SubPointMasteryRecord = prev ? { ...prev, fsrs: { ...prev.fsrs } } : defaultSubPointRecord(spId);
+  rec.manual_override = null;
+  let rating: 1 | 2 | 3 | 4;
+  if (result === 'pass') {
+    rec.status = 'dark_green';
+    rec.feynman_passed = true;
+    rec.feynman_count += 1;
+    rating = 4;
+  } else if (result === 'yellow') {
+    rec.status = 'yellow';
+    rec.feynman_passed = false;
+    rating = 2;
+  } else {
+    rec.status = 'red';
+    rec.feynman_passed = false;
+    rating = 1;
+  }
+  rec.fsrs = updateFsrs(rec.fsrs, rating);
+  rec.updated_at = nowIso();
+  return rec;
+}
+
+function applyManualOverride(
+  prev: SubPointMasteryRecord | undefined,
+  spId: string,
+  action: 'ignore_false_positive' | 'mark_mastered' | 'reset'
+): SubPointMasteryRecord {
+  if (action === 'reset') return defaultSubPointRecord(spId);
+  const rec: SubPointMasteryRecord = prev ? { ...prev, fsrs: { ...prev.fsrs } } : defaultSubPointRecord(spId);
+  if (action === 'ignore_false_positive') {
+    rec.manual_override = 'ignored_false_positive';
+    if (rec.status === 'red' || rec.status === 'yellow') rec.status = 'light_green';
+    rec.fsrs = updateFsrs(rec.fsrs, 3);
+  } else if (action === 'mark_mastered') {
+    rec.manual_override = 'mastered';
+    rec.status = 'dark_green';
+    rec.feynman_passed = true;
+    rec.fsrs = updateFsrs(rec.fsrs, 4);
+  }
+  rec.updated_at = nowIso();
+  return rec;
+}
+
+function defaultMasteryStore(): MasteryStateStore {
+  return { schema_version: '1.0.0', updated_at: nowIso(), sub_points: {} };
+}
+
+function defaultWrongStore(): WrongQuestionsStore {
+  return { schema_version: '1.0.0', updated_at: nowIso(), questions: {}, recent_sessions: [] };
+}
+
+function defaultPending(): PendingSession {
+  return {
+    session_id: null,
+    status: 'idle',
+    trigger_mode: null,
+    chapter_id: null,
+    target_sub_points: [],
+    pinned_questions: [],
+    feynman_draft: '',
+    created_at: null,
+    updated_at: nowIso(),
+  };
+}
+
+function defaultLLMConfig(): LLMConfigStored {
+  return {
+    provider: 'deepseek',
+    protocol: 'openai',
+    base_url: 'https://api.deepseek.com/v1',
+    model: 'deepseek-chat',
+    api_key: '',
+    proxy_url: '',
+    updated_at: null,
+  };
+}
+
+function isLocalUrl(url: string): boolean {
+  const u = (url || '').toLowerCase();
+  return u.includes('127.0.0.1') || u.includes('localhost') || u.includes('://192.168.') || u.includes('://10.');
+}
+
+function isReasoningModel(model: string): boolean {
+  const m = (model || '').toLowerCase();
+  return ['reasoner', 'o1', 'o3', 'o4', 'deepseek-r1', 'qwq'].some((tok) => m.includes(tok));
+}
+
+function normalizeEndpoint(protocol: LLMProtocol, baseUrl: string, model = ''): string {
+  let url = (baseUrl || '').trim().replace(/\/+$/, '');
+  if (protocol === 'openai') {
+    if (url.includes('/chat/completions')) return url;
+    try {
+      const u = new URL(url);
+      if (!u.pathname || u.pathname === '/') return `${url}/v1/chat/completions`;
+    } catch {
+      // ignore
+    }
+    return `${url}/chat/completions`;
+  }
+  if (protocol === 'anthropic') {
+    if (url.endsWith('/v1/messages') || url.endsWith('/messages')) return url;
+    if (url.endsWith('/v1')) return `${url}/messages`;
+    return `${url}/v1/messages`;
+  }
+  if (protocol === 'gemini') {
+    if (url.includes(':generateContent')) return url;
+    if (!url.endsWith('/v1beta') && !url.endsWith('/v1')) {
+      try {
+        const u = new URL(url);
+        if (!u.pathname || u.pathname === '/') url = `${url}/v1beta`;
+      } catch {
+        // ignore
+      }
+    }
+    const cleanModel = model.startsWith('models/') ? model.slice(7) : model;
+    return `${url}/models/${encodeURIComponent(cleanModel)}:generateContent`;
+  }
+  return url;
+}
+
+function formatFetchError(err: unknown, url: string): string {
+  const msg = err instanceof Error ? err.message : String(err);
+  if (/failed to fetch|load failed|networkerror|cors/i.test(msg)) {
+    return `浏览器直连 ${url} 失败（网络不可达或该接口未开放浏览器跨域 CORS）。平板离线独立模式下建议优先使用支持浏览器直连的接口（DeepSeek / 硅基流动 / 智谱 GLM / Google Gemini / OpenRouter / Anthropic），或填写支持 CORS 的中转地址。`;
+  }
+  return msg;
+}
+
+async function fetchJsonDirect(
+  method: 'GET' | 'POST',
+  url: string,
+  headers: Record<string, string>,
+  body?: unknown,
+  timeoutMs = 75000
+): Promise<any> {
+  const ctrl = new AbortController();
+  const timer = window.setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: ctrl.signal,
+    });
+    const text = await res.text();
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}: ${text.slice(0, 280)}`);
+    }
+    return JSON.parse(text);
+  } catch (err) {
+    throw new Error(formatFetchError(err, url));
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+async function callLLMDirect(params: {
+  protocol: LLMProtocol;
+  base_url: string;
+  api_key: string;
+  model: string;
+  system_prompt: string;
+  messages: Array<{ role: 'user' | 'assistant'; content: string }>;
+  max_tokens?: number;
+  timeoutMs?: number;
+}): Promise<string> {
+  const { protocol, base_url, api_key, model, system_prompt, messages, max_tokens, timeoutMs } = params;
+  if (protocol === 'openai') {
+    const endpoint = normalizeEndpoint('openai', base_url, model);
+    const body: Record<string, unknown> = {
+      model,
+      messages: [{ role: 'system', content: system_prompt }, ...messages],
+      stream: false,
+    };
+    if (!isReasoningModel(model)) body.temperature = 0.35;
+    if (max_tokens !== undefined) {
+      const low = model.toLowerCase();
+      if (low.startsWith('o1') || low.startsWith('o3') || low.startsWith('o4')) {
+        body.max_completion_tokens = Math.max(max_tokens, 128);
+      } else {
+        body.max_tokens = max_tokens;
+      }
+    }
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    };
+    if (api_key) {
+      headers.Authorization = `Bearer ${api_key}`;
+      if (endpoint.toLowerCase().includes('.openai.azure.com') || endpoint.toLowerCase().includes('.cognitiveservices.azure.com')) {
+        headers['api-key'] = api_key;
+      }
+    }
+    const data = await fetchJsonDirect('POST', endpoint, headers, body, timeoutMs);
+    const msg = data?.choices?.[0]?.message;
+    const content = String(msg?.content || msg?.reasoning_content || '').trim();
+    if (!content) throw new Error('模型返回为空（choices 为空）');
+    return content;
+  }
+
+  if (protocol === 'anthropic') {
+    const endpoint = normalizeEndpoint('anthropic', base_url, model);
+    const body: Record<string, unknown> = {
+      model,
+      max_tokens: max_tokens || 2048,
+      system: system_prompt,
+      messages: messages.map((m) => ({ role: m.role, content: m.content })),
+    };
+    if (!isReasoningModel(model)) body.temperature = 0.35;
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
+    };
+    if (api_key) headers['x-api-key'] = api_key;
+    const data = await fetchJsonDirect('POST', endpoint, headers, body, timeoutMs);
+    const blocks = Array.isArray(data?.content) ? data.content : [];
+    const out = blocks
+      .filter((b: any) => b?.type === 'text')
+      .map((b: any) => String(b.text || ''))
+      .join('\n')
+      .trim();
+    if (!out) throw new Error('Anthropic 接口返回空文本');
+    return out;
+  }
+
+  if (protocol === 'gemini') {
+    const endpoint = normalizeEndpoint('gemini', base_url, model);
+    const body: Record<string, any> = {
+      systemInstruction: { parts: [{ text: system_prompt }] },
+      contents: messages.map((m) => ({
+        role: m.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: m.content }],
+      })),
+      generationConfig: { temperature: 0.35 },
+    };
+    if (max_tokens !== undefined) body.generationConfig.maxOutputTokens = max_tokens;
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    };
+    if (api_key) headers['x-goog-api-key'] = api_key;
+    const data = await fetchJsonDirect('POST', endpoint, headers, body, timeoutMs);
+    const parts = data?.candidates?.[0]?.content?.parts || [];
+    const out = parts
+      .filter((p: any) => !p?.thought)
+      .map((p: any) => String(p?.text || ''))
+      .join('\n')
+      .trim();
+    if (!out) throw new Error('Gemini 接口返回空文本');
+    return out;
+  }
+
+  throw new Error(`不支持的协议: ${protocol}`);
+}
+
+function buildWakePrompt(pending: PendingSession): string {
+  const modeMap: Record<string, string> = {
+    quiz_review: '错题与蒙题深度复盘',
+    feynman_prep: '60 秒闭卷费曼反黑话追问',
+    variant_drill: '旧题隐选项 + 改条件变式抽查',
+    free_qa: '自由探索提问（不扣掌握度）',
+  };
+  const modeLabel = modeMap[pending.trigger_mode || 'quiz_review'] || '深度复盘';
+  const sps = pending.target_sub_points.join('、') || pending.chapter_id || '当前章节';
+  const qCount = pending.pinned_questions.length;
+  return `请你读取 408-study-copilot 交接单，针对微考点「${sps}」（已钉入 ${qCount} 道题）启动【${modeLabel}】。`;
+}
+
+function toPublicLLMConfig(cfg: LLMConfigStored): LLMConfigPublic {
+  const key = cfg.api_key || '';
+  const masked = key ? (key.length > 10 ? `${key.slice(0, 4)}****${key.slice(-4)}` : '****') : '';
+  return {
+    configured: Boolean(cfg.base_url && cfg.model && (key || isLocalUrl(cfg.base_url))),
+    provider: cfg.provider,
+    protocol: cfg.protocol,
+    base_url: cfg.base_url,
+    model: cfg.model,
+    proxy_url: cfg.proxy_url || '',
+    has_api_key: Boolean(key),
+    api_key_preview: masked,
+    presets: PROVIDER_PRESETS,
+  };
+}
+
+function computeDueQueue(
+  bundle: StaticKnowledgeBundle,
+  mastery: MasteryStateStore,
+  wrongQ: WrongQuestionsStore
+): DueQueueItem[] {
+  const todayDt = parseIsoDate(todayStr())!;
+  const spWrongQids: Record<string, string[]> = {};
+  for (const [qid, qrec] of Object.entries(wrongQ.questions)) {
+    if (qrec.status === 'active' && (qrec.wrong_count > 0 || qrec.guessed_count > 0) && qrec.sub_point_id) {
+      (spWrongQids[qrec.sub_point_id] ||= []).push(qid);
+    }
+  }
+
+  const queue: DueQueueItem[] = [];
+  for (const ch of bundle.syllabus.chapters) {
+    for (const sp of ch.sub_points) {
+      const st = mastery.sub_points[sp.id];
+      if (!st || st.status === 'unlearned' || st.manual_override === 'ignored_false_positive') continue;
+      const nextDt = parseIsoDate(st.fsrs?.next_review);
+      const isOverdue = nextDt !== null && diffDays(todayDt, nextDt) >= 0;
+      const wrongIds = spWrongQids[sp.id] || [];
+      const needsImmediate = (st.status === 'red' || st.status === 'yellow') && (isOverdue || wrongIds.length > 0);
+      if (isOverdue || needsImmediate) {
+        queue.push({
+          sub_point_id: sp.id,
+          sub_point_name: sp.name,
+          chapter_id: ch.id,
+          chapter_title: ch.title,
+          subject: ch.subject,
+          status: st.status,
+          feynman_worthy: sp.feynman_worthy !== false,
+          next_review: st.fsrs?.next_review || null,
+          overdue_days: nextDt ? diffDays(todayDt, nextDt) : 0,
+          stability: st.fsrs?.stability || 0,
+          wrong_q_ids: wrongIds,
+          reason:
+            st.status === 'red'
+              ? '盲区红点待修复'
+              : st.status === 'yellow'
+              ? '蒙题黄点待加固'
+              : 'FSRS 遗忘临界点到期',
+        });
+      }
+    }
+  }
+  queue.sort((a, b) => {
+    const pa = STATUS_PRIORITY[a.status] ?? 9;
+    const pb = STATUS_PRIORITY[b.status] ?? 9;
+    if (pa !== pb) return pa - pb;
+    if (b.overdue_days !== a.overdue_days) return b.overdue_days - a.overdue_days;
+    if (b.wrong_q_ids.length !== a.wrong_q_ids.length) return b.wrong_q_ids.length - a.wrong_q_ids.length;
+    return a.sub_point_id.localeCompare(b.sub_point_id);
+  });
+  return queue;
+}
+
+// ---------- Public Local Engine Methods (1:1 parity with api.ts) ----------
+export const localEngine = {
+  async getDashboard(): Promise<DashboardPayload> {
+    const [bundle, mastery, wrongQ, pending, notes] = await Promise.all([
+      getKnowledgeBundle(),
+      kvGet<MasteryStateStore>('mastery_state', defaultMasteryStore()),
+      kvGet<WrongQuestionsStore>('wrong_questions', defaultWrongStore()),
+      kvGet<PendingSession>('pending_session', defaultPending()),
+      kvGet<NoteCard[]>('notes', []),
+    ]);
+
+    const statusTotals: Record<MasteryStatus, number> = {
+      unlearned: 0,
+      red: 0,
+      yellow: 0,
+      light_green: 0,
+      dark_green: 0,
+    };
+
+    const noteCountByCh: Record<string, number> = {};
+    for (const n of notes) {
+      noteCountByCh[n.chapter_id] = (noteCountByCh[n.chapter_id] || 0) + 1;
+    }
+
+    const enrichedChapters: ChapterItem[] = bundle.syllabus.chapters.map((ch) => {
+      const qBank = bundle.questions_by_chapter[ch.id];
+      const qCount = qBank?.questions?.length || 0;
+      const subPoints: SubPointItem[] = ch.sub_points.map((sp) => {
+        const st = mastery.sub_points[sp.id] || defaultSubPointRecord(sp.id);
+        const status = (st.status || 'unlearned') as MasteryStatus;
+        statusTotals[status] = (statusTotals[status] || 0) + 1;
+        return {
+          id: sp.id,
+          name: sp.name,
+          feynman_worthy: sp.feynman_worthy !== false,
+          textbook_anchor: sp.textbook_anchor,
+          chapter_id: ch.id,
+          chapter_title: ch.title,
+          subject: ch.subject,
+          status,
+          total_attempts: st.total_attempts,
+          correct_count: st.correct_count,
+          wrong_count: st.wrong_count,
+          guessed_count: st.guessed_count,
+          feynman_passed: Boolean(st.feynman_passed),
+          manual_override: st.manual_override,
+          fsrs: st.fsrs,
+          has_questions: qCount > 0,
+        };
+      });
+      return {
+        ...ch,
+        question_count: qCount,
+        note_count: noteCountByCh[ch.id] || 0,
+        sub_points: subPoints,
+      };
+    });
+
+    const dueQueue = computeDueQueue(bundle, mastery, wrongQ);
+    return {
+      subjects: bundle.syllabus.subjects,
+      chapters: enrichedChapters,
+      cross_edges: bundle.syllabus.cross_edges,
+      due_queue: dueQueue,
+      summary: {
+        total_chapters: enrichedChapters.length,
+        ready_quiz_chapters: enrichedChapters.filter((c) => c.question_count > 0).length,
+        total_sub_points: Object.values(statusTotals).reduce((a, b) => a + b, 0),
+        status_counts: statusTotals,
+        due_count: dueQueue.length,
+        total_notes: notes.length,
+        raw_textbook_ready: false,
+      },
+      pending_session: pending,
+      data_dir: '平板/浏览器本地 IndexedDB（离线独立态）',
+    };
+  },
+
+  async getChapterQuiz(chapterId: string, mode: 'all' | 'review' = 'all', subPoint = ''): Promise<ChapterQuizPayload> {
+    const [bundle, mastery, wrongQ] = await Promise.all([
+      getKnowledgeBundle(),
+      kvGet<MasteryStateStore>('mastery_state', defaultMasteryStore()),
+      kvGet<WrongQuestionsStore>('wrong_questions', defaultWrongStore()),
+    ]);
+    const ch = bundle.syllabus.chapters.find((c) => c.id === chapterId);
+    if (!ch) throw new Error(`未找到章节: ${chapterId}`);
+
+    const rawQs = bundle.questions_by_chapter[chapterId]?.questions || [];
+    const sorted = [...rawQs].sort((a, b) => {
+      const ra = a.source === 'real_408' ? 0 : 1;
+      const rb = b.source === 'real_408' ? 0 : 1;
+      if (ra !== rb) return ra - rb;
+      const ya = -(a.year || 0);
+      const yb = -(b.year || 0);
+      if (ya !== yb) return ya - yb;
+      return a.q_id.localeCompare(b.q_id);
+    });
+
+    const enrichedQs: QuizQuestion[] = [];
+    for (const q of sorted) {
+      if (subPoint && q.sub_point_id !== subPoint) continue;
+      const hist = wrongQ.questions[q.q_id];
+      const wasWrongOrGuessed = Boolean(
+        hist && hist.status === 'active' && (hist.wrong_count > 0 || hist.guessed_count > 0)
+      );
+      if (mode === 'review' && !wasWrongOrGuessed) continue;
+      enrichedQs.push({
+        ...q,
+        history: {
+          attempts: hist?.attempts || 0,
+          wrong_count: hist?.wrong_count || 0,
+          guessed_count: hist?.guessed_count || 0,
+          last_result: hist?.last_result || null,
+          blind_recommended: wasWrongOrGuessed,
+        },
+      });
+    }
+
+    const chById = new Map(bundle.syllabus.chapters.map((c) => [c.id, c]));
+    const spList: SubPointItem[] = ch.sub_points.map((sp) => {
+      const st = mastery.sub_points[sp.id] || defaultSubPointRecord(sp.id);
+      return {
+        id: sp.id,
+        name: sp.name,
+        feynman_worthy: sp.feynman_worthy !== false,
+        textbook_anchor: sp.textbook_anchor,
+        chapter_id: ch.id,
+        chapter_title: ch.title,
+        subject: ch.subject,
+        status: st.status,
+        total_attempts: st.total_attempts,
+        correct_count: st.correct_count,
+        wrong_count: st.wrong_count,
+        guessed_count: st.guessed_count,
+        feynman_passed: Boolean(st.feynman_passed),
+        manual_override: st.manual_override,
+        fsrs: st.fsrs,
+        has_questions: rawQs.length > 0,
+      };
+    });
+
+    return {
+      chapter: {
+        ...ch,
+        question_count: rawQs.length,
+        note_count: 0,
+        sub_points: spList,
+        cross_link_details: ch.cross_links
+          .map((cid) => chById.get(cid))
+          .filter(Boolean)
+          .map((c) => ({ id: c!.id, title: c!.title, subject: c!.subject })),
+      },
+      mode,
+      total_in_bank: rawQs.length,
+      questions: enrichedQs,
+    };
+  },
+
+  async submitQuiz(
+    chapterId: string,
+    answers: Array<{ q_id: string; selected: string; guessed: boolean }>
+  ): Promise<QuizSubmitResponse> {
+    const [bundle, mastery, wrongQ] = await Promise.all([
+      getKnowledgeBundle(),
+      kvGet<MasteryStateStore>('mastery_state', defaultMasteryStore()),
+      kvGet<WrongQuestionsStore>('wrong_questions', defaultWrongStore()),
+    ]);
+    const qbank = bundle.questions_by_chapter[chapterId];
+    if (!qbank) throw new Error(`该章节暂无题库: ${chapterId}`);
+
+    const ch = bundle.syllabus.chapters.find((c) => c.id === chapterId);
+    const spNameMap = new Map((ch?.sub_points || []).map((s) => [s.id, s.name]));
+    const spFeynmanMap = new Map((ch?.sub_points || []).map((s) => [s.id, s.feynman_worthy !== false]));
+    const qById = new Map(qbank.questions.map((q) => [q.q_id, q]));
+
+    const gradedItems: GradedQuestion[] = [];
+    const problemWall: GradedQuestion[] = [];
+    const spTally: Record<string, { total: number; wrong: number; guessed: number }> = {};
+
+    for (const ans of answers) {
+      const q = qById.get(ans.q_id);
+      if (!q) continue;
+      const selected = (ans.selected || '').trim().toUpperCase();
+      const official = (q.official_answer || '').trim().toUpperCase();
+      const isCorrect = selected === official;
+      const guessed = Boolean(ans.guessed);
+      const spid = q.sub_point_id;
+
+      const bucket = (spTally[spid] ||= { total: 0, wrong: 0, guessed: 0 });
+      bucket.total += 1;
+      if (!isCorrect) bucket.wrong += 1;
+      else if (guessed) bucket.guessed += 1;
+
+      const qrec: WrongQuestionRecord = wrongQ.questions[q.q_id] || {
+        q_id: q.q_id,
+        chapter_id: chapterId,
+        sub_point_id: spid,
+        attempts: 0,
+        wrong_count: 0,
+        guessed_count: 0,
+        status: 'cleared',
+        history: [],
+      };
+      qrec.attempts += 1;
+      qrec.last_user_answer = selected;
+      qrec.last_result = !isCorrect ? 'wrong' : guessed ? 'guessed_correct' : 'correct';
+      if (!isCorrect) {
+        qrec.wrong_count += 1;
+        qrec.status = 'active';
+      } else if (guessed) {
+        qrec.guessed_count += 1;
+        qrec.status = 'active';
+      } else {
+        qrec.status = 'cleared';
+      }
+      qrec.history = [...qrec.history, { at: nowIso(), selected, guessed, correct: isCorrect }].slice(-15);
+      wrongQ.questions[q.q_id] = qrec;
+
+      const graded: GradedQuestion = {
+        q_id: q.q_id,
+        sub_point_id: spid,
+        sub_point_name: spNameMap.get(spid) || spid,
+        source: q.source,
+        year: q.year,
+        stem: q.stem,
+        options: q.options,
+        selected,
+        official_answer: official,
+        is_correct: isCorrect,
+        guessed,
+        rubric_points: q.rubric_points,
+        textbook_ref: q.textbook_ref || '',
+      };
+      gradedItems.push(graded);
+      if (!isCorrect || guessed) problemWall.push(graded);
+    }
+
+    const subPointResults: SubPointSubmitResult[] = [];
+    const targetSps: string[] = [];
+    for (const [spid, counts] of Object.entries(spTally)) {
+      const prev = mastery.sub_points[spid];
+      const oldStatus: MasteryStatus = prev?.status || 'unlearned';
+      const updated = applyQuizOutcome(prev, spid, counts.total, counts.wrong, counts.guessed);
+      mastery.sub_points[spid] = updated;
+      if (
+        updated.status === 'red' ||
+        updated.status === 'yellow' ||
+        (updated.status === 'light_green' && spFeynmanMap.get(spid) !== false)
+      ) {
+        targetSps.push(spid);
+      }
+      subPointResults.push({
+        sub_point_id: spid,
+        sub_point_name: spNameMap.get(spid) || spid,
+        feynman_worthy: spFeynmanMap.get(spid) !== false,
+        total: counts.total,
+        wrong: counts.wrong,
+        guessed: counts.guessed,
+        accuracy: Math.round(((counts.total - counts.wrong) / Math.max(1, counts.total)) * 10000) / 10000,
+        old_status: oldStatus,
+        new_status: updated.status,
+        next_review: updated.fsrs.next_review || todayStr(),
+      });
+    }
+
+    subPointResults.sort((a, b) => b.wrong - a.wrong || b.guessed - a.guessed || a.sub_point_id.localeCompare(b.sub_point_id));
+
+    const wrongN = gradedItems.filter((g) => !g.is_correct).length;
+    const guessedN = gradedItems.filter((g) => g.is_correct && g.guessed).length;
+    mastery.updated_at = nowIso();
+    wrongQ.updated_at = nowIso();
+    wrongQ.recent_sessions = [
+      ...wrongQ.recent_sessions,
+      { at: nowIso(), chapter_id: chapterId, total: gradedItems.length, wrong: wrongN, guessed: guessedN },
+    ].slice(-30);
+
+    const sessionId = `sess_${Math.random().toString(16).slice(2, 12)}`;
+    const weakSps = subPointResults.filter((r) => r.new_status === 'red' || r.new_status === 'yellow').map((r) => r.sub_point_id);
+    const pendingPayload: PendingSession = {
+      session_id: sessionId,
+      status: problemWall.length > 0 || targetSps.length > 0 ? 'pending' : 'idle',
+      trigger_mode: problemWall.length > 0 ? 'quiz_review' : 'feynman_prep',
+      chapter_id: chapterId,
+      target_sub_points: weakSps.length > 0 ? weakSps : targetSps.slice(0, 2),
+      pinned_questions: problemWall.map((p) => ({
+        q_id: p.q_id,
+        sub_point_id: p.sub_point_id,
+        selected: p.selected,
+        official_answer: p.official_answer,
+        guessed: p.guessed,
+        is_correct: p.is_correct,
+        textbook_ref: p.textbook_ref,
+      })),
+      feynman_draft: '',
+      created_at: nowIso(),
+      updated_at: nowIso(),
+    };
+
+    await Promise.all([
+      kvSet('mastery_state', mastery),
+      kvSet('wrong_questions', wrongQ),
+      kvSet('pending_session', pendingPayload),
+    ]);
+
+    return {
+      session_id: sessionId,
+      chapter_id: chapterId,
+      summary: {
+        total: gradedItems.length,
+        correct: gradedItems.length - wrongN,
+        wrong: wrongN,
+        guessed_correct: guessedN,
+        accuracy: Math.round(((gradedItems.length - wrongN) / Math.max(1, gradedItems.length)) * 10000) / 10000,
+      },
+      sub_point_results: subPointResults,
+      problem_wall: problemWall,
+      graded_items: gradedItems,
+      pending_session: pendingPayload,
+    };
+  },
+
+  async postFeynmanIntent(payload: {
+    chapter_id?: string;
+    trigger_mode?: 'quiz_review' | 'feynman_prep' | 'variant_drill' | 'free_qa';
+    target_sub_points?: string[];
+    pinned_questions?: PinnedQuestion[];
+    feynman_draft?: string;
+  }): Promise<{ pending_session: PendingSession; wake_prompt: string }> {
+    const prev = await kvGet<PendingSession>('pending_session', defaultPending());
+    const next: PendingSession = {
+      session_id: prev.session_id || `sess_${Math.random().toString(16).slice(2, 12)}`,
+      status: 'pending',
+      trigger_mode: payload.trigger_mode ?? prev.trigger_mode ?? 'feynman_prep',
+      chapter_id: payload.chapter_id ?? prev.chapter_id ?? 'co_03_cache',
+      target_sub_points: payload.target_sub_points ?? prev.target_sub_points ?? [],
+      pinned_questions: payload.pinned_questions ?? prev.pinned_questions ?? [],
+      feynman_draft: payload.feynman_draft ?? prev.feynman_draft ?? '',
+      created_at: prev.created_at || nowIso(),
+      updated_at: nowIso(),
+    };
+    await kvSet('pending_session', next);
+    return { pending_session: next, wake_prompt: buildWakePrompt(next) };
+  },
+
+  async getLLMConfig(): Promise<LLMConfigPublic> {
+    const cfg = await kvGet<LLMConfigStored>('llm_config', defaultLLMConfig());
+    return toPublicLLMConfig(cfg);
+  },
+
+  async saveLLMConfig(payload: {
+    provider?: string;
+    protocol?: LLMProtocol;
+    base_url?: string;
+    model?: string;
+    api_key?: string;
+    proxy_url?: string;
+    clear_key?: boolean;
+  }): Promise<LLMConfigPublic> {
+    const prev = await kvGet<LLMConfigStored>('llm_config', defaultLLMConfig());
+    const next: LLMConfigStored = {
+      provider: payload.provider ?? prev.provider,
+      protocol: payload.protocol ?? prev.protocol ?? 'openai',
+      base_url: (payload.base_url ?? prev.base_url).trim().replace(/\/+$/, ''),
+      model: (payload.model ?? prev.model).trim(),
+      api_key: payload.clear_key
+        ? ''
+        : payload.api_key && payload.api_key.trim()
+        ? payload.api_key.trim()
+        : prev.api_key,
+      proxy_url: (payload.proxy_url ?? prev.proxy_url ?? '').trim(),
+      updated_at: nowIso(),
+    };
+    await kvSet('llm_config', next);
+    return toPublicLLMConfig(next);
+  },
+
+  async testLLMConnection(payload: {
+    protocol?: LLMProtocol;
+    base_url?: string;
+    model?: string;
+    api_key?: string;
+    proxy_url?: string;
+  }): Promise<LLMTestResult> {
+    const prev = await kvGet<LLMConfigStored>('llm_config', defaultLLMConfig());
+    const protocol = payload.protocol || prev.protocol || 'openai';
+    const base_url = (payload.base_url || prev.base_url || '').trim().replace(/\/+$/, '');
+    const model = (payload.model || prev.model || '').trim();
+    const api_key = (payload.api_key || '').trim() || prev.api_key;
+
+    if (!base_url || !model) return { ok: false, error: '请先填写 Base URL 与模型名称' };
+    if (!api_key && !isLocalUrl(base_url)) return { ok: false, error: '云端接口需要填写 API Key（本地 Ollama 可留空）' };
+
+    const t0 = performance.now();
+    try {
+      const reply = await callLLMDirect({
+        protocol,
+        base_url,
+        api_key,
+        model,
+        system_prompt: '你是测试助手，只需简短回复 OK。',
+        messages: [{ role: 'user', content: 'ping' }],
+        max_tokens: 16,
+        timeoutMs: 25000,
+      });
+      return {
+        ok: true,
+        latency_ms: Math.round(performance.now() - t0),
+        model,
+        protocol,
+        preview: reply.slice(0, 40),
+      };
+    } catch (err: any) {
+      return {
+        ok: false,
+        latency_ms: Math.round(performance.now() - t0),
+        error: err?.message || '连接失败',
+      };
+    }
+  },
+
+  async fetchLLMModels(payload: {
+    protocol?: LLMProtocol;
+    base_url?: string;
+    api_key?: string;
+    proxy_url?: string;
+  }): Promise<LLMModelsResult> {
+    const prev = await kvGet<LLMConfigStored>('llm_config', defaultLLMConfig());
+    const protocol = payload.protocol || prev.protocol || 'openai';
+    const base_url = (payload.base_url || prev.base_url || '').trim().replace(/\/+$/, '');
+    const api_key = (payload.api_key || '').trim() || prev.api_key;
+    if (!base_url) return { ok: false, models: [], error: '请先填写 Base URL' };
+
+    try {
+      if (protocol === 'gemini') {
+        const root = base_url.endsWith('/v1beta') || base_url.endsWith('/v1') ? base_url : `${base_url}/v1beta`;
+        const headers: Record<string, string> = { Accept: 'application/json' };
+        if (api_key) headers['x-goog-api-key'] = api_key;
+        const data = await fetchJsonDirect('GET', `${root}/models`, headers, undefined, 15000);
+        const models = (data?.models || [])
+          .filter((m: any) => Array.isArray(m?.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+          .map((m: any) => String(m?.name || '').replace(/^models\//, ''))
+          .filter(Boolean)
+          .sort()
+          .slice(0, 80);
+        return { ok: true, models };
+      }
+
+      if (protocol === 'anthropic') {
+        const root = base_url.endsWith('/v1') ? base_url : `${base_url}/v1`;
+        const headers: Record<string, string> = {
+          Accept: 'application/json',
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true',
+        };
+        if (api_key) headers['x-api-key'] = api_key;
+        const data = await fetchJsonDirect('GET', `${root}/models`, headers, undefined, 15000);
+        const models = (data?.data || []).map((m: any) => String(m?.id || '')).filter(Boolean).slice(0, 80);
+        return { ok: true, models };
+      }
+
+      const cleanBase = base_url.endsWith('/chat/completions')
+        ? base_url.slice(0, -'/chat/completions'.length)
+        : base_url;
+      let modelsUrl = `${cleanBase}/models`;
+      try {
+        const u = new URL(cleanBase);
+        if (!u.pathname || u.pathname === '/') modelsUrl = `${cleanBase}/v1/models`;
+      } catch {
+        // ignore
+      }
+      const headers: Record<string, string> = { Accept: 'application/json' };
+      if (api_key) headers.Authorization = `Bearer ${api_key}`;
+      const data = await fetchJsonDirect('GET', modelsUrl, headers, undefined, 15000);
+      const models = (data?.data || []).map((m: any) => String(m?.id || '')).filter(Boolean).sort().slice(0, 120);
+      return { ok: true, models };
+    } catch (err: any) {
+      return { ok: false, models: [], error: err?.message || '拉取失败' };
+    }
+  },
+
+  async sendChat(payload: {
+    chapter_id: string;
+    trigger_mode: 'quiz_review' | 'feynman_prep' | 'variant_drill' | 'free_qa';
+    target_sub_points: string[];
+    pinned_questions: PinnedQuestion[];
+    messages: Array<{ role: 'user' | 'assistant'; content: string }>;
+  }): Promise<{
+    needs_config: boolean;
+    reply: string;
+    model?: string;
+    slice_sources: Array<{ ref: string; source_mode: string; title: string; lines: string }>;
+    actions_applied: { evals: any[]; notes: NoteCard[]; receipts: string[] };
+  }> {
+    const cfg = await kvGet<LLMConfigStored>('llm_config', defaultLLMConfig());
+    if (!cfg.base_url || !cfg.model || (!cfg.api_key && !isLocalUrl(cfg.base_url))) {
+      return {
+        needs_config: true,
+        reply:
+          '尚未配置右侧对话框的模型接口。请点击右上角「⚙️」选一个平台（平板离线推荐 DeepSeek / 硅基流动 / 智谱 / Gemini / OpenRouter）填入 API Key，10 秒即可开聊。',
+        slice_sources: [],
+        actions_applied: { evals: [], notes: [], receipts: [] },
+      };
+    }
+
+    const bundle = await getKnowledgeBundle();
+    const chMap = new Map(bundle.syllabus.chapters.map((c) => [c.id, c]));
+    const spToCh = new Map<string, string>();
+    for (const c of bundle.syllabus.chapters) {
+      for (const sp of c.sub_points) spToCh.set(sp.id, c.id);
+    }
+
+    const qBlocks: string[] = [];
+    for (const pq of payload.pinned_questions.slice(0, 6)) {
+      const cid = spToCh.get(pq.sub_point_id) || payload.chapter_id;
+      const fullQ = bundle.questions_by_chapter[cid]?.questions.find((q) => q.q_id === pq.q_id);
+      if (fullQ) {
+        qBlocks.push(
+          `### 题目 ${pq.q_id}（考点：${fullQ.sub_point_id}）\n` +
+            `题干：${fullQ.stem}\n` +
+            `选项：\n${fullQ.options.join('\n')}\n` +
+            `官方标准答案：${fullQ.official_answer} | 用户作答：${pq.selected || '未答'} | 蒙的：${Boolean(pq.guessed)}\n` +
+            `官方采分与排错依据：${fullQ.rubric_points.join('；')}`
+        );
+      }
+    }
+
+    const sliceSources: Array<{ ref: string; source_mode: string; title: string; lines: string }> = [];
+    const sliceBlocks: string[] = [];
+    const refs = Array.from(
+      new Set([
+        ...payload.target_sub_points.filter(Boolean),
+        ...(payload.target_sub_points.length === 0 && payload.chapter_id ? [payload.chapter_id] : []),
+      ])
+    ).slice(0, 3);
+
+    for (const ref of refs) {
+      const ch = chMap.get(ref) || chMap.get(spToCh.get(ref) || '');
+      const cid = (ch?.concept_ref || '').split('#')[0].trim();
+      const doc = cid ? bundle.concepts[cid] : undefined;
+      if (doc) {
+        const lines = doc.content.split(/\r?\n/);
+        const endLine = Math.min(lines.length, 75);
+        sliceSources.push({
+          ref,
+          source_mode: 'distilled_patch',
+          title: doc.title,
+          lines: `L1-L${endLine}`,
+        });
+        sliceBlocks.push(
+          `### 考官内参 [distilled_patch] ${doc.title} (1-${endLine}行)\n${lines.slice(0, endLine).join('\n').slice(0, 2200)}`
+        );
+      }
+    }
+
+    const chInfo = chMap.get(payload.chapter_id);
+    const header = chInfo
+      ? `当前章节：${chInfo.title} (${payload.chapter_id})\n王道范围：${chInfo.wangdao_scope}\n原教材深挖重点：${chInfo.textbook_depth}`
+      : `当前章节：${payload.chapter_id || '通用 408'}`;
+
+    const sections = [header];
+    if (qBlocks.length) sections.push(`## 用户拖入的题目与确定性官方答案（严禁编造或推翻确定答案）\n${qBlocks.join('\n\n')}`);
+    if (sliceBlocks.length) sections.push(`## 原教材/考官内参切片（仅作纠偏依据，绝不整篇照搬甩给用户）\n${sliceBlocks.join('\n\n')}`);
+
+    const modeRules: Record<string, string> = {
+      quiz_review: '当前处于【错题复盘模式】：聚焦拆解用户错选原因、干扰项陷阱与底层机制，再抛 1 个短追问确认用户真懂；允许在确认讲透后输出 eval。',
+      feynman_prep: '当前处于【费曼输出模式】：化身较真小白，用户未闭卷口述前绝不剧透答案；拦截一切“硬件自动处理/内部机制/保存现场”类黑话，最多追问 2~3 轮防疲劳熔断；讲透则输出 eval=pass 升深绿。',
+      variant_drill: '当前处于【变式抽查模式】：严禁贴出原题 ABCD 选项！隐去选项直接提问，或改写 1 个前置条件考变式；答对则输出 eval=pass 或 yellow，错则 red。',
+      free_qa: '当前处于【自由延伸提问模式】：畅所欲言解答 408 原理与跨科拓展。严禁输出任何 eval（永不把探索提问标红标黄），有高价值洞察时可输出 extension_insight 短卡。',
+    };
+
+    const systemPrompt = `你是 408 Study Copilot 的严苛考官与认知编译器，服务于目标 115~135+ 的计算机考研 408 考生。
+
+核心红线：
+1. 绝不生成“本章完美总结 / 万字笔记”，回复保持精准克制、直击软硬件底层因果，可用 LaTeX 公式（$...$）和简短代码块。
+2. 严禁盲信或编造教材结论，严格依据下方给出的原教材切片与确定性官方采分点作答。
+3. ${modeRules[payload.trigger_mode] || modeRules.quiz_review}
+4. 自主识别高价值短卡与掌握度更新协议：
+   - 当本轮对话出现值得考前 10 秒唤醒的精华，或在非 free_qa 模式下可以判定微考点掌握度时，请在回复**最末尾**附加标签（系统会自动解析并隐藏）：
+<copilot_actions>
+{
+  "evals": [{"sub_point_id": "微考点ID", "result": "pass|yellow|red"}],
+  "notes": [{"chapter_id": "章节ID", "sub_point_id": "微考点ID", "type": "feynman_anchor|pitfall_refute|extension_insight", "title": "10字内短标题", "body": "1到2句精炼大白话", "source": "auto_user_quote|skill_auto"}]
+}
+</copilot_actions>
+   - 在 free_qa 模式下，evals 必须为空数组 []。
+
+---
+${sections.join('\n\n')}`;
+
+    const rawReply = await callLLMDirect({
+      protocol: cfg.protocol,
+      base_url: cfg.base_url,
+      api_key: cfg.api_key,
+      model: cfg.model,
+      system_prompt: systemPrompt,
+      messages: payload.messages.slice(-14),
+    });
+
+    const actionsRe = /<copilot_actions>\s*([\s\S]*?)\s*<\/copilot_actions>/i;
+    const match = actionsRe.exec(rawReply);
+    const cleanReply = rawReply.replace(actionsRe, '').trim();
+    const appliedEvals: any[] = [];
+    const appliedNotes: NoteCard[] = [];
+    const receipts: string[] = [];
+
+    if (match) {
+      try {
+        const parsed = JSON.parse(match[1]);
+        if (payload.trigger_mode !== 'free_qa' && Array.isArray(parsed.evals) && parsed.evals.length > 0) {
+          const mastery = await kvGet<MasteryStateStore>('mastery_state', defaultMasteryStore());
+          for (const ev of parsed.evals) {
+            const spid = String(ev?.sub_point_id || '').trim();
+            const res = String(ev?.result || '').trim();
+            if (spid && (res === 'pass' || res === 'yellow' || res === 'red')) {
+              const oldStatus = mastery.sub_points[spid]?.status || 'unlearned';
+              const updated = applyFeynmanEval(mastery.sub_points[spid], spid, res);
+              mastery.sub_points[spid] = updated;
+              appliedEvals.push({ sub_point_id: spid, old_status: oldStatus, new_status: updated.status });
+              receipts.push(`节点 \`${spid}\`: ${oldStatus} → ${updated.status} (FSRS ${updated.fsrs.next_review})`);
+            }
+          }
+          mastery.updated_at = nowIso();
+          await kvSet('mastery_state', mastery);
+        }
+
+        if (Array.isArray(parsed.notes) && parsed.notes.length > 0) {
+          for (const nt of parsed.notes) {
+            const body = String(nt?.body || '').trim();
+            const ntype = String(nt?.type || 'feynman_anchor').trim() as NoteCardType;
+            if (!body || !(ntype in NOTE_TYPE_LABELS)) continue;
+            const created = await localEngine.createNote({
+              chapter_id: String(nt?.chapter_id || payload.chapter_id || 'co_03_cache').trim(),
+              sub_point_id: String(nt?.sub_point_id || '').trim(),
+              type: ntype,
+              title: String(nt?.title || '高价值短卡').trim(),
+              body,
+              source: String(nt?.source || (ntype === 'feynman_anchor' ? 'auto_user_quote' : 'skill_auto')),
+            });
+            appliedNotes.push(created.note);
+            receipts.push(`已自主沉淀 [${created.note.type_label}] ${created.note.title}`);
+          }
+        }
+      } catch {
+        // ignore malformed action json
+      }
+    }
+
+    return {
+      needs_config: false,
+      reply: cleanReply,
+      model: cfg.model,
+      slice_sources: sliceSources,
+      actions_applied: { evals: appliedEvals, notes: appliedNotes, receipts },
+    };
+  },
+
+  async patchNode(
+    subPointId: string,
+    payload: {
+      action: 'ignore_false_positive' | 'mark_mastered' | 'reset' | 'save_anchor';
+      chapter_id?: string;
+      title?: string;
+      body?: string;
+      type?: NoteCardType;
+    }
+  ): Promise<{ ok: boolean; note?: NoteCard }> {
+    if (payload.action === 'save_anchor') {
+      const created = await localEngine.createNote({
+        chapter_id: payload.chapter_id || 'co_03_cache',
+        sub_point_id: subPointId,
+        type: payload.type || 'feynman_anchor',
+        title: payload.title || '我的白话锚点',
+        body: payload.body || '',
+        source: 'user_manual',
+      });
+      return { ok: true, note: created.note };
+    }
+    const mastery = await kvGet<MasteryStateStore>('mastery_state', defaultMasteryStore());
+    mastery.sub_points[subPointId] = applyManualOverride(mastery.sub_points[subPointId], subPointId, payload.action);
+    mastery.updated_at = nowIso();
+    await kvSet('mastery_state', mastery);
+    return { ok: true };
+  },
+
+  async getNotes(chapter = '', type = ''): Promise<{ notes: NoteCard[] }> {
+    const all = await kvGet<NoteCard[]>('notes', []);
+    const filtered = all.filter((n) => (!chapter || n.chapter_id === chapter) && (!type || n.type === type));
+    filtered.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+    return { notes: filtered };
+  },
+
+  async createNote(payload: {
+    chapter_id: string;
+    sub_point_id?: string;
+    type: NoteCardType;
+    title: string;
+    body: string;
+    source?: string;
+  }): Promise<{ ok: boolean; note: NoteCard }> {
+    const all = await kvGet<NoteCard[]>('notes', []);
+    const note: NoteCard = {
+      note_id: `note_${Math.random().toString(16).slice(2, 10)}`,
+      chapter_id: payload.chapter_id || 'co_03_cache',
+      type: payload.type,
+      type_label: NOTE_TYPE_LABELS[payload.type] || '白话锚点',
+      sub_point_id: payload.sub_point_id || '',
+      source: payload.source || 'user_manual',
+      created_at: nowIso(),
+      title: payload.title.trim() || '我的白话锚点',
+      body: payload.body.trim(),
+    };
+    await kvSet('notes', [note, ...all]);
+    return { ok: true, note };
+  },
+
+  async updateNote(
+    noteId: string,
+    payload: { title?: string; body?: string; type?: NoteCardType }
+  ): Promise<{ ok: boolean; note: NoteCard }> {
+    const all = await kvGet<NoteCard[]>('notes', []);
+    let updated: NoteCard | null = null;
+    const next = all.map((n) => {
+      if (n.note_id !== noteId) return n;
+      const ntype = payload.type || n.type;
+      updated = {
+        ...n,
+        title: payload.title !== undefined ? payload.title : n.title,
+        body: payload.body !== undefined ? payload.body : n.body,
+        type: ntype,
+        type_label: NOTE_TYPE_LABELS[ntype] || n.type_label,
+      };
+      return updated;
+    });
+    if (!updated) throw new Error(`未找到短卡: ${noteId}`);
+    await kvSet('notes', next);
+    return { ok: true, note: updated };
+  },
+
+  async deleteNote(noteId: string): Promise<{ ok: boolean; deleted: string }> {
+    const all = await kvGet<NoteCard[]>('notes', []);
+    await kvSet(
+      'notes',
+      all.filter((n) => n.note_id !== noteId)
+    );
+    return { ok: true, deleted: noteId };
+  },
+
+  async exportBackup(): Promise<BackupPackage> {
+    const [mastery, wrongQ, notes] = await Promise.all([
+      kvGet<MasteryStateStore>('mastery_state', defaultMasteryStore()),
+      kvGet<WrongQuestionsStore>('wrong_questions', defaultWrongStore()),
+      kvGet<NoteCard[]>('notes', []),
+    ]);
+    return {
+      schema_version: '1.0.0',
+      exported_at: nowIso(),
+      source: 'standalone_pwa',
+      mastery_state: mastery,
+      wrong_questions: wrongQ,
+      notes,
+    };
+  },
+
+  async importBackup(pkg: BackupPackage): Promise<{ ok: boolean; imported_sub_points: number; imported_notes: number }> {
+    if (!pkg || typeof pkg !== 'object') throw new Error('无效的备份 JSON 文件');
+    let spCount = 0;
+    let noteCount = 0;
+    if (pkg.mastery_state && typeof pkg.mastery_state === 'object') {
+      await kvSet('mastery_state', pkg.mastery_state);
+      spCount = Object.keys(pkg.mastery_state.sub_points || {}).length;
+    }
+    if (pkg.wrong_questions && typeof pkg.wrong_questions === 'object') {
+      await kvSet('wrong_questions', pkg.wrong_questions);
+    }
+    if (Array.isArray(pkg.notes)) {
+      await kvSet('notes', pkg.notes);
+      noteCount = pkg.notes.length;
+    }
+    return { ok: true, imported_sub_points: spCount, imported_notes: noteCount };
+  },
+};

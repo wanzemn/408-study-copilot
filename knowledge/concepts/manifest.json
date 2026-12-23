@@ -1,0 +1,588 @@
+{
+  "schema_version": "1.0.0",
+  "usage_policy": "examiner_reference_only",
+  "total_count": 62,
+  "l1_count": 48,
+  "l2_count": 14,
+  "fixes_applied": {
+    "os-07-vm-replacement.md": [
+      "fixed OPT summary draft line",
+      "fixed OPT trace self-talk line"
+    ]
+  },
+  "hygiene_issues": {},
+  "concepts": [
+    {
+      "id": "cn-01-arch-perf",
+      "layer": "L1",
+      "title": "五层体系结构、参考模型对比与时延性能计算",
+      "subject": "计算机网络 (CN)",
+      "file": "cn-01-arch-perf.md",
+      "lines": 114,
+      "chars": 8076
+    },
+    {
+      "id": "cn-02-physical-layer",
+      "layer": "L1",
+      "title": "物理层：奈氏与香农定理、编码调制与信道复用",
+      "subject": "计算机网络 (CN)",
+      "file": "cn-02-physical-layer.md",
+      "lines": 109,
+      "chars": 7679
+    },
+    {
+      "id": "cn-03-dll-crc-arq",
+      "layer": "L1",
+      "title": "组帧、CRC 检错与停等/GBN/SR 滑动窗口",
+      "subject": "计算机网络 (CN)",
+      "file": "cn-03-dll-crc-arq.md",
+      "lines": 108,
+      "chars": 7846
+    },
+    {
+      "id": "cn-04-mac-eth-wifi",
+      "layer": "L1",
+      "title": "CSMA/CD、以太网交换机/VLAN 与 802.11 CSMA/CA",
+      "subject": "计算机网络 (CN)",
+      "file": "cn-04-mac-eth-wifi.md",
+      "lines": 125,
+      "chars": 9167
+    },
+    {
+      "id": "cn-05-ipv4-cidr-nat",
+      "layer": "L1",
+      "title": "IPv4 首部分片、CIDR 子网聚合、ARP/DHCP/NAT",
+      "subject": "计算机网络 (CN)",
+      "file": "cn-05-ipv4-cidr-nat.md",
+      "lines": 92,
+      "chars": 5545
+    },
+    {
+      "id": "cn-06-routing-ipv6-sdn",
+      "layer": "L1",
+      "title": "RIP/OSPF/BGP 路由协议、IPv6、多播与 SDN",
+      "subject": "计算机网络 (CN)",
+      "file": "cn-06-routing-ipv6-sdn.md",
+      "lines": 109,
+      "chars": 7083
+    },
+    {
+      "id": "cn-07-udp-tcp-header",
+      "layer": "L1",
+      "title": "传输层复用分用、UDP 校验和与 TCP 首部格式",
+      "subject": "计算机网络 (CN)",
+      "file": "cn-07-udp-tcp-header.md",
+      "lines": 109,
+      "chars": 6677
+    },
+    {
+      "id": "cn-08-tcp-flow-congestion",
+      "layer": "L1",
+      "title": "TCP 滑动窗口流量控制与拥塞控制曲线走查",
+      "subject": "计算机网络 (CN)",
+      "file": "cn-08-tcp-flow-congestion.md",
+      "lines": 89,
+      "chars": 5243
+    },
+    {
+      "id": "cn-09-tcp-conn-app",
+      "layer": "L1",
+      "title": "TCP 三次握手/四次挥手与 DNS/FTP/邮件/HTTP",
+      "subject": "计算机网络 (CN)",
+      "file": "cn-09-tcp-conn-app.md",
+      "lines": 109,
+      "chars": 8617
+    },
+    {
+      "id": "co-01-system-perf",
+      "layer": "L1",
+      "title": "计算机系统层次结构与性能评价指标",
+      "subject": "计算机组成原理 (CO)",
+      "file": "co-01-system-perf.md",
+      "lines": 116,
+      "chars": 7471
+    },
+    {
+      "id": "co-02-integer-encoding",
+      "layer": "L1",
+      "title": "整数原/反/补/移码、大小端与边界对齐",
+      "subject": "计算机组成原理 (CO)",
+      "file": "co-02-integer-encoding.md",
+      "lines": 125,
+      "chars": 7988
+    },
+    {
+      "id": "co-03-ieee754",
+      "layer": "L1",
+      "title": "IEEE 754 浮点数、非规格化数与舍入边界",
+      "subject": "计算机组成原理 (CO)",
+      "file": "co-03-ieee754.md",
+      "lines": 92,
+      "chars": 5078
+    },
+    {
+      "id": "co-04-alu-arithmetic",
+      "layer": "L1",
+      "title": "ALU、先行进位、补码加减乘除与浮点运算",
+      "subject": "计算机组成原理 (CO)",
+      "file": "co-04-alu-arithmetic.md",
+      "lines": 124,
+      "chars": 9074
+    },
+    {
+      "id": "co-05-ram-ssd-ecc",
+      "layer": "L1",
+      "title": "SRAM/DRAM、主存扩展、交叉存储、校验与SSD",
+      "subject": "计算机组成原理 (CO)",
+      "file": "co-05-ram-ssd-ecc.md",
+      "lines": 116,
+      "chars": 8351
+    },
+    {
+      "id": "co-06-cache-mapping",
+      "layer": "L1",
+      "title": "Cache 三种映射、位宽切分与总容量陷阱",
+      "subject": "计算机组成原理 (CO)",
+      "file": "co-06-cache-mapping.md",
+      "lines": 96,
+      "chars": 4958
+    },
+    {
+      "id": "co-07-isa-c-machine",
+      "layer": "L1",
+      "title": "指令系统、寻址方式与 C 语言机器级表示",
+      "subject": "计算机组成原理 (CO)",
+      "file": "co-07-isa-c-machine.md",
+      "lines": 123,
+      "chars": 7854
+    },
+    {
+      "id": "co-08-cpu-datapath-ctrl",
+      "layer": "L1",
+      "title": "CPU 数据通路、硬布线/微程序与异常响应",
+      "subject": "计算机组成原理 (CO)",
+      "file": "co-08-cpu-datapath-ctrl.md",
+      "lines": 112,
+      "chars": 7688
+    },
+    {
+      "id": "co-09-pipeline-hazards",
+      "layer": "L1",
+      "title": "五段指令流水线与结构/数据/控制冒险",
+      "subject": "计算机组成原理 (CO)",
+      "file": "co-09-pipeline-hazards.md",
+      "lines": 91,
+      "chars": 4950
+    },
+    {
+      "id": "co-10-multicore-simd",
+      "layer": "L1",
+      "title": "超标量、动态调度、多核处理器与 SIMD",
+      "subject": "计算机组成原理 (CO)",
+      "file": "co-10-multicore-simd.md",
+      "lines": 107,
+      "chars": 7299
+    },
+    {
+      "id": "co-11-bus-io-interrupt",
+      "layer": "L1",
+      "title": "总线仲裁定时、I/O 接口与多重中断屏蔽",
+      "subject": "计算机组成原理 (CO)",
+      "file": "co-11-bus-io-interrupt.md",
+      "lines": 106,
+      "chars": 7224
+    },
+    {
+      "id": "co-12-dma-io-compare",
+      "layer": "L1",
+      "title": "DMA 控制器与程序查询/中断/DMA 综合对比",
+      "subject": "计算机组成原理 (CO)",
+      "file": "co-12-dma-io-compare.md",
+      "lines": 104,
+      "chars": 7433
+    },
+    {
+      "id": "cross-01-vm-tlb-cache",
+      "layer": "L1",
+      "title": "跨科压轴①：虚拟地址 -> TLB -> 页表/缺页 -> Cache 联合访存",
+      "subject": "四科跨科压轴桥梁",
+      "file": "cross-01-vm-tlb-cache.md",
+      "lines": 102,
+      "chars": 5459
+    },
+    {
+      "id": "cross-02-interrupt-dma-os-io",
+      "layer": "L1",
+      "title": "跨科压轴②：硬件中断/异常/DMA <-> OS 陷入、驱动与系统调用",
+      "subject": "四科跨科压轴桥梁",
+      "file": "cross-02-interrupt-dma-os-io.md",
+      "lines": 115,
+      "chars": 7773
+    },
+    {
+      "id": "cross-03-ds-to-os-cn",
+      "layer": "L1",
+      "title": "跨科压轴③：数据结构 <-> OS 文件索引与计网路由/交换机",
+      "subject": "四科跨科压轴桥梁",
+      "file": "cross-03-ds-to-os-cn.md",
+      "lines": 107,
+      "chars": 7265
+    },
+    {
+      "id": "cross-04-c-code-to-hardware",
+      "layer": "L1",
+      "title": "跨科压轴④：一段 C 代码在栈帧汇编、流水线、Cache 与虚存的全景透视",
+      "subject": "四科跨科压轴桥梁",
+      "file": "cross-04-c-code-to-hardware.md",
+      "lines": 88,
+      "chars": 4970
+    },
+    {
+      "id": "ds-01-complexity",
+      "layer": "L1",
+      "title": "绪论与时空复杂度分析",
+      "subject": "数据结构 (DS)",
+      "file": "ds-01-complexity.md",
+      "lines": 99,
+      "chars": 5613
+    },
+    {
+      "id": "ds-02-linear-list",
+      "layer": "L1",
+      "title": "顺序表与单/双/循环/静态链表",
+      "subject": "数据结构 (DS)",
+      "file": "ds-02-linear-list.md",
+      "lines": 135,
+      "chars": 7492
+    },
+    {
+      "id": "ds-03-stack-queue-array",
+      "layer": "L1",
+      "title": "栈、循环队列、递归与特殊矩阵压缩",
+      "subject": "数据结构 (DS)",
+      "file": "ds-03-stack-queue-array.md",
+      "lines": 139,
+      "chars": 8962
+    },
+    {
+      "id": "ds-04-kmp",
+      "layer": "L1",
+      "title": "串与 KMP 模式匹配（next / nextval）",
+      "subject": "数据结构 (DS)",
+      "file": "ds-04-kmp.md",
+      "lines": 95,
+      "chars": 5204
+    },
+    {
+      "id": "ds-05-binary-tree",
+      "layer": "L1",
+      "title": "二叉树性质、四种遍历与线索二叉树",
+      "subject": "数据结构 (DS)",
+      "file": "ds-05-binary-tree.md",
+      "lines": 117,
+      "chars": 7530
+    },
+    {
+      "id": "ds-06-tree-forest-huffman-uf",
+      "layer": "L1",
+      "title": "树与森林转换、哈夫曼树与并查集",
+      "subject": "数据结构 (DS)",
+      "file": "ds-06-tree-forest-huffman-uf.md",
+      "lines": 132,
+      "chars": 8229
+    },
+    {
+      "id": "ds-07-graph-storage-traversal",
+      "layer": "L1",
+      "title": "图四种存储结构与 BFS/DFS 遍历",
+      "subject": "数据结构 (DS)",
+      "file": "ds-07-graph-storage-traversal.md",
+      "lines": 115,
+      "chars": 6859
+    },
+    {
+      "id": "ds-08-graph-algorithms",
+      "layer": "L1",
+      "title": "最小生成树、最短路径、拓扑与关键路径",
+      "subject": "数据结构 (DS)",
+      "file": "ds-08-graph-algorithms.md",
+      "lines": 130,
+      "chars": 8364
+    },
+    {
+      "id": "ds-09-search-linear-bst-avl",
+      "layer": "L1",
+      "title": "顺序/折半/分块查找、BST 与 AVL 旋转",
+      "subject": "数据结构 (DS)",
+      "file": "ds-09-search-linear-bst-avl.md",
+      "lines": 124,
+      "chars": 8448
+    },
+    {
+      "id": "ds-10-rbt-btree-hash",
+      "layer": "L1",
+      "title": "红黑树、B/B+树与散列表 ASL",
+      "subject": "数据结构 (DS)",
+      "file": "ds-10-rbt-btree-hash.md",
+      "lines": 117,
+      "chars": 6013
+    },
+    {
+      "id": "ds-11-internal-sort",
+      "layer": "L1",
+      "title": "八大内部排序与堆及其应用",
+      "subject": "数据结构 (DS)",
+      "file": "ds-11-internal-sort.md",
+      "lines": 129,
+      "chars": 8630
+    },
+    {
+      "id": "ds-12-external-sort",
+      "layer": "L1",
+      "title": "外部排序：置换选择、败者树与最佳归并树",
+      "subject": "数据结构 (DS)",
+      "file": "ds-12-external-sort.md",
+      "lines": 123,
+      "chars": 8744
+    },
+    {
+      "id": "os-01-intro-syscall",
+      "layer": "L1",
+      "title": "OS 特征、双态切换、中断异常与系统调用",
+      "subject": "操作系统 (OS)",
+      "file": "os-01-intro-syscall.md",
+      "lines": 112,
+      "chars": 7457
+    },
+    {
+      "id": "os-02-process-thread",
+      "layer": "L1",
+      "title": "PCB、进程状态转换、通信与线程模型",
+      "subject": "操作系统 (OS)",
+      "file": "os-02-process-thread.md",
+      "lines": 107,
+      "chars": 7238
+    },
+    {
+      "id": "os-03-sync-pv-monitor",
+      "layer": "L1",
+      "title": "互斥机制、PV 信号量同步大题、管程与条件变量",
+      "subject": "操作系统 (OS)",
+      "file": "os-03-sync-pv-monitor.md",
+      "lines": 116,
+      "chars": 5351
+    },
+    {
+      "id": "os-04-cpu-scheduling",
+      "layer": "L1",
+      "title": "处理机调度层次与六大经典调度算法",
+      "subject": "操作系统 (OS)",
+      "file": "os-04-cpu-scheduling.md",
+      "lines": 121,
+      "chars": 8154
+    },
+    {
+      "id": "os-05-deadlock",
+      "layer": "L1",
+      "title": "死锁四条件、预防、银行家算法与检测解除",
+      "subject": "操作系统 (OS)",
+      "file": "os-05-deadlock.md",
+      "lines": 114,
+      "chars": 7887
+    },
+    {
+      "id": "os-06-mem-partition-page",
+      "layer": "L1",
+      "title": "装入链接重定位、连续分区与基本分页/分段",
+      "subject": "操作系统 (OS)",
+      "file": "os-06-mem-partition-page.md",
+      "lines": 123,
+      "chars": 8574
+    },
+    {
+      "id": "os-07-vm-replacement",
+      "layer": "L1",
+      "title": "请求分页、页面置换算法、工作集与抖动",
+      "subject": "操作系统 (OS)",
+      "file": "os-07-vm-replacement.md",
+      "lines": 90,
+      "chars": 5151
+    },
+    {
+      "id": "os-08-file-structure-dir",
+      "layer": "L1",
+      "title": "文件逻辑结构、目录、FCB/inode 与硬/软链接",
+      "subject": "操作系统 (OS)",
+      "file": "os-08-file-structure-dir.md",
+      "lines": 102,
+      "chars": 7648
+    },
+    {
+      "id": "os-09-file-alloc-vfs",
+      "layer": "L1",
+      "title": "外存混合索引分配、空闲空间管理、VFS 与挂载",
+      "subject": "操作系统 (OS)",
+      "file": "os-09-file-alloc-vfs.md",
+      "lines": 111,
+      "chars": 9073
+    },
+    {
+      "id": "os-10-disk-scheduling",
+      "layer": "L1",
+      "title": "磁盘结构、存取时间与五大磁盘调度算法",
+      "subject": "操作系统 (OS)",
+      "file": "os-10-disk-scheduling.md",
+      "lines": 102,
+      "chars": 7918
+    },
+    {
+      "id": "os-11-io-buffer-spooling",
+      "layer": "L1",
+      "title": "I/O 软件四层次、缓冲计算与 SPOOLing 技术",
+      "subject": "操作系统 (OS)",
+      "file": "os-11-io-buffer-spooling.md",
+      "lines": 122,
+      "chars": 8672
+    },
+    {
+      "id": "ext-cn-01-http2-http3-quic",
+      "layer": "L2",
+      "title": "HTTP/2 多路复用队头阻塞与 HTTP/3 (QUIC/UDP)",
+      "subject": "计算机网络 (CN)",
+      "parent_node": "cn-09-tcp-conn-app",
+      "file": "extensions/ext-cn-01-http2-http3-quic.md",
+      "lines": 80,
+      "chars": 5058
+    },
+    {
+      "id": "ext-cn-02-tls-security",
+      "layer": "L2",
+      "title": "HTTPS/TLS 握手、对称/非对称加密与数字签名",
+      "subject": "计算机网络 (CN)",
+      "parent_node": "cn-09-tcp-conn-app",
+      "file": "extensions/ext-cn-02-tls-security.md",
+      "lines": 80,
+      "chars": 5105
+    },
+    {
+      "id": "ext-cn-03-ipv6-transition",
+      "layer": "L2",
+      "title": "IPv6 双协议栈、隧道技术与首部对比",
+      "subject": "计算机网络 (CN)",
+      "parent_node": "cn-06-routing-ipv6-sdn",
+      "file": "extensions/ext-cn-03-ipv6-transition.md",
+      "lines": 84,
+      "chars": 5211
+    },
+    {
+      "id": "ext-cn-04-bgp-policy",
+      "layer": "L2",
+      "title": "BGP 路径属性（AS-PATH / NEXT-HOP）与策略选路",
+      "subject": "计算机网络 (CN)",
+      "parent_node": "cn-06-routing-ipv6-sdn",
+      "file": "extensions/ext-cn-04-bgp-policy.md",
+      "lines": 86,
+      "chars": 5060
+    },
+    {
+      "id": "ext-co-01-riscv-compare",
+      "layer": "L2",
+      "title": "RISC-V 指令格式与 MIPS 关键差异对比",
+      "subject": "计算机组成原理 (CO)",
+      "parent_node": "co-07-isa-c-machine",
+      "file": "extensions/ext-co-01-riscv-compare.md",
+      "lines": 98,
+      "chars": 6499
+    },
+    {
+      "id": "ext-co-02-grs-rounding",
+      "layer": "L2",
+      "title": "IEEE 754 浮点附加位 G/R/S 与精确向偶舍入",
+      "subject": "计算机组成原理 (CO)",
+      "parent_node": "co-04-alu-arithmetic",
+      "file": "extensions/ext-co-02-grs-rounding.md",
+      "lines": 98,
+      "chars": 5672
+    },
+    {
+      "id": "ext-co-03-c90-c99-cast",
+      "layer": "L2",
+      "title": "C90 vs C99 整型常量提升与隐式类型转换深坑",
+      "subject": "计算机组成原理 (CO)",
+      "parent_node": "co-02-integer-encoding",
+      "file": "extensions/ext-co-03-c90-c99-cast.md",
+      "lines": 99,
+      "chars": 5467
+    },
+    {
+      "id": "ext-co-04-mesi-coherence",
+      "layer": "L2",
+      "title": "多核 Cache 一致性监听协议（MESI 四态转换）",
+      "subject": "计算机组成原理 (CO)",
+      "parent_node": "co-10-multicore-simd",
+      "file": "extensions/ext-co-04-mesi-coherence.md",
+      "lines": 96,
+      "chars": 6051
+    },
+    {
+      "id": "ext-ds-01-sparse-matrix",
+      "layer": "L2",
+      "title": "稀疏矩阵三元组表、快速转置与十字链表",
+      "subject": "数据结构 (DS)",
+      "parent_node": "ds-03-stack-queue-array",
+      "file": "extensions/ext-ds-01-sparse-matrix.md",
+      "lines": 104,
+      "chars": 5765
+    },
+    {
+      "id": "ext-ds-02-trie-skiplist",
+      "layer": "L2",
+      "title": "字典树（Trie / 二叉线索）与跳表工程思路",
+      "subject": "数据结构 (DS)",
+      "parent_node": "ds-10-rbt-btree-hash",
+      "file": "extensions/ext-ds-02-trie-skiplist.md",
+      "lines": 109,
+      "chars": 6627
+    },
+    {
+      "id": "ext-ds-03-rbt-delete",
+      "layer": "L2",
+      "title": "红黑树删除双黑调整与兄侄 4 情形速记",
+      "subject": "数据结构 (DS)",
+      "parent_node": "ds-10-rbt-btree-hash",
+      "file": "extensions/ext-ds-03-rbt-delete.md",
+      "lines": 96,
+      "chars": 5771
+    },
+    {
+      "id": "ext-os-01-cow-fork",
+      "layer": "L2",
+      "title": "fork() 写时复制（COW）与 exec 页表共享机制",
+      "subject": "操作系统 (OS)",
+      "parent_node": "os-02-process-thread",
+      "file": "extensions/ext-os-01-cow-fork.md",
+      "lines": 81,
+      "chars": 5824
+    },
+    {
+      "id": "ext-os-02-mmap-zero-copy",
+      "layer": "L2",
+      "title": "内存映射文件 mmap 与零拷贝 I/O 链路",
+      "subject": "操作系统 (OS)",
+      "parent_node": "os-09-file-alloc-vfs",
+      "file": "extensions/ext-os-02-mmap-zero-copy.md",
+      "lines": 83,
+      "chars": 5697
+    },
+    {
+      "id": "ext-os-03-multicore-sched",
+      "layer": "L2",
+      "title": "多核处理器亲和性与负载均衡调度",
+      "subject": "操作系统 (OS)",
+      "parent_node": "os-04-cpu-scheduling",
+      "file": "extensions/ext-os-03-multicore-sched.md",
+      "lines": 81,
+      "chars": 5551
+    }
+  ]
+}

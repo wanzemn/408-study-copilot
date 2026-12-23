@@ -1,0 +1,19 @@
+{
+  "name": "408 Study Copilot · 认知图谱与防遗忘工作台",
+  "short_name": "408伴学",
+  "description": "Local-First 408 考研认知诊断、大题量真题刷题、费曼反黑话追问与 FSRS 防遗忘伴学工具",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f1ea",
+  "theme_color": "#ece7e1",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

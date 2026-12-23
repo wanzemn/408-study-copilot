@@ -1,0 +1,50 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+@layer base {
+  :root {
+    --obs-bg: #f4f1ea;
+    --obs-sidebar: #ece7e1;
+    --obs-card: #faf8f4;
+    --obs-hover: #e4ddd4;
+    --obs-border: #ddd7ce;
+    --obs-ink: #2b2523;
+    --obs-muted: #6f665e;
+    --obs-accent: #7e4b8e;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: #f4f1ea;
+    color: #2b2523;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", sans-serif;
+  }
+}
+
+/* Obsidian-style quiet warm scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(125, 114, 103, 0.28);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(125, 114, 103, 0.5);
+}
+
+.katex {
+  font-size: 1.04em;
+  color: #2b2523;
+}

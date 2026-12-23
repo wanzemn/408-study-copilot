@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#f4f1ea"/>
+  <rect x="28" y="28" width="456" height="456" rx="92" fill="#ece7e1" stroke="#d5cdc1" stroke-width="10"/>
+  <g stroke="#7e4b8e" stroke-opacity="0.45" stroke-width="14" stroke-linecap="round">
+    <line x1="164" y1="168" x2="256" y2="256"/>
+    <line x1="348" y1="168" x2="256" y2="256"/>
+    <line x1="164" y1="344" x2="256" y2="256"/>
+    <line x1="348" y1="344" x2="256" y2="256"/>
+    <line x1="164" y1="168" x2="348" y2="168" stroke-dasharray="16 18"/>
+  </g>
+  <circle cx="164" cy="168" r="34" fill="#3b7a9e"/>
+  <circle cx="348" cy="168" r="34" fill="#7e4b8e"/>
+  <circle cx="164" cy="344" r="34" fill="#2f8f63"/>
+  <circle cx="348" cy="344" r="34" fill="#b96d38"/>
+  <circle cx="256" cy="256" r="54" fill="#7e4b8e"/>
+  <text x="256" y="274" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="48" font-weight="800" fill="#faf8f4">408</text>
+</svg>
