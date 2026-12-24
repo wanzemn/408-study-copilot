@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -45,14 +46,40 @@ def _resolve_syllabus_refs(ref: str) -> dict[str, str]:
     return {"textbook_ref": ref, "concept_ref": ref}
 
 
+def _compress_slice_whitespace(text: str) -> str:
+    """Losslessly compact excess blank lines, trailing spaces, and wide table dividers."""
+    lines = [re.sub(r"[ \t]+$", "", ln) for ln in text.splitlines()]
+    compact = "\n".join(lines)
+    compact = re.sub(r"\n{3,}", "\n\n", compact)
+    compact = re.sub(r"\|[\s:-]{6,}(?=\|)", "|---", compact)
+    return compact.strip()
+
+
+def _body_start_after_frontmatter(all_lines: list[str]) -> int:
+    """Return 0-based line index immediately after optional YAML frontmatter."""
+    if not all_lines or all_lines[0].strip() != "---":
+        return 0
+    limit = min(len(all_lines), 50)
+    for idx in range(1, limit):
+        if all_lines[idx].strip() == "---":
+            pos = idx + 1
+            while pos < len(all_lines) and not all_lines[pos].strip():
+                pos += 1
+            return pos
+    return 0
+
+
 def _extract_match_tokens(text: str) -> list[str]:
-    """Extract informative Chinese/ASCII terms from a sub-point name for heading/section matching."""
+    """Extract informative Chinese/ASCII terms from a sub-point name or query for section matching."""
     if not text:
         return []
-    import re
 
-    stop = {"与", "和", "的", "及", "中", "在", "对", "按", "原理", "机制", "概念", "基本", "分析", "计算", "精算"}
-    raw_parts = re.split(r"[\s/·、，,()（）\-:：+]+", text)
+    stop = {
+        "与", "和", "的", "及", "中", "在", "对", "按", "原理", "机制", "概念",
+        "基本", "分析", "计算", "精算", "为什么", "什么", "怎么", "区别", "解释",
+        "请问", "帮我", "一下", "这个", "这道", "题目", "考点",
+    }
+    raw_parts = re.split(r"[\s/·、，,。？?!！()（）\-:：+《》“”\"'`]+", text)
     tokens: list[str] = []
     for part in raw_parts:
         p = part.strip()
@@ -66,62 +93,118 @@ def _extract_match_tokens(text: str) -> list[str]:
                 chunk = p[i : i + 2]
                 if chunk not in stop:
                     tokens.append(chunk)
-    return list(dict.fromkeys(tokens))
+    return list(dict.fromkeys(tokens))[:24]
+
+
+def _is_skipped_heading(heading_text: str, mode: str) -> bool:
+    h = heading_text.lower()
+    if "望远镜定位" in h or "高频根因" in h or "cluster_key" in h:
+        return True
+    if mode != "feynman" and ("五维输出" in h or "题库种子" in h):
+        return True
+    return False
 
 
 def _slice_concept_by_subpoint(
     all_lines: list[str],
     sub_point_name: str,
     max_lines: int,
+    query_hint: str = "",
+    mode: str = "qa",
 ) -> tuple[int, int, bool]:
-    """Locate the most relevant ##/### section in a concept doc for a specific sub_point."""
+    """Locate the tightest relevant ##/### section in a concept doc (frontmatter-free, no blind spill)."""
     total = len(all_lines)
     if total == 0:
         return 1, 0, False
-    tokens = _extract_match_tokens(sub_point_name)
-    if not tokens:
-        end = min(total, max_lines)
-        return 1, end, end < total
 
-    # Parse ## / ### sections
-    headings: list[tuple[int, str]] = []
-    for idx, line in enumerate(all_lines):
-        stripped = line.lstrip()
-        if stripped.startswith("## ") or stripped.startswith("### "):
-            headings.append((idx, stripped.lstrip("#").strip()))
+    body_start = _body_start_after_frontmatter(all_lines)
+
+    # Parse ## / ### sections strictly after frontmatter
+    headings: list[tuple[int, int, str]] = []  # (idx, level, text)
+    for idx in range(body_start, total):
+        stripped = all_lines[idx].lstrip()
+        if stripped.startswith("## "):
+            headings.append((idx, 2, stripped[3:].strip()))
+        elif stripped.startswith("### "):
+            headings.append((idx, 3, stripped[4:].strip()))
 
     if not headings:
-        end = min(total, max_lines)
-        return 1, end, end < total
-
-    best_score = 0
-    best_range: tuple[int, int] | None = None
-    for i, (start_idx, heading_text) in enumerate(headings):
-        end_idx = headings[i + 1][0] if i + 1 < len(headings) else total
-        h_low = heading_text.lower()
-        body_low = "\n".join(all_lines[start_idx + 1 : min(end_idx, start_idx + 40)]).lower()
-        score = 0
-        for tok in tokens:
-            if tok in h_low:
-                score += 4
-            elif tok in body_low:
-                score += 1
-        if score > best_score:
-            best_score = score
-            best_range = (start_idx, end_idx)
-
-    if best_range is None or best_score == 0:
-        end = min(total, max_lines)
-        return 1, end, end < total
-
-    s_idx, e_idx = best_range
-    # If the matched section is short (< 25 lines), allow spilling into neighboring lines up to max_lines
-    if (e_idx - s_idx) < 25:
+        s_idx = body_start
         e_idx = min(total, s_idx + max_lines)
-    truncated = (e_idx - s_idx) > max_lines
-    if truncated:
-        e_idx = s_idx + max_lines
-    return s_idx + 1, e_idx, truncated
+        return s_idx + 1, e_idx, e_idx < total
+
+    # Compute effective content end (excluding trailing skipped metadata sections only, NOT leading 望远镜定位)
+    effective_end = total
+    for idx, level, htxt in headings:
+        if level == 2 and _is_skipped_heading(htxt, mode) and "望远镜定位" not in htxt:
+            effective_end = min(effective_end, idx)
+
+    primary_tokens = _extract_match_tokens(sub_point_name)
+    hint_tokens = [t for t in _extract_match_tokens(query_hint) if t not in primary_tokens]
+    all_tokens = primary_tokens + hint_tokens
+
+    if all_tokens:
+        best_score = 0
+        best_idx: int | None = None
+        for i, (start_idx, level, heading_text) in enumerate(headings):
+            if start_idx >= effective_end or _is_skipped_heading(heading_text, mode):
+                continue
+            end_idx = min(effective_end, headings[i + 1][0] if i + 1 < len(headings) else effective_end)
+            h_low = heading_text.lower()
+            body_low = "\n".join(all_lines[start_idx + 1 : min(end_idx, start_idx + 30)]).lower()
+            score = 0
+            for tok in primary_tokens:
+                if tok in h_low:
+                    score += 5
+                elif tok in body_low:
+                    score += 1
+            for tok in hint_tokens:
+                if tok in h_low:
+                    score += 3
+                elif tok in body_low:
+                    score += 1
+            if score > 0:
+                if any(k in h_low for k in ("核心机制", "对比", "公式", "策略", "驳斥卡", "算法", "流程", "映射")):
+                    score += 1
+                if "望远镜定位" in h_low:
+                    score = max(1, score - 2)
+            if score > best_score:
+                best_score = score
+                best_idx = i
+
+        if best_idx is not None and best_score > 0:
+            s_idx, level, _ = headings[best_idx]
+            e_idx = min(effective_end, headings[best_idx + 1][0] if best_idx + 1 < len(headings) else effective_end)
+
+            # If a ## parent heading only has an intro before its first ### child, include its ### children up to max_lines
+            if level == 2 and (e_idx - s_idx) < 8:
+                next_h2 = effective_end
+                for j in range(best_idx + 1, len(headings)):
+                    if headings[j][1] == 2:
+                        next_h2 = min(effective_end, headings[j][0])
+                        break
+                e_idx = min(next_h2, s_idx + max_lines)
+            # If a ### child is very short (< 8 lines) and next sibling is a related ### (e.g. formula/refutation), include 1 sibling
+            elif level == 3 and (e_idx - s_idx) < 8 and best_idx + 1 < len(headings) and headings[best_idx + 1][1] == 3:
+                sib_end = min(effective_end, headings[best_idx + 2][0] if best_idx + 2 < len(headings) else effective_end)
+                if (sib_end - s_idx) <= max_lines:
+                    e_idx = sib_end
+
+            truncated = (e_idx - s_idx) > max_lines
+            if truncated:
+                e_idx = s_idx + max_lines
+            return s_idx + 1, e_idx, truncated
+
+    # Fallback when no specific heading matches: jump straight to core mechanisms (## 三) instead of frontmatter/intro
+    core_start = body_start
+    for idx, level, htxt in headings:
+        if idx >= effective_end:
+            break
+        if level == 2 and any(k in htxt for k in ("核心机制", "D2", "三、")):
+            core_start = idx
+            break
+    e_idx = min(effective_end, core_start + max_lines)
+    return core_start + 1, e_idx, e_idx < effective_end
 
 
 def _find_concept_file(concept_id: str) -> Path | None:
@@ -148,6 +231,8 @@ def slice_knowledge(
     data_dir: str | Path | None = None,
     max_lines: int = 180,
     prefer_fallback: bool = False,
+    query_hint: str = "",
+    mode: str = "qa",
 ) -> dict[str, Any]:
     """Fetch line-accurate raw textbook slice if available, otherwise built-in concept patch."""
     paths = get_data_paths(data_dir)
@@ -170,7 +255,7 @@ def slice_knowledge(
                 if (end - start + 1) > max_lines:
                     end = start + max_lines - 1
                     truncated = True
-                snippet = "\n".join(all_lines[start - 1 : end])
+                snippet = _compress_slice_whitespace("\n".join(all_lines[start - 1 : end]))
                 return {
                     "found": True,
                     "query": ref,
@@ -185,7 +270,7 @@ def slice_knowledge(
                     "content": snippet,
                 }
 
-    # Track 2: Graceful fallback to built-in distilled concept patch (sub-point heading matched)
+    # Track 2: Graceful fallback to built-in distilled concept patch (frontmatter-free heading matched)
     cpath = _find_concept_file(concept_id)
     if cpath is not None:
         all_lines = cpath.read_text(encoding="utf-8").splitlines()
@@ -193,6 +278,8 @@ def slice_knowledge(
             all_lines,
             resolved.get("sub_point_name", ""),
             max_lines=max_lines,
+            query_hint=query_hint,
+            mode=mode,
         )
         return {
             "found": True,
@@ -206,7 +293,7 @@ def slice_knowledge(
             "start_line": start,
             "end_line": end,
             "truncated": truncated,
-            "content": "\n".join(all_lines[start - 1 : end]),
+            "content": _compress_slice_whitespace("\n".join(all_lines[start - 1 : end])),
         }
 
     return {

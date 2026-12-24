@@ -58,6 +58,11 @@ def normalize_chat_mode(mode: str | None) -> str:
         return "feynman"
     return "qa"
 
+
+def normalize_token_budget(budget: str | None) -> str:
+    """Return 'deep' when explicitly requested, otherwise default to zero-loss 'saver' mode."""
+    return "deep" if (budget or "").strip().lower() == "deep" else "saver"
+
 PROVIDER_PRESETS: dict[str, dict[str, Any]] = {
     # --- 国内主流 ---
     "deepseek": {
@@ -345,7 +350,90 @@ def _build_opener(proxy_url: str = "") -> urllib.request.OpenerDirector:
 
 def _is_reasoning_model(model: str) -> bool:
     m = (model or "").lower()
-    return any(tok in m for tok in ("reasoner", "o1", "o3", "o4", "deepseek-r1", "qwq"))
+    return any(tok in m for tok in ("reasoner", "o1", "o3", "o4", "deepseek-r1", "qwq", "thinking"))
+
+
+def _extract_usage(protocol: str, parsed: dict[str, Any]) -> dict[str, int]:
+    """Normalize prompt/completion/cached/thinking token counts across all 3 native wire protocols."""
+    if not isinstance(parsed, dict):
+        return {"prompt_tokens": 0, "completion_tokens": 0, "cached_tokens": 0, "thinking_tokens": 0, "total_tokens": 0}
+
+    if protocol == "openai":
+        u = parsed.get("usage") or {}
+        if not isinstance(u, dict):
+            u = {}
+        prompt_t = int(u.get("prompt_tokens") or 0)
+        comp_t = int(u.get("completion_tokens") or 0)
+        p_det = u.get("prompt_tokens_details") or {}
+        c_det = u.get("completion_tokens_details") or {}
+        cached_t = int(
+            u.get("prompt_cache_hit_tokens")
+            or (p_det.get("cached_tokens") if isinstance(p_det, dict) else 0)
+            or 0
+        )
+        think_t = int((c_det.get("reasoning_tokens") if isinstance(c_det, dict) else 0) or 0)
+        total_t = int(u.get("total_tokens") or (prompt_t + comp_t))
+        return {
+            "prompt_tokens": prompt_t,
+            "completion_tokens": comp_t,
+            "cached_tokens": cached_t,
+            "thinking_tokens": think_t,
+            "total_tokens": total_t,
+        }
+
+    if protocol == "anthropic":
+        u = parsed.get("usage") or {}
+        if not isinstance(u, dict):
+            u = {}
+        uncached_in = int(u.get("input_tokens") or 0)
+        cache_read = int(u.get("cache_read_input_tokens") or 0)
+        cache_create = int(u.get("cache_creation_input_tokens") or 0)
+        prompt_t = uncached_in + cache_read + cache_create
+        comp_t = int(u.get("output_tokens") or 0)
+        return {
+            "prompt_tokens": prompt_t,
+            "completion_tokens": comp_t,
+            "cached_tokens": cache_read,
+            "thinking_tokens": 0,
+            "total_tokens": prompt_t + comp_t,
+        }
+
+    if protocol == "gemini":
+        u = parsed.get("usageMetadata") or {}
+        if not isinstance(u, dict):
+            u = {}
+        prompt_t = int(u.get("promptTokenCount") or 0)
+        comp_t = int(u.get("candidatesTokenCount") or 0)
+        cached_t = int(u.get("cachedContentTokenCount") or 0)
+        think_t = int(u.get("thoughtsTokenCount") or 0)
+        total_t = int(u.get("totalTokenCount") or (prompt_t + comp_t + think_t))
+        return {
+            "prompt_tokens": prompt_t,
+            "completion_tokens": comp_t,
+            "cached_tokens": cached_t,
+            "thinking_tokens": think_t,
+            "total_tokens": total_t,
+        }
+
+    return {"prompt_tokens": 0, "completion_tokens": 0, "cached_tokens": 0, "thinking_tokens": 0, "total_tokens": 0}
+
+
+def _build_anthropic_system_payload(
+    system_prompt: str,
+    static_prefix: str | None = None,
+    dynamic_suffix: str = "",
+) -> str | list[dict[str, Any]]:
+    """Enable ephemeral prompt caching on Anthropic when the static prefix is large enough."""
+    prefix = (static_prefix or "").strip()
+    suffix = (dynamic_suffix or "").strip()
+    if prefix and len(prefix) >= 900:
+        blocks: list[dict[str, Any]] = [
+            {"type": "text", "text": prefix, "cache_control": {"type": "ephemeral"}}
+        ]
+        if suffix:
+            blocks.append({"type": "text", "text": suffix})
+        return blocks
+    return system_prompt
 
 
 def _http_json(
@@ -436,7 +524,7 @@ def _format_gemini_message(msg: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def call_llm(
+def call_llm_with_usage(
     protocol: str,
     base_url: str,
     api_key: str,
@@ -446,8 +534,11 @@ def call_llm(
     proxy_url: str = "",
     timeout: int = 90,
     max_tokens: int | None = None,
-) -> str:
-    """Invoke OpenAI-compatible, Anthropic Native, or Google Gemini Native API (text + multimodal images)."""
+    system_static_prefix: str | None = None,
+    system_dynamic_suffix: str = "",
+    token_budget: str = "saver",
+) -> tuple[str, dict[str, int]]:
+    """Invoke OpenAI-compatible, Anthropic Native, or Google Gemini Native API and return (text, usage)."""
     if protocol == "openai":
         endpoint = normalize_endpoint("openai", base_url, model)
         api_msgs = [{"role": "system", "content": system_prompt}] + [_format_openai_message(m) for m in messages]
@@ -476,14 +567,19 @@ def call_llm(
         content = str(msg.get("content") or "").strip()
         if not content and msg.get("reasoning_content"):
             content = str(msg.get("reasoning_content")).strip()
-        return content
+        return content, _extract_usage("openai", parsed)
 
     if protocol == "anthropic":
         endpoint = normalize_endpoint("anthropic", base_url, model)
+        sys_payload = _build_anthropic_system_payload(
+            system_prompt,
+            static_prefix=system_static_prefix,
+            dynamic_suffix=system_dynamic_suffix,
+        )
         body = {
             "model": model,
             "max_tokens": max_tokens or 2048,
-            "system": system_prompt,
+            "system": sys_payload,
             "messages": [_format_anthropic_message(m) for m in messages],
         }
         if not _is_reasoning_model(model):
@@ -495,28 +591,49 @@ def call_llm(
         }
         if api_key:
             headers["x-api-key"] = api_key
-        parsed = _http_json("POST", endpoint, headers, body, proxy_url=proxy_url, timeout=timeout)
+        try:
+            parsed = _http_json("POST", endpoint, headers, body, proxy_url=proxy_url, timeout=timeout)
+        except RuntimeError as exc:
+            # Graceful fallback for non-standard Anthropic relays that don't accept structured cache_control blocks
+            if isinstance(sys_payload, list) and "HTTP 400" in str(exc):
+                body["system"] = system_prompt
+                parsed = _http_json("POST", endpoint, headers, body, proxy_url=proxy_url, timeout=timeout)
+            else:
+                raise
         blocks = parsed.get("content") or []
         texts = [str(b.get("text") or "") for b in blocks if b.get("type") == "text"]
         out = "\n".join(t for t in texts if t).strip()
         if not out:
             raise RuntimeError("Anthropic 接口返回空文本")
-        return out
+        return out, _extract_usage("anthropic", parsed)
 
     if protocol == "gemini":
         endpoint = normalize_endpoint("gemini", base_url, model)
         contents = [_format_gemini_message(m) for m in messages]
+        gen_cfg: dict[str, Any] = {"temperature": 0.35}
+        if max_tokens is not None:
+            gen_cfg["maxOutputTokens"] = max_tokens
+        m_low = (model or "").lower()
+        used_thinking_cfg = False
+        if token_budget == "saver" and "2.5-flash" in m_low and (max_tokens is None or max_tokens >= 200):
+            gen_cfg["thinkingConfig"] = {"thinkingBudget": 1024}
+            used_thinking_cfg = True
         body = {
             "systemInstruction": {"parts": [{"text": system_prompt}]},
             "contents": contents,
-            "generationConfig": {"temperature": 0.35},
+            "generationConfig": gen_cfg,
         }
-        if max_tokens is not None:
-            body["generationConfig"]["maxOutputTokens"] = max_tokens
         headers = {"Content-Type": "application/json", "Accept": "application/json"}
         if api_key:
             headers["x-goog-api-key"] = api_key
-        parsed = _http_json("POST", endpoint, headers, body, proxy_url=proxy_url, timeout=timeout)
+        try:
+            parsed = _http_json("POST", endpoint, headers, body, proxy_url=proxy_url, timeout=timeout)
+        except RuntimeError as exc:
+            if used_thinking_cfg and "HTTP 400" in str(exc):
+                gen_cfg.pop("thinkingConfig", None)
+                parsed = _http_json("POST", endpoint, headers, body, proxy_url=proxy_url, timeout=timeout)
+            else:
+                raise
         cands = parsed.get("candidates") or []
         if not cands:
             raise RuntimeError("Gemini 接口返回 candidates 为空")
@@ -525,9 +642,35 @@ def call_llm(
         out = "\n".join(t for t in texts if t).strip()
         if not out:
             raise RuntimeError("Gemini 接口返回空文本")
-        return out
+        return out, _extract_usage("gemini", parsed)
 
     raise ValueError(f"Unsupported protocol: {protocol}")
+
+
+def call_llm(
+    protocol: str,
+    base_url: str,
+    api_key: str,
+    model: str,
+    system_prompt: str,
+    messages: list[dict[str, Any]],
+    proxy_url: str = "",
+    timeout: int = 90,
+    max_tokens: int | None = None,
+) -> str:
+    """Backward-compatible wrapper returning plain assistant text."""
+    text, _ = call_llm_with_usage(
+        protocol=protocol,
+        base_url=base_url,
+        api_key=api_key,
+        model=model,
+        system_prompt=system_prompt,
+        messages=messages,
+        proxy_url=proxy_url,
+        timeout=timeout,
+        max_tokens=max_tokens,
+    )
+    return text
 
 
 def fetch_available_models(paths: DataPaths, override: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -638,8 +781,9 @@ def _build_learner_snapshot(
     ch_map: dict[str, dict[str, Any]],
     chapter_id: str,
     target_sub_points: list[str],
+    token_budget: str = "saver",
 ) -> str:
-    """Build a compact snapshot of the learner's current mastery & saved short cards (read-only context)."""
+    """Build a compact snapshot of the learner's current mastery & saved short cards (placed at dynamic tail)."""
     mastery = read_json(paths.mastery_state, default=default_mastery_state())
     sp_states = mastery.get("sub_points", {})
     sp_name_map: dict[str, str] = {}
@@ -647,18 +791,16 @@ def _build_learner_snapshot(
         for sp in ch.get("sub_points", []):
             sp_name_map[sp["id"]] = sp["name"]
 
+    is_deep = token_budget == "deep"
     lines: list[str] = []
     focus_sps = list(dict.fromkeys([sp for sp in target_sub_points if sp]))
     if focus_sps:
-        for spid in focus_sps[:6]:
+        for spid in focus_sps[: (6 if is_deep else 4)]:
             st = sp_states.get(spid) or {}
             status = STATUS_ZH.get(st.get("status", "unlearned"), "未学")
             wrong = int(st.get("wrong_count", 0))
             guessed = int(st.get("guessed_count", 0))
-            next_rev = (st.get("fsrs") or {}).get("next_review") or "-"
-            lines.append(
-                f"- {sp_name_map.get(spid, spid)} (`{spid}`): {status} | 累计错 {wrong} · 蒙 {guessed} · 下次复习 {next_rev}"
-            )
+            lines.append(f"- {sp_name_map.get(spid, spid)}(`{spid}`): {status} 错{wrong}/蒙{guessed}")
     elif chapter_id in ch_map:
         ch_sps = ch_map[chapter_id].get("sub_points", [])
         weak_lines = []
@@ -670,12 +812,12 @@ def _build_learner_snapshot(
                 counts[code] += 1
             if code in ("red", "yellow"):
                 weak_lines.append(
-                    f"- {sp['name']} (`{sp['id']}`): {STATUS_ZH[code]}（错 {st.get('wrong_count', 0)} / 蒙 {st.get('guessed_count', 0)}）"
+                    f"- {sp['name']}(`{sp['id']}`): {STATUS_ZH[code]} 错{st.get('wrong_count', 0)}/蒙{st.get('guessed_count', 0)}"
                 )
         lines.append(
-            f"本章掌握度统计：红 {counts['red']} · 黄 {counts['yellow']} · 浅绿 {counts['light_green']} · 深绿 {counts['dark_green']} / 共 {len(ch_sps)} 考点"
+            f"本章统计：红{counts['red']} 黄{counts['yellow']} 浅绿{counts['light_green']} 深绿{counts['dark_green']}/{len(ch_sps)}"
         )
-        lines.extend(weak_lines[:5])
+        lines.extend(weak_lines[: (5 if is_deep else 3)])
 
     notes = list_notes(paths, chapter_id=chapter_id) if chapter_id else []
     if focus_sps and notes:
@@ -686,22 +828,47 @@ def _build_learner_snapshot(
     else:
         prioritized = notes
     if prioritized:
-        lines.append("学者已记录短卡（已内化要点，无需重复灌输）：")
-        for n in prioritized[:3]:
-            snippet = (n.get("body") or "").strip().replace("\n", " ")[:100]
+        lines.append("已记笔记（无需重复）：")
+        for n in prioritized[: (3 if is_deep else 2)]:
+            snippet = (n.get("body") or "").strip().replace("\n", " ")[: (100 if is_deep else 72)]
             clean_title = re.sub(r"^(?:\[[^\]]+\]\s*)+", "", str(n.get("title") or "")).strip()
-            label = n.get("type_label", "短卡")
+            label = n.get("type_label", "笔记")
             lines.append(f"- [{label}] {clean_title or label}：{snippet}")
 
     return "\n".join(lines).strip()
 
 
-def _gather_context(
+def _is_slice_redundant(
+    accepted: list[tuple[str, str, int, int]],
+    source_mode: str,
+    file_path: str,
+    start_line: int,
+    end_line: int,
+) -> bool:
+    """Reject exact duplicates, contained sub-ranges, or >=60% overlapping slices in the same file."""
+    span = max(1, end_line - start_line + 1)
+    for a_mode, a_file, a_start, a_end in accepted:
+        if a_mode != source_mode or a_file != file_path:
+            continue
+        if a_start <= start_line and end_line <= a_end:
+            return True
+        overlap = max(0, min(end_line, a_end) - max(start_line, a_start) + 1)
+        if overlap / span >= 0.6:
+            return True
+    return False
+
+
+def _gather_context_parts(
     paths: DataPaths,
     chapter_id: str,
     target_sub_points: list[str],
     pinned_questions: list[dict[str, Any]],
-) -> tuple[str, list[dict[str, Any]]]:
+    mode: str = "qa",
+    token_budget: str = "saver",
+    query_hint: str = "",
+) -> tuple[str, str, list[dict[str, Any]]]:
+    """Split context into (cacheable_static_context, volatile_dynamic_snapshot, slice_sources)."""
+    is_deep = token_budget == "deep"
     syllabus = read_json(SYLLABUS_FILE, default={"chapters": []})
     ch_map = {c["id"]: c for c in syllabus.get("chapters", [])}
     sp_to_ch: dict[str, str] = {}
@@ -709,11 +876,12 @@ def _gather_context(
         for sp in c.get("sub_points", []):
             sp_to_ch[sp["id"]] = c["id"]
 
-    # Always include the most recently pinned 6 questions in full detail; disclose any earlier omitted IDs
+    # Expand latest 4 pinned questions in saver mode (6 in deep mode); transparently disclose omitted IDs
+    max_pinned = 6 if is_deep else 4
     q_blocks: list[str] = []
     q_cache: dict[str, dict[str, Any]] = {}
-    recent_pinned = pinned_questions[-6:]
-    omitted_ids = [str(pq.get("q_id") or "") for pq in pinned_questions[:-6] if pq.get("q_id")]
+    recent_pinned = pinned_questions[-max_pinned:]
+    omitted_ids = [str(pq.get("q_id") or "") for pq in pinned_questions[:-max_pinned] if pq.get("q_id")]
     for pq in recent_pinned:
         qid = str(pq.get("q_id") or "")
         spid = str(pq.get("sub_point_id") or "")
@@ -727,22 +895,27 @@ def _gather_context(
                 q_cache[cid] = {}
         full_q = q_cache.get(cid, {}).get(qid)
         if full_q:
-            opts_str = "\n".join(full_q.get("options", []))
+            opts_list = full_q.get("options", [])
+            opts_str = (
+                " | ".join(opts_list)
+                if sum(len(o) for o in opts_list) <= 95
+                else "\n".join(opts_list)
+            )
             rubric_str = "；".join(full_q.get("rubric_points", []))
+            guessed_tag = " · 蒙" if pq.get("guessed") else ""
             q_blocks.append(
-                f"### 题目 {qid}（考点：{full_q['sub_point_id']}）\n"
-                f"题干：{full_q['stem']}\n"
-                f"选项：\n{opts_str}\n"
-                f"官方标准答案：{full_q['official_answer']} | 用户作答：{pq.get('selected') or '未答'} | 蒙的：{pq.get('guessed', False)}\n"
-                f"官方采分与排错依据：{rubric_str}"
+                f"### {qid}（{full_q['sub_point_id']}）\n"
+                f"{full_q['stem']}\n{opts_str}\n"
+                f"标答：{full_q['official_answer']} | 选：{pq.get('selected') or '未答'}{guessed_tag}\n"
+                f"依据：{rubric_str}"
             )
     if omitted_ids:
         q_blocks.append(f"（另有 {len(omitted_ids)} 道较早挂入题目未展开全文：{', '.join(omitted_ids[:12])}）")
 
-    # Slice relevant textbook / concept patches with strict deduplication
+    # Tight, overlap-free textbook / concept slicing budgeted by context density
     slice_sources: list[dict[str, Any]] = []
     slice_blocks: list[str] = []
-    seen_slices: set[tuple[str, str, int, int]] = set()
+    accepted_ranges: list[tuple[str, str, int, int]] = []
     inferred_sps = [str(pq.get("sub_point_id") or "") for pq in recent_pinned if pq.get("sub_point_id")]
     refs = list(
         dict.fromkeys(
@@ -751,78 +924,145 @@ def _gather_context(
             + ([chapter_id] if not target_sub_points and not inferred_sps and chapter_id else [])
         )
     )
-    for ref in refs[:3]:
-        sl = slice_knowledge(ref, data_dir=paths.root, max_lines=75)
-        if sl.get("found"):
-            dedup_key = (
-                str(sl["source_mode"]),
-                str(sl.get("file", "")),
-                int(sl.get("start_line", 1)),
-                int(sl.get("end_line", 1)),
-            )
-            if dedup_key in seen_slices:
-                continue
-            seen_slices.add(dedup_key)
-            slice_sources.append(
-                {
-                    "ref": ref,
-                    "source_mode": sl["source_mode"],
-                    "title": sl.get("title", ref),
-                    "lines": f"L{sl.get('start_line', 1)}-L{sl.get('end_line', 1)}",
-                }
-            )
-            slice_blocks.append(
-                f"### 考官内参 [{sl['source_mode']}] {sl.get('title', ref)} ({sl.get('start_line')}-{sl.get('end_line')}行)\n"
-                f"{sl['content'][:2200]}"
-            )
+    has_q_rubrics = bool(q_blocks)
+    if is_deep:
+        max_slices, max_lines, per_slice_chars, total_slice_budget = 3, 60, 1800, 4500
+    elif has_q_rubrics:
+        max_slices, max_lines, per_slice_chars, total_slice_budget = 2, 36, 1100, 2000
+    else:
+        max_slices, max_lines, per_slice_chars, total_slice_budget = 2, 42, 1400, 2400
+
+    used_slice_chars = 0
+    for ref in refs:
+        if len(slice_blocks) >= max_slices or used_slice_chars >= total_slice_budget:
+            break
+        sl = slice_knowledge(
+            ref,
+            data_dir=paths.root,
+            max_lines=max_lines,
+            query_hint=query_hint if not target_sub_points and not inferred_sps else "",
+            mode=mode,
+        )
+        if not sl.get("found"):
+            continue
+        s_mode = str(sl["source_mode"])
+        s_file = str(sl.get("file", ""))
+        s_start = int(sl.get("start_line", 1))
+        s_end = int(sl.get("end_line", 1))
+        if _is_slice_redundant(accepted_ranges, s_mode, s_file, s_start, s_end):
+            continue
+        remaining = total_slice_budget - used_slice_chars
+        if remaining < 240:
+            break
+        cap = min(per_slice_chars, remaining)
+        content = str(sl["content"])[:cap].rstrip()
+        if not content:
+            continue
+        accepted_ranges.append((s_mode, s_file, s_start, s_end))
+        used_slice_chars += len(content)
+        slice_sources.append(
+            {
+                "ref": ref,
+                "source_mode": s_mode,
+                "title": sl.get("title", ref),
+                "lines": f"L{s_start}-L{s_end}",
+            }
+        )
+        slice_blocks.append(
+            f"### 内参[{s_mode}] {sl.get('title', ref)} (L{s_start}-L{s_end})\n{content}"
+        )
 
     ch_info = ch_map.get(chapter_id)
-    header = (
-        f"当前章节：{ch_info['title']} ({chapter_id})\n王道范围：{ch_info['wangdao_scope']}\n原教材深挖重点：{ch_info['textbook_depth']}"
-        if ch_info
-        else f"当前章节：{chapter_id or '通用 408'}"
-    )
-    focus_sps = list(dict.fromkeys([sp for sp in target_sub_points if sp] + inferred_sps))
-    snapshot = _build_learner_snapshot(paths, ch_map, chapter_id, focus_sps)
-
-    sections = [header]
-    if snapshot:
-        sections.append("## 学者当前掌握度与已有短卡（仅作背景参考）\n" + snapshot)
-    if q_blocks:
-        sections.append("## 学者主动挂入的题目与确定性官方答案（严禁编造或推翻确定答案）\n" + "\n\n".join(q_blocks))
-    if slice_blocks:
-        sections.append("## 原教材/考官内参切片（仅作纠偏依据，绝不整篇照搬甩给用户）\n" + "\n\n".join(slice_blocks))
-    return "\n\n".join(sections), slice_sources
-
-
-def build_system_prompt(mode: str, context_text: str) -> str:
-    norm = normalize_chat_mode(mode)
-    if norm == "feynman":
-        mode_rule = (
-            "当前处于【费曼检验模式】（学者主动发起的闭卷自测 / 变式抽查）：\n"
-            "- 化身较真小白，学者未先闭卷口述或作答前绝不剧透完整机制；若做变式抽查，严禁贴出原题 ABCD 选项，改为隐选项提问或改写 1 个前置条件（如路数/编址单位/写策略）。\n"
-            "- 严厉拦截“硬件自动处理/内部机制/保存现场”类黑话，最多追问 2~3 轮防疲劳熔断。\n"
-            "- 仅当确认学者真正讲透（pass）或暴露明确因果断层（yellow/red）时，在回复**最末尾**附加掌握度更新标签（系统会自动解析并从正文隐藏；不要自动塞笔记，短卡由学者自己决定是否保存）：\n"
-            '<copilot_actions>\n{"evals": [{"sub_point_id": "微考点ID", "result": "pass|yellow|red"}]}\n</copilot_actions>\n'
-            "- 若本轮还在追问中、尚未结案，**不要**输出 `<copilot_actions>`。"
+    if ch_info:
+        header = (
+            f"章：{ch_info['title']} ({chapter_id}) | 原教材深挖：{ch_info['textbook_depth']}"
+            if not is_deep
+            else f"当前章节：{ch_info['title']} ({chapter_id})\n王道范围：{ch_info['wangdao_scope']}\n原教材深挖重点：{ch_info['textbook_depth']}"
         )
     else:
+        header = f"章：{chapter_id or '通用 408'}"
+
+    # Order static -> dynamic so prefix cache survives note/mastery mutations across turns!
+    static_sections = [header]
+    if slice_blocks:
+        static_sections.append("## 原教材/考官内参切片（仅作纠偏依据，禁整篇照搬）\n" + "\n\n".join(slice_blocks))
+    if q_blocks:
+        static_sections.append("## 挂入题目与官方答案（禁推翻确定答案）\n" + "\n\n".join(q_blocks))
+
+    focus_sps = list(dict.fromkeys([sp for sp in target_sub_points if sp] + inferred_sps))
+    snapshot = _build_learner_snapshot(paths, ch_map, chapter_id, focus_sps, token_budget=token_budget)
+    dynamic_section = (
+        "## 学者当前掌握度与已有短卡（仅作背景参考）\n" + snapshot
+        if snapshot
+        else ""
+    )
+    return "\n\n".join(static_sections), dynamic_section, slice_sources
+
+
+def _gather_context(
+    paths: DataPaths,
+    chapter_id: str,
+    target_sub_points: list[str],
+    pinned_questions: list[dict[str, Any]],
+    mode: str = "qa",
+    token_budget: str = "saver",
+    query_hint: str = "",
+) -> tuple[str, list[dict[str, Any]]]:
+    static_ctx, dynamic_ctx, sources = _gather_context_parts(
+        paths,
+        chapter_id,
+        target_sub_points,
+        pinned_questions,
+        mode=mode,
+        token_budget=token_budget,
+        query_hint=query_hint,
+    )
+    combined = "\n\n".join(part for part in (static_ctx, dynamic_ctx) if part)
+    return combined, sources
+
+
+def build_system_prompt_parts(
+    mode: str,
+    static_context: str,
+    dynamic_context: str = "",
+    token_budget: str = "saver",
+) -> tuple[str, str, str]:
+    """Build (full_prompt, cacheable_static_prefix, volatile_dynamic_suffix)."""
+    norm = normalize_chat_mode(mode)
+    is_deep = token_budget == "deep"
+    if norm == "feynman":
         mode_rule = (
-            "当前处于【答疑复盘模式】（自由提问与主动错题拆解合一）：\n"
-            "- 直接响应学者的提问：若学者主动挂入了某道题，聚焦拆解其卡点、干扰项陷阱与软硬件底层因果；若是自由概念/跨科提问，精准剖析原理与 408 口径差异。\n"
-            "- 主动权完全归学者：**严禁输出任何 `<copilot_actions>` 标签**，绝不擅自改动掌握度热力图，也绝不替学者自动塞短卡。"
+            "【费曼检验】较真小白，学者未闭卷作答前禁剧透；变式抽查禁贴 ABCD，改写 1 个前置条件提问；"
+            "拦截“硬件自动处理/内部机制/保存现场”黑话，最多追问 2~3 轮防疲劳。"
+            f"{'追问轮控 100~220 字，直击黑话并抛 1 个精准追问；' if not is_deep else ''}"
+            "仅确认讲透(pass)或明确断层(yellow/red)时在最末尾附标签（追问轮禁输出；禁自动塞笔记）：\n"
+            '<copilot_actions>{"evals":[{"sub_point_id":"微考点ID","result":"pass|yellow|red"}]}</copilot_actions>'
+        )
+    else:
+        depth_hint = (
+            "允许详尽展开多步推导、跨科链路对比与原教材印证。"
+            if is_deep
+            else "首句直给结论/错因，再给底层因果（≤3条）与错选/易混干扰项排雷；常规 200~420 字（复杂推导不省关键步骤）。"
+        )
+        mode_rule = (
+            f"【答疑复盘】直击挂入题卡点/干扰项或概念底层原理与 408 口径差异。{depth_hint}"
+            "严禁输出 `<copilot_actions>`，禁改掌握度，禁自动塞笔记。"
         )
 
-    return f"""你是 408 Study Copilot 的精准考官与底层原理解析助手，服务于目标 115~135+ 的计算机考研 408 考生。
+    static_prefix = (
+        "你是 408 Study Copilot 精准考官与原教材原理解析助手（面向目标 115~135+ 考生）。\n"
+        "红线：1) 禁寒暄铺垫、禁复述题干、禁生成万字笔记，可用 `$...$` 公式与简短代码；"
+        "2) 严禁编造结论或推翻标答，严格依据下方切片与依据作答；"
+        f"3) {mode_rule}\n\n---\n{static_context}"
+    )
+    dynamic_suffix = dynamic_context.strip()
+    full_prompt = f"{static_prefix}\n\n{dynamic_suffix}" if dynamic_suffix else static_prefix
+    return full_prompt, static_prefix, dynamic_suffix
 
-核心红线：
-1. 绝不生成“本章完美总结 / 万字笔记”，回复保持精准克制、直击软硬件底层因果，可用 LaTeX 公式（$...$）和简短代码块。
-2. 严禁编造教材结论或推翻确定性官方答案，严格依据下方原教材切片与采分点作答。
-3. {mode_rule}
 
----
-{context_text}
-"""
+def build_system_prompt(mode: str, context_text: str, token_budget: str = "saver") -> str:
+    full_prompt, _, _ = build_system_prompt_parts(mode, context_text, "", token_budget=token_budget)
+    return full_prompt
 
 
 def parse_and_apply_actions(
@@ -879,7 +1119,7 @@ def parse_and_apply_actions(
     }
 
 
-def _compact_history(raw_messages: list[dict[str, Any]], max_recent: int = 14) -> list[dict[str, Any]]:
+def _compact_history(raw_messages: list[dict[str, Any]], max_recent: int = 8) -> list[dict[str, Any]]:
     clean: list[dict[str, Any]] = []
     for m in raw_messages:
         role = m.get("role")
@@ -895,16 +1135,20 @@ def _compact_history(raw_messages: list[dict[str, Any]], max_recent: int = 14) -
             if valid_imgs and role == "user":
                 entry["images"] = valid_imgs
             clean.append(entry)
-    # Keep images only on the most recent 2 user turns to avoid token bloat in long sessions
-    user_indices = [i for i, m in enumerate(clean) if m["role"] == "user" and m.get("images")]
-    keep_img_set = set(user_indices[-2:])
+
+    # Keep raw image binaries ONLY within the last 3 messages (current + immediate prior user turn)
+    # so older images already analyzed in assistant text are never re-billed on turns 3..N!
+    img_cutoff = max(0, len(clean) - 3)
     for i, m in enumerate(clean):
-        if m.get("images") and i not in keep_img_set:
+        if m.get("images") and i < img_cutoff:
             img_n = len(m["images"])
             m.pop("images", None)
-            m["content"] = f"{m['content']}（此前附带 {img_n} 张图片）".strip()
+            m["content"] = f"{m['content']}（此前附带 {img_n} 张图片，见上文分析）".strip()
+
+    # For turns within max_recent, leave messages byte-identical to maximize provider prefix cache hits
     if len(clean) <= max_recent:
         return clean
+
     first_user_idx = next((i for i, m in enumerate(clean) if m["role"] == "user"), None)
     if first_user_idx is not None:
         tail_start = max(first_user_idx + 1, len(clean) - max(1, max_recent - 2))
@@ -912,18 +1156,28 @@ def _compact_history(raw_messages: list[dict[str, Any]], max_recent: int = 14) -
             tail_start += 1
         tail = clean[tail_start:]
         if tail:
+            # In long compacted sessions, trim older assistant essays outside the latest 4 messages
+            trimmed_tail: list[dict[str, Any]] = []
+            protect_from = max(0, len(tail) - 4)
+            for idx, m in enumerate(tail):
+                if idx < protect_from and m["role"] == "assistant" and len(m["content"]) > 600:
+                    trimmed_tail.append({"role": "assistant", "content": m["content"][:520].rstrip() + "…[上文略]"})
+                else:
+                    trimmed_tail.append(m)
+
             first_user = clean[first_user_idx]
-            first_content = first_user["content"] or (
+            first_raw = first_user["content"] or (
                 f"（首轮附带 {len(first_user['images'])} 张图片）" if first_user.get("images") else "（首轮提问）"
             )
+            first_content = first_raw if len(first_raw) <= 420 else first_raw[:400].rstrip() + "…"
             first_entry: dict[str, Any] = {"role": "user", "content": first_content}
             if first_user.get("images"):
                 first_entry["images"] = first_user["images"]
-            omitted = max(1, len(clean) - len(tail) - 1)
+            omitted = max(1, len(clean) - len(trimmed_tail) - 1)
             return [
                 first_entry,
                 {"role": "assistant", "content": f"（以上为本话题首轮前提，中间已折叠 {omitted} 条较早对话）"},
-                *tail,
+                *trimmed_tail,
             ]
     fallback = clean[-max_recent:]
     fb_user_idx = next((i for i, m in enumerate(fallback) if m["role"] == "user"), None)
@@ -945,24 +1199,57 @@ def handle_chat_turn(
         }
 
     mode = normalize_chat_mode(str(body.get("trigger_mode") or "qa"))
+    token_budget = normalize_token_budget(str(body.get("token_budget") or "saver"))
     chapter_id = str(body.get("chapter_id") or "co_03_cache").strip()
     target_sps = [str(x) for x in (body.get("target_sub_points") or []) if x]
     pinned_qs = list(body.get("pinned_questions") or [])
     user_messages = list(body.get("messages") or [])
 
-    context_text, slice_sources = _gather_context(paths, chapter_id, target_sps, pinned_qs)
-    sys_prompt = build_system_prompt(mode, context_text)
-    clean_history = _compact_history(user_messages, max_recent=14)
+    # Use first user message as stable query_hint so free-Q&A slices match the topic AND preserve prefix cache!
+    first_user_msg = next(
+        (str(m.get("content") or "").strip() for m in user_messages if m.get("role") == "user" and str(m.get("content") or "").strip()),
+        "",
+    )
 
-    raw_reply = call_llm(
+    static_ctx, dynamic_ctx, slice_sources = _gather_context_parts(
+        paths,
+        chapter_id,
+        target_sps,
+        pinned_qs,
+        mode=mode,
+        token_budget=token_budget,
+        query_hint=first_user_msg,
+    )
+    full_prompt, static_prefix, dynamic_suffix = build_system_prompt_parts(
+        mode,
+        static_ctx,
+        dynamic_ctx,
+        token_budget=token_budget,
+    )
+    clean_history = _compact_history(user_messages, max_recent=(14 if token_budget == "deep" else 8))
+
+    # Smart output token guardrail (never chokes reasoning models!)
+    if _is_reasoning_model(cfg["model"]):
+        max_out = 4096 if cfg["protocol"] == "anthropic" else None
+    elif token_budget == "deep":
+        max_out = 1200 if mode == "feynman" else 2048
+    else:
+        max_out = 700 if mode == "feynman" else 1024
+
+    raw_reply, usage = call_llm_with_usage(
         protocol=cfg["protocol"],
         base_url=cfg["base_url"],
         api_key=cfg["api_key"],
         model=cfg["model"],
-        system_prompt=sys_prompt,
+        system_prompt=full_prompt,
         messages=clean_history,
         proxy_url=cfg["proxy_url"],
+        max_tokens=max_out,
+        system_static_prefix=static_prefix,
+        system_dynamic_suffix=dynamic_suffix,
+        token_budget=token_budget,
     )
+    usage["budget_mode"] = token_budget  # type: ignore[assignment]
     clean_reply, applied = parse_and_apply_actions(
         paths,
         raw_reply,
@@ -977,4 +1264,5 @@ def handle_chat_turn(
         "actions_applied": applied,
         "model": cfg["model"],
         "protocol": cfg["protocol"],
+        "usage": usage,
     }

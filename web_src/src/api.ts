@@ -15,6 +15,8 @@ import type {
   PinnedQuestion,
   QuizSubmitResponse,
   RuntimeMode,
+  TokenBudgetMode,
+  TokenUsageInfo,
 } from './types';
 
 let detectedMode: RuntimeMode | null = null;
@@ -179,12 +181,14 @@ export const api = {
     target_sub_points: string[];
     pinned_questions: PinnedQuestion[];
     messages: Array<{ role: 'user' | 'assistant'; content: string; images?: ChatImageAttachment[] }>;
+    token_budget?: TokenBudgetMode;
   }): Promise<{
     needs_config: boolean;
     reply: string;
     model?: string;
     slice_sources: Array<{ ref: string; source_mode: string; title: string; lines: string }>;
     actions_applied: { evals: any[]; notes: NoteCard[]; receipts: string[] };
+    usage?: TokenUsageInfo;
   }> {
     if ((await detectRuntimeMode()) === 'standalone_pwa') {
       return localEngine.sendChat(payload);

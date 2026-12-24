@@ -152,6 +152,96 @@ class TestDualTrackSlicer(unittest.TestCase):
             self.assertEqual(res["source_mode"], "raw_textbook")
             self.assertGreater(res["end_line"], res["start_line"])
 
+    def test_token_savings_invariants(self) -> None:
+        from scripts.chat_bridge import (
+            _build_anthropic_system_payload,
+            _compact_history,
+            _extract_usage,
+            _gather_context_parts,
+            build_system_prompt_parts,
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = ensure_data_dir(tmp)
+            # 1. Zero YAML frontmatter leakage & query-aware matching on free Q&A
+            s0, d0, src0 = _gather_context_parts(
+                paths,
+                "co_03_cache",
+                [],
+                [],
+                mode="qa",
+                token_budget="saver",
+                query_hint="写分配和非写分配的区别以及脏块写回时机",
+            )
+            self.assertNotIn("usage_policy:", s0)
+            self.assertNotIn("textbook_anchors:", s0)
+            self.assertIn("写直达", s0)
+            self.assertLess(len(s0), 1800)
+
+            # 2. Prefix cache stability: saving a new note mutates dynamic tail ONLY, keeping static prefix byte-identical!
+            full_before, static_before, dyn_before = build_system_prompt_parts("qa", s0, d0, token_budget="saver")
+            append_note(
+                paths,
+                chapter_id="co_03_cache",
+                note_type="feynman_anchor",
+                title="写回时机",
+                body="读缺失换出脏块也要写回主存。",
+                sub_point_id="co_03_cache_write",
+                source="user_manual",
+            )
+            s1, d1, _ = _gather_context_parts(
+                paths,
+                "co_03_cache",
+                [],
+                [],
+                mode="qa",
+                token_budget="saver",
+                query_hint="写分配和非写分配的区别以及脏块写回时机",
+            )
+            full_after, static_after, dyn_after = build_system_prompt_parts("qa", s1, d1, token_budget="saver")
+            self.assertEqual(static_before, static_after)
+            self.assertNotEqual(dyn_before, dyn_after)
+            self.assertIn("写回时机", dyn_after)
+            self.assertTrue(full_after.startswith(static_before))
+
+            # 3. Anthropic cache_control block structure on static prefix >= 900 chars
+            anth_sys = _build_anthropic_system_payload(full_after, static_prefix=static_after, dynamic_suffix=dyn_after)
+            self.assertIsInstance(anth_sys, list)
+            self.assertEqual(anth_sys[0]["cache_control"], {"type": "ephemeral"})
+            self.assertEqual(anth_sys[1]["text"], dyn_after)
+
+            # 4. Vision image recency pruning: image on turn 1 is stripped once turn 3 arrives (even if no other images!)
+            img = {"data_url": "data:image/jpeg;base64,/9j/4AAQ", "mime_type": "image/jpeg"}
+            turns = [
+                {"role": "user", "content": "看这道题", "images": [img]},
+                {"role": "assistant", "content": "解析A"},
+                {"role": "user", "content": "第2步为什么"},
+                {"role": "assistant", "content": "因为B"},
+                {"role": "user", "content": "明白了，那变式呢"},
+            ]
+            comp = _compact_history(turns, max_recent=8)
+            self.assertNotIn("images", comp[0])
+            self.assertIn("此前附带 1 张图片", comp[0]["content"])
+
+            # 5. Usage normalization across OpenAI/DeepSeek, Anthropic, and Gemini
+            u_ds = _extract_usage(
+                "openai",
+                {"usage": {"prompt_tokens": 1200, "completion_tokens": 300, "prompt_cache_hit_tokens": 960, "total_tokens": 1500}},
+            )
+            self.assertEqual(u_ds["cached_tokens"], 960)
+            u_an = _extract_usage(
+                "anthropic",
+                {"usage": {"input_tokens": 200, "cache_read_input_tokens": 1000, "output_tokens": 250}},
+            )
+            self.assertEqual(u_an["prompt_tokens"], 1200)
+            self.assertEqual(u_an["cached_tokens"], 1000)
+            u_gm = _extract_usage(
+                "gemini",
+                {"usageMetadata": {"promptTokenCount": 1100, "candidatesTokenCount": 240, "cachedContentTokenCount": 800, "thoughtsTokenCount": 400}},
+            )
+            self.assertEqual(u_gm["cached_tokens"], 800)
+            self.assertEqual(u_gm["thinking_tokens"], 400)
+
 
 class TestLocalAPIEndToEnd(unittest.TestCase):
     def setUp(self) -> None:

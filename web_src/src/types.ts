@@ -89,6 +89,16 @@ export interface PinnedQuestion {
 
 export type ChatMode = 'qa' | 'feynman';
 export type LegacyChatMode = ChatMode | 'quiz_review' | 'feynman_prep' | 'variant_drill' | 'free_qa';
+export type TokenBudgetMode = 'saver' | 'deep';
+
+export interface TokenUsageInfo {
+  prompt_tokens: number;
+  completion_tokens: number;
+  cached_tokens: number;
+  thinking_tokens?: number;
+  total_tokens: number;
+  budget_mode?: TokenBudgetMode;
+}
 
 export interface PendingSession {
   session_id: string | null;
@@ -155,6 +165,7 @@ export interface ChatMessageItem {
   images?: ChatImageAttachment[];
   slice_sources?: Array<{ ref: string; source_mode: string; title: string; lines: string }>;
   receipts?: string[];
+  usage?: TokenUsageInfo;
   needs_config?: boolean;
 }
 

@@ -32,6 +32,8 @@ import type {
   QuizSubmitResponse,
   SubPointItem,
   SubPointSubmitResult,
+  TokenBudgetMode,
+  TokenUsageInfo,
 } from './types';
 
 // ---------- Provider Presets (exact mirror of scripts/chat_bridge.py) ----------
@@ -674,7 +676,78 @@ function isLocalUrl(url: string): boolean {
 
 function isReasoningModel(model: string): boolean {
   const m = (model || '').toLowerCase();
-  return ['reasoner', 'o1', 'o3', 'o4', 'deepseek-r1', 'qwq'].some((tok) => m.includes(tok));
+  return ['reasoner', 'o1', 'o3', 'o4', 'deepseek-r1', 'qwq', 'thinking'].some((tok) => m.includes(tok));
+}
+
+function normalizeTokenBudget(budget?: string | null): TokenBudgetMode {
+  return String(budget || '').trim().toLowerCase() === 'deep' ? 'deep' : 'saver';
+}
+
+function extractUsage(protocol: LLMProtocol, data: any): TokenUsageInfo {
+  if (!data || typeof data !== 'object') {
+    return { prompt_tokens: 0, completion_tokens: 0, cached_tokens: 0, thinking_tokens: 0, total_tokens: 0 };
+  }
+  if (protocol === 'openai') {
+    const u = data.usage || {};
+    const promptTokens = Number(u.prompt_tokens || 0);
+    const compTokens = Number(u.completion_tokens || 0);
+    const cachedTokens = Number(u.prompt_cache_hit_tokens || u.prompt_tokens_details?.cached_tokens || 0);
+    const thinkingTokens = Number(u.completion_tokens_details?.reasoning_tokens || 0);
+    return {
+      prompt_tokens: promptTokens,
+      completion_tokens: compTokens,
+      cached_tokens: cachedTokens,
+      thinking_tokens: thinkingTokens,
+      total_tokens: Number(u.total_tokens || promptTokens + compTokens),
+    };
+  }
+  if (protocol === 'anthropic') {
+    const u = data.usage || {};
+    const uncached = Number(u.input_tokens || 0);
+    const cacheRead = Number(u.cache_read_input_tokens || 0);
+    const cacheCreate = Number(u.cache_creation_input_tokens || 0);
+    const promptTokens = uncached + cacheRead + cacheCreate;
+    const compTokens = Number(u.output_tokens || 0);
+    return {
+      prompt_tokens: promptTokens,
+      completion_tokens: compTokens,
+      cached_tokens: cacheRead,
+      thinking_tokens: 0,
+      total_tokens: promptTokens + compTokens,
+    };
+  }
+  if (protocol === 'gemini') {
+    const u = data.usageMetadata || {};
+    const promptTokens = Number(u.promptTokenCount || 0);
+    const compTokens = Number(u.candidatesTokenCount || 0);
+    const cachedTokens = Number(u.cachedContentTokenCount || 0);
+    const thinkingTokens = Number(u.thoughtsTokenCount || 0);
+    return {
+      prompt_tokens: promptTokens,
+      completion_tokens: compTokens,
+      cached_tokens: cachedTokens,
+      thinking_tokens: thinkingTokens,
+      total_tokens: Number(u.totalTokenCount || promptTokens + compTokens + thinkingTokens),
+    };
+  }
+  return { prompt_tokens: 0, completion_tokens: 0, cached_tokens: 0, thinking_tokens: 0, total_tokens: 0 };
+}
+
+function buildAnthropicSystemPayload(
+  systemPrompt: string,
+  staticPrefix?: string,
+  dynamicSuffix?: string
+): string | Array<Record<string, unknown>> {
+  const prefix = (staticPrefix || '').trim();
+  const suffix = (dynamicSuffix || '').trim();
+  if (prefix && prefix.length >= 900) {
+    const blocks: Array<Record<string, unknown>> = [
+      { type: 'text', text: prefix, cache_control: { type: 'ephemeral' } },
+    ];
+    if (suffix) blocks.push({ type: 'text', text: suffix });
+    return blocks;
+  }
+  return systemPrompt;
 }
 
 function normalizeEndpoint(protocol: LLMProtocol, baseUrl: string, model = ''): string {
@@ -802,7 +875,7 @@ function formatGeminiMsg(m: WireChatMessage): Record<string, unknown> {
   };
 }
 
-async function callLLMDirect(params: {
+async function callLLMDirectWithUsage(params: {
   protocol: LLMProtocol;
   base_url: string;
   api_key: string;
@@ -811,8 +884,24 @@ async function callLLMDirect(params: {
   messages: WireChatMessage[];
   max_tokens?: number;
   timeoutMs?: number;
-}): Promise<string> {
-  const { protocol, base_url, api_key, model, system_prompt, messages, max_tokens, timeoutMs } = params;
+  system_static_prefix?: string;
+  system_dynamic_suffix?: string;
+  token_budget?: TokenBudgetMode;
+}): Promise<{ text: string; usage: TokenUsageInfo }> {
+  const {
+    protocol,
+    base_url,
+    api_key,
+    model,
+    system_prompt,
+    messages,
+    max_tokens,
+    timeoutMs,
+    system_static_prefix,
+    system_dynamic_suffix,
+    token_budget = 'saver',
+  } = params;
+
   if (protocol === 'openai') {
     const endpoint = normalizeEndpoint('openai', base_url, model);
     const body: Record<string, unknown> = {
@@ -843,15 +932,16 @@ async function callLLMDirect(params: {
     const msg = data?.choices?.[0]?.message;
     const content = String(msg?.content || msg?.reasoning_content || '').trim();
     if (!content) throw new Error('模型返回为空（choices 为空）');
-    return content;
+    return { text: content, usage: extractUsage('openai', data) };
   }
 
   if (protocol === 'anthropic') {
     const endpoint = normalizeEndpoint('anthropic', base_url, model);
+    const sysPayload = buildAnthropicSystemPayload(system_prompt, system_static_prefix, system_dynamic_suffix);
     const body: Record<string, unknown> = {
       model,
       max_tokens: max_tokens || 2048,
-      system: system_prompt,
+      system: sysPayload,
       messages: messages.map(formatAnthropicMsg),
     };
     if (!isReasoningModel(model)) body.temperature = 0.35;
@@ -862,7 +952,17 @@ async function callLLMDirect(params: {
       'anthropic-dangerous-direct-browser-access': 'true',
     };
     if (api_key) headers['x-api-key'] = api_key;
-    const data = await fetchJsonDirect('POST', endpoint, headers, body, timeoutMs);
+    let data: any;
+    try {
+      data = await fetchJsonDirect('POST', endpoint, headers, body, timeoutMs);
+    } catch (err: any) {
+      if (Array.isArray(sysPayload) && String(err?.message || '').includes('HTTP 400')) {
+        body.system = system_prompt;
+        data = await fetchJsonDirect('POST', endpoint, headers, body, timeoutMs);
+      } else {
+        throw err;
+      }
+    }
     const blocks = Array.isArray(data?.content) ? data.content : [];
     const out = blocks
       .filter((b: any) => b?.type === 'text')
@@ -870,23 +970,40 @@ async function callLLMDirect(params: {
       .join('\n')
       .trim();
     if (!out) throw new Error('Anthropic 接口返回空文本');
-    return out;
+    return { text: out, usage: extractUsage('anthropic', data) };
   }
 
   if (protocol === 'gemini') {
     const endpoint = normalizeEndpoint('gemini', base_url, model);
+    const genCfg: Record<string, any> = { temperature: 0.35 };
+    if (max_tokens !== undefined) genCfg.maxOutputTokens = max_tokens;
+    const mLow = (model || '').toLowerCase();
+    let usedThinkingCfg = false;
+    if (token_budget === 'saver' && mLow.includes('2.5-flash') && (max_tokens === undefined || max_tokens >= 200)) {
+      genCfg.thinkingConfig = { thinkingBudget: 1024 };
+      usedThinkingCfg = true;
+    }
     const body: Record<string, any> = {
       systemInstruction: { parts: [{ text: system_prompt }] },
       contents: messages.map(formatGeminiMsg),
-      generationConfig: { temperature: 0.35 },
+      generationConfig: genCfg,
     };
-    if (max_tokens !== undefined) body.generationConfig.maxOutputTokens = max_tokens;
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       Accept: 'application/json',
     };
     if (api_key) headers['x-goog-api-key'] = api_key;
-    const data = await fetchJsonDirect('POST', endpoint, headers, body, timeoutMs);
+    let data: any;
+    try {
+      data = await fetchJsonDirect('POST', endpoint, headers, body, timeoutMs);
+    } catch (err: any) {
+      if (usedThinkingCfg && String(err?.message || '').includes('HTTP 400')) {
+        delete genCfg.thinkingConfig;
+        data = await fetchJsonDirect('POST', endpoint, headers, body, timeoutMs);
+      } else {
+        throw err;
+      }
+    }
     const parts = data?.candidates?.[0]?.content?.parts || [];
     const out = parts
       .filter((p: any) => !p?.thought)
@@ -894,10 +1011,24 @@ async function callLLMDirect(params: {
       .join('\n')
       .trim();
     if (!out) throw new Error('Gemini 接口返回空文本');
-    return out;
+    return { text: out, usage: extractUsage('gemini', data) };
   }
 
   throw new Error(`不支持的协议: ${protocol}`);
+}
+
+async function callLLMDirect(params: {
+  protocol: LLMProtocol;
+  base_url: string;
+  api_key: string;
+  model: string;
+  system_prompt: string;
+  messages: WireChatMessage[];
+  max_tokens?: number;
+  timeoutMs?: number;
+}): Promise<string> {
+  const res = await callLLMDirectWithUsage(params);
+  return res.text;
 }
 
 const STATUS_ZH: Record<MasteryStatus, string> = {
@@ -913,10 +1044,44 @@ function normalizeChatMode(mode: string | null | undefined): 'qa' | 'feynman' {
   return m === 'feynman' || m === 'feynman_prep' || m === 'variant_drill' ? 'feynman' : 'qa';
 }
 
+function compressSliceWhitespace(text: string): string {
+  return text
+    .split(/\r?\n/)
+    .map((ln) => ln.replace(/[ \t]+$/, ''))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/\|[\s:-]{6,}(?=\|)/g, '|---')
+    .trim();
+}
+
+function bodyStartAfterFrontmatter(allLines: string[]): number {
+  if (allLines.length === 0 || allLines[0].trim() !== '---') return 0;
+  const limit = Math.min(allLines.length, 50);
+  for (let i = 1; i < limit; i++) {
+    if (allLines[i].trim() === '---') {
+      let pos = i + 1;
+      while (pos < allLines.length && !allLines[pos].trim()) pos += 1;
+      return pos;
+    }
+  }
+  return 0;
+}
+
+function isSkippedHeading(headingText: string, mode: 'qa' | 'feynman'): boolean {
+  const h = headingText.toLowerCase();
+  if (h.includes('望远镜定位') || h.includes('高频根因') || h.includes('cluster_key')) return true;
+  if (mode !== 'feynman' && (h.includes('五维输出') || h.includes('题库种子'))) return true;
+  return false;
+}
+
 function extractMatchTokens(text: string): string[] {
   if (!text) return [];
-  const stop = new Set(['与', '和', '的', '及', '中', '在', '对', '按', '原理', '机制', '概念', '基本', '分析', '计算', '精算']);
-  const parts = text.split(/[\s/·、，,()（）\-:：+]+/);
+  const stop = new Set([
+    '与', '和', '的', '及', '中', '在', '对', '按', '原理', '机制', '概念',
+    '基本', '分析', '计算', '精算', '为什么', '什么', '怎么', '区别', '解释',
+    '请问', '帮我', '一下', '这个', '这道', '题目', '考点',
+  ]);
+  const parts = text.split(/[\s/·、，,。？?!！()（）\-:：+《》“”"'`]+/);
   const out: string[] = [];
   for (const raw of parts) {
     const p = raw.trim();
@@ -929,68 +1094,138 @@ function extractMatchTokens(text: string): string[] {
       }
     }
   }
-  return Array.from(new Set(out));
+  return Array.from(new Set(out)).slice(0, 24);
 }
 
 function sliceConceptBySubPoint(
   allLines: string[],
   subPointName: string,
-  maxLines: number
+  maxLines: number,
+  queryHint = '',
+  mode: 'qa' | 'feynman' = 'qa'
 ): { startLine: number; endLine: number; content: string } {
   const total = allLines.length;
   if (total === 0) return { startLine: 1, endLine: 0, content: '' };
-  const tokens = extractMatchTokens(subPointName);
-  if (tokens.length === 0) {
-    const end = Math.min(total, maxLines);
-    return { startLine: 1, endLine: end, content: allLines.slice(0, end).join('\n') };
-  }
 
-  const headings: Array<{ idx: number; text: string }> = [];
-  for (let i = 0; i < total; i++) {
+  const bodyStart = bodyStartAfterFrontmatter(allLines);
+  const headings: Array<{ idx: number; level: number; text: string }> = [];
+  for (let i = bodyStart; i < total; i++) {
     const s = allLines[i].trimStart();
-    if (s.startsWith('## ') || s.startsWith('### ')) {
-      headings.push({ idx: i, text: s.replace(/^#+\s*/, '').trim() });
+    if (s.startsWith('## ')) {
+      headings.push({ idx: i, level: 2, text: s.slice(3).trim() });
+    } else if (s.startsWith('### ')) {
+      headings.push({ idx: i, level: 3, text: s.slice(4).trim() });
     }
   }
+
   if (headings.length === 0) {
-    const end = Math.min(total, maxLines);
-    return { startLine: 1, endLine: end, content: allLines.slice(0, end).join('\n') };
+    const end = Math.min(total, bodyStart + maxLines);
+    return {
+      startLine: bodyStart + 1,
+      endLine: end,
+      content: compressSliceWhitespace(allLines.slice(bodyStart, end).join('\n')),
+    };
   }
 
-  let bestScore = 0;
-  let bestRange: [number, number] | null = null;
-  for (let i = 0; i < headings.length; i++) {
-    const sIdx = headings[i].idx;
-    const eIdx = i + 1 < headings.length ? headings[i + 1].idx : total;
-    const hLow = headings[i].text.toLowerCase();
-    const bLow = allLines.slice(sIdx + 1, Math.min(eIdx, sIdx + 40)).join('\n').toLowerCase();
-    let score = 0;
-    for (const tok of tokens) {
-      if (hLow.includes(tok)) score += 4;
-      else if (bLow.includes(tok)) score += 1;
-    }
-    if (score > bestScore) {
-      bestScore = score;
-      bestRange = [sIdx, eIdx];
+  let effectiveEnd = total;
+  for (const h of headings) {
+    if (h.level === 2 && isSkippedHeading(h.text, mode) && !h.text.includes('望远镜定位')) {
+      effectiveEnd = Math.min(effectiveEnd, h.idx);
     }
   }
 
-  if (!bestRange || bestScore === 0) {
-    const end = Math.min(total, maxLines);
-    return { startLine: 1, endLine: end, content: allLines.slice(0, end).join('\n') };
+  const primaryTokens = extractMatchTokens(subPointName);
+  const hintTokens = extractMatchTokens(queryHint).filter((t) => !primaryTokens.includes(t));
+  const allTokens = [...primaryTokens, ...hintTokens];
+
+  if (allTokens.length > 0) {
+    let bestScore = 0;
+    let bestIdx = -1;
+    for (let i = 0; i < headings.length; i++) {
+      const h = headings[i];
+      if (h.idx >= effectiveEnd || isSkippedHeading(h.text, mode)) continue;
+      const eIdx = Math.min(effectiveEnd, i + 1 < headings.length ? headings[i + 1].idx : effectiveEnd);
+      const hLow = h.text.toLowerCase();
+      const bLow = allLines.slice(h.idx + 1, Math.min(eIdx, h.idx + 30)).join('\n').toLowerCase();
+      let score = 0;
+      for (const tok of primaryTokens) {
+        if (hLow.includes(tok)) score += 5;
+        else if (bLow.includes(tok)) score += 1;
+      }
+      for (const tok of hintTokens) {
+        if (hLow.includes(tok)) score += 3;
+        else if (bLow.includes(tok)) score += 1;
+      }
+      if (score > 0 && /(核心机制|对比|公式|策略|驳斥卡|算法|流程|映射)/.test(hLow)) {
+        score += 1;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestIdx = i;
+      }
+    }
+
+    if (bestIdx >= 0 && bestScore > 0) {
+      const sIdx = headings[bestIdx].idx;
+      const level = headings[bestIdx].level;
+      let eIdx = Math.min(effectiveEnd, bestIdx + 1 < headings.length ? headings[bestIdx + 1].idx : effectiveEnd);
+
+      if (level === 2 && eIdx - sIdx < 8) {
+        let nextH2 = effectiveEnd;
+        for (let j = bestIdx + 1; j < headings.length; j++) {
+          if (headings[j].level === 2) {
+            nextH2 = Math.min(effectiveEnd, headings[j].idx);
+            break;
+          }
+        }
+        eIdx = Math.min(nextH2, sIdx + maxLines);
+      } else if (level === 3 && eIdx - sIdx < 8 && bestIdx + 1 < headings.length && headings[bestIdx + 1].level === 3) {
+        const sibEnd = Math.min(effectiveEnd, bestIdx + 2 < headings.length ? headings[bestIdx + 2].idx : effectiveEnd);
+        if (sibEnd - sIdx <= maxLines) eIdx = sibEnd;
+      }
+
+      if (eIdx - sIdx > maxLines) eIdx = sIdx + maxLines;
+      return {
+        startLine: sIdx + 1,
+        endLine: eIdx,
+        content: compressSliceWhitespace(allLines.slice(sIdx, eIdx).join('\n')),
+      };
+    }
   }
 
-  let [sIdx, eIdx] = bestRange;
-  if (eIdx - sIdx < 25) eIdx = Math.min(total, sIdx + maxLines);
-  if (eIdx - sIdx > maxLines) eIdx = sIdx + maxLines;
+  let coreStart = bodyStart;
+  for (const h of headings) {
+    if (h.idx >= effectiveEnd) break;
+    if (h.level === 2 && /(核心机制|D2|三、)/.test(h.text)) {
+      coreStart = h.idx;
+      break;
+    }
+  }
+  const end = Math.min(effectiveEnd, coreStart + maxLines);
   return {
-    startLine: sIdx + 1,
-    endLine: eIdx,
-    content: allLines.slice(sIdx, eIdx).join('\n'),
+    startLine: coreStart + 1,
+    endLine: end,
+    content: compressSliceWhitespace(allLines.slice(coreStart, end).join('\n')),
   };
 }
 
-function compactChatHistory(messages: WireChatMessage[], maxRecent = 14): WireChatMessage[] {
+function isSliceRedundant(
+  accepted: Array<{ cid: string; startLine: number; endLine: number }>,
+  cid: string,
+  startLine: number,
+  endLine: number
+): boolean {
+  const span = Math.max(1, endLine - startLine + 1);
+  for (const a of accepted) {
+    if (a.cid !== cid) continue;
+    if (a.startLine <= startLine && endLine <= a.endLine) return true;
+    const overlap = Math.max(0, Math.min(endLine, a.endLine) - Math.max(startLine, a.startLine) + 1);
+    if (overlap / span >= 0.6) return true;
+  }
+  return false;
+}
+
+function compactChatHistory(messages: WireChatMessage[], maxRecent = 8): WireChatMessage[] {
   const clean: WireChatMessage[] = [];
   for (const m of messages) {
     const content = String(m.content || '').trim();
@@ -999,14 +1234,13 @@ function compactChatHistory(messages: WireChatMessage[], maxRecent = 14): WireCh
       clean.push({ role: m.role, content, ...(m.role === 'user' && imgs.length > 0 ? { images: imgs } : {}) });
     }
   }
-  // Keep image binaries only on the most recent 2 user messages
-  const imgTurns = clean.map((m, i) => (m.role === 'user' && m.images?.length ? i : -1)).filter((i) => i >= 0);
-  const keepSet = new Set(imgTurns.slice(-2));
+  // Keep raw image binaries ONLY within the last 3 messages so analyzed images aren't re-billed on turns 3..N
+  const imgCutoff = Math.max(0, clean.length - 3);
   for (let i = 0; i < clean.length; i++) {
-    if (clean[i].images?.length && !keepSet.has(i)) {
+    if (clean[i].images?.length && i < imgCutoff) {
       const n = clean[i].images!.length;
       delete clean[i].images;
-      clean[i].content = `${clean[i].content}（此前附带 ${n} 张图片）`.trim();
+      clean[i].content = `${clean[i].content}（此前附带 ${n} 张图片，见上文分析）`.trim();
     }
   }
   if (clean.length <= maxRecent) return clean;
@@ -1016,12 +1250,19 @@ function compactChatHistory(messages: WireChatMessage[], maxRecent = 14): WireCh
     while (tailStart < clean.length && clean[tailStart].role !== 'user') {
       tailStart += 1;
     }
-    const tail = clean.slice(tailStart);
-    if (tail.length > 0) {
+    const rawTail = clean.slice(tailStart);
+    if (rawTail.length > 0) {
+      const protectFrom = Math.max(0, rawTail.length - 4);
+      const tail = rawTail.map((m, idx) =>
+        idx < protectFrom && m.role === 'assistant' && m.content.length > 600
+          ? { role: 'assistant' as const, content: `${m.content.slice(0, 520).trimEnd()}…[上文略]` }
+          : m
+      );
       const firstUser = clean[firstUserIdx];
-      const firstContent =
+      const firstRaw =
         firstUser.content ||
         (firstUser.images?.length ? `（首轮附带 ${firstUser.images.length} 张图片）` : '（首轮提问）');
+      const firstContent = firstRaw.length <= 420 ? firstRaw : `${firstRaw.slice(0, 400).trimEnd()}…`;
       const firstEntry: WireChatMessage = {
         role: 'user',
         content: firstContent,
@@ -1669,12 +1910,14 @@ export const localEngine = {
     target_sub_points: string[];
     pinned_questions: PinnedQuestion[];
     messages: WireChatMessage[];
+    token_budget?: TokenBudgetMode;
   }): Promise<{
     needs_config: boolean;
     reply: string;
     model?: string;
     slice_sources: Array<{ ref: string; source_mode: string; title: string; lines: string }>;
     actions_applied: { evals: any[]; notes: NoteCard[]; receipts: string[] };
+    usage?: TokenUsageInfo;
   }> {
     const cfg = await kvGet<LLMConfigStored>('llm_config', defaultLLMConfig());
     if (!cfg.base_url || !cfg.model || (!cfg.api_key && !isLocalUrl(cfg.base_url))) {
@@ -1688,6 +1931,8 @@ export const localEngine = {
     }
 
     const normMode = normalizeChatMode(payload.trigger_mode);
+    const tokenBudget = normalizeTokenBudget(payload.token_budget);
+    const isDeep = tokenBudget === 'deep';
     const [bundle, masteryStore, allNotes] = await Promise.all([
       getKnowledgeBundle(),
       kvGet<MasteryStateStore>('mastery_state', defaultMasteryStore()),
@@ -1703,20 +1948,23 @@ export const localEngine = {
       }
     }
 
-    // Most recently pinned 6 questions in full detail + transparent summary for any earlier ones
+    // Expand latest 4 pinned questions in saver mode (6 in deep mode) with compact labels
+    const maxPinned = isDeep ? 6 : 4;
     const qBlocks: string[] = [];
-    const recentPinned = payload.pinned_questions.slice(-6);
-    const omittedIds = payload.pinned_questions.slice(0, -6).map((q) => q.q_id).filter(Boolean);
+    const recentPinned = payload.pinned_questions.slice(-maxPinned);
+    const omittedIds = payload.pinned_questions.slice(0, -maxPinned).map((q) => q.q_id).filter(Boolean);
     for (const pq of recentPinned) {
       const cid = spToCh.get(pq.sub_point_id) || payload.chapter_id;
       const fullQ = bundle.questions_by_chapter[cid]?.questions.find((q) => q.q_id === pq.q_id);
       if (fullQ) {
+        const optsLen = fullQ.options.reduce((acc, o) => acc + o.length, 0);
+        const optsStr = optsLen <= 95 ? fullQ.options.join(' | ') : fullQ.options.join('\n');
+        const guessedTag = pq.guessed ? ' · 蒙' : '';
         qBlocks.push(
-          `### 题目 ${pq.q_id}（考点：${fullQ.sub_point_id}）\n` +
-            `题干：${fullQ.stem}\n` +
-            `选项：\n${fullQ.options.join('\n')}\n` +
-            `官方标准答案：${fullQ.official_answer} | 用户作答：${pq.selected || '未答'} | 蒙的：${Boolean(pq.guessed)}\n` +
-            `官方采分与排错依据：${fullQ.rubric_points.join('；')}`
+          `### ${pq.q_id}（${fullQ.sub_point_id}）\n` +
+            `${fullQ.stem}\n${optsStr}\n` +
+            `标答：${fullQ.official_answer} | 选：${pq.selected || '未答'}${guessedTag}\n` +
+            `依据：${fullQ.rubric_points.join('；')}`
         );
       }
     }
@@ -1724,10 +1972,12 @@ export const localEngine = {
       qBlocks.push(`（另有 ${omittedIds.length} 道较早挂入题目未展开全文：${omittedIds.slice(0, 12).join(', ')}）`);
     }
 
-    // Sub-point heading-matched concept slicing with strict deduplication
+    // Tight, overlap-free, frontmatter-free concept slicing + stable first-turn query hint for free Q&A
+    const firstUserMsg =
+      payload.messages.find((m) => m.role === 'user' && String(m.content || '').trim())?.content?.trim() || '';
     const sliceSources: Array<{ ref: string; source_mode: string; title: string; lines: string }> = [];
     const sliceBlocks: string[] = [];
-    const seenSlices = new Set<string>();
+    const acceptedSlices: Array<{ cid: string; startLine: number; endLine: number }> = [];
     const inferredSps = recentPinned.map((q) => q.sub_point_id).filter(Boolean);
     const refs = Array.from(
       new Set([
@@ -1737,19 +1987,32 @@ export const localEngine = {
           ? [payload.chapter_id]
           : []),
       ])
-    ).slice(0, 3);
+    );
 
+    const hasQRubrics = qBlocks.length > 0;
+    const maxSlices = isDeep ? 3 : 2;
+    const maxLines = isDeep ? 60 : hasQRubrics ? 36 : 42;
+    const perSliceChars = isDeep ? 1800 : hasQRubrics ? 1100 : 1400;
+    const totalSliceBudget = isDeep ? 4500 : hasQRubrics ? 2000 : 2400;
+    const useQueryHint = payload.target_sub_points.length === 0 && inferredSps.length === 0 ? firstUserMsg : '';
+
+    let usedSliceChars = 0;
     for (const ref of refs) {
+      if (sliceBlocks.length >= maxSlices || usedSliceChars >= totalSliceBudget) break;
       const ch = chMap.get(ref) || chMap.get(spToCh.get(ref) || '');
       const cid = (ch?.concept_ref || '').split('#')[0].trim();
       const doc = cid ? bundle.concepts[cid] : undefined;
       if (doc) {
         const lines = doc.content.split(/\r?\n/);
         const subName = spNameMap.get(ref) || '';
-        const sliced = sliceConceptBySubPoint(lines, subName, 75);
-        const dedupKey = `${cid}:${sliced.startLine}:${sliced.endLine}`;
-        if (seenSlices.has(dedupKey)) continue;
-        seenSlices.add(dedupKey);
+        const sliced = sliceConceptBySubPoint(lines, subName, maxLines, useQueryHint, normMode);
+        if (isSliceRedundant(acceptedSlices, cid, sliced.startLine, sliced.endLine)) continue;
+        const remaining = totalSliceBudget - usedSliceChars;
+        if (remaining < 240) break;
+        const content = sliced.content.slice(0, Math.min(perSliceChars, remaining)).trimEnd();
+        if (!content) continue;
+        acceptedSlices.push({ cid, startLine: sliced.startLine, endLine: sliced.endLine });
+        usedSliceChars += content.length;
         const title = subName ? `${ch?.title || doc.title} / ${subName}` : doc.title;
         sliceSources.push({
           ref,
@@ -1758,20 +2021,20 @@ export const localEngine = {
           lines: `L${sliced.startLine}-L${sliced.endLine}`,
         });
         sliceBlocks.push(
-          `### 考官内参 [distilled_patch] ${title} (${sliced.startLine}-${sliced.endLine}行)\n${sliced.content.slice(0, 2200)}`
+          `### 内参[distilled_patch] ${title} (L${sliced.startLine}-L${sliced.endLine})\n${content}`
         );
       }
     }
 
-    // Compact read-only learner mastery + saved short cards snapshot
+    // Compact volatile learner snapshot placed at the dynamic tail so static prefix cache stays hot!
     const snapshotLines: string[] = [];
     const focusSps = Array.from(new Set([...payload.target_sub_points.filter(Boolean), ...inferredSps]));
     if (focusSps.length > 0) {
-      for (const spid of focusSps.slice(0, 6)) {
+      for (const spid of focusSps.slice(0, isDeep ? 6 : 4)) {
         const st = masteryStore.sub_points[spid];
         const statusZh = STATUS_ZH[st?.status || 'unlearned'];
         snapshotLines.push(
-          `- ${spNameMap.get(spid) || spid} (\`${spid}\`): ${statusZh} | 累计错 ${st?.wrong_count || 0} · 蒙 ${st?.guessed_count || 0} · 下次复习 ${st?.fsrs?.next_review || '-'}`
+          `- ${spNameMap.get(spid) || spid}(\`${spid}\`): ${statusZh} 错${st?.wrong_count || 0}/蒙${st?.guessed_count || 0}`
         );
       }
     } else if (payload.chapter_id && chMap.has(payload.chapter_id)) {
@@ -1784,14 +2047,14 @@ export const localEngine = {
         if (code in cnt) cnt[code as keyof typeof cnt] += 1;
         if (code === 'red' || code === 'yellow') {
           weakLines.push(
-            `- ${sp.name} (\`${sp.id}\`): ${STATUS_ZH[code]}（错 ${st?.wrong_count || 0} / 蒙 ${st?.guessed_count || 0}）`
+            `- ${sp.name}(\`${sp.id}\`): ${STATUS_ZH[code]} 错${st?.wrong_count || 0}/蒙${st?.guessed_count || 0}`
           );
         }
       }
       snapshotLines.push(
-        `本章掌握度统计：红 ${cnt.red} · 黄 ${cnt.yellow} · 浅绿 ${cnt.light_green} · 深绿 ${cnt.dark_green} / 共 ${chSps.length} 考点`
+        `本章统计：红${cnt.red} 黄${cnt.yellow} 浅绿${cnt.light_green} 深绿${cnt.dark_green}/${chSps.length}`
       );
-      snapshotLines.push(...weakLines.slice(0, 5));
+      snapshotLines.push(...weakLines.slice(0, isDeep ? 5 : 3));
     }
 
     const chNotes = allNotes.filter((n) => !payload.chapter_id || n.chapter_id === payload.chapter_id);
@@ -1804,59 +2067,71 @@ export const localEngine = {
           ]
         : chNotes;
     if (prioritizedNotes.length > 0) {
-      snapshotLines.push('学者已记录短卡（已内化要点，无需重复灌输）：');
-      for (const n of prioritizedNotes.slice(0, 3)) {
-        const label = NOTE_TYPE_LABELS[n.type] || n.type_label || '短卡';
+      snapshotLines.push('已记笔记（无需重复）：');
+      for (const n of prioritizedNotes.slice(0, isDeep ? 3 : 2)) {
+        const label = NOTE_TYPE_LABELS[n.type] || n.type_label || '笔记';
         const cleanTitle = stripNoteTitlePrefix(n.title) || label;
         const bodySnippet = (n.body || (n.images?.length ? `[含 ${n.images.length} 张附图]` : ''))
           .replace(/\s+/g, ' ')
-          .slice(0, 100);
+          .slice(0, isDeep ? 100 : 72);
         snapshotLines.push(`- [${label}] ${cleanTitle}：${bodySnippet}`);
       }
     }
 
     const chInfo = chMap.get(payload.chapter_id);
     const header = chInfo
-      ? `当前章节：${chInfo.title} (${payload.chapter_id})\n王道范围：${chInfo.wangdao_scope}\n原教材深挖重点：${chInfo.textbook_depth}`
-      : `当前章节：${payload.chapter_id || '通用 408'}`;
+      ? isDeep
+        ? `当前章节：${chInfo.title} (${payload.chapter_id})\n王道范围：${chInfo.wangdao_scope}\n原教材深挖重点：${chInfo.textbook_depth}`
+        : `章：${chInfo.title} (${payload.chapter_id}) | 原教材深挖：${chInfo.textbook_depth}`
+      : `章：${payload.chapter_id || '通用 408'}`;
 
-    const sections = [header];
-    if (snapshotLines.length) sections.push(`## 学者当前掌握度与已有短卡（仅作背景参考）\n${snapshotLines.join('\n')}`);
-    if (qBlocks.length) sections.push(`## 学者主动挂入的题目与确定性官方答案（严禁编造或推翻确定答案）\n${qBlocks.join('\n\n')}`);
-    if (sliceBlocks.length) sections.push(`## 原教材/考官内参切片（仅作纠偏依据，绝不整篇照搬甩给用户）\n${sliceBlocks.join('\n\n')}`);
+    const staticSections = [header];
+    if (sliceBlocks.length) {
+      staticSections.push(`## 原教材/考官内参切片（仅作纠偏依据，禁整篇照搬）\n${sliceBlocks.join('\n\n')}`);
+    }
+    if (qBlocks.length) {
+      staticSections.push(`## 挂入题目与官方答案（禁推翻确定答案）\n${qBlocks.join('\n\n')}`);
+    }
+    const dynamicSuffix = snapshotLines.length
+      ? `## 学者当前掌握度与已有短卡（仅作背景参考）\n${snapshotLines.join('\n')}`
+      : '';
 
     const modeRule =
       normMode === 'feynman'
-        ? `当前处于【费曼检验模式】（学者主动发起的闭卷自测 / 变式抽查）：
-- 化身较真小白，学者未先闭卷口述或作答前绝不剧透完整机制；若做变式抽查，严禁贴出原题 ABCD 选项，改为隐选项提问或改写 1 个前置条件（如路数/编址单位/写策略）。
-- 严厉拦截“硬件自动处理/内部机制/保存现场”类黑话，最多追问 2~3 轮防疲劳熔断。
-- 仅当确认学者真正讲透（pass）或暴露明确因果断层（yellow/red）时，在回复**最末尾**附加掌握度更新标签（系统会自动解析并隐藏；不要替学者自动塞短卡）：
-<copilot_actions>
-{"evals": [{"sub_point_id": "微考点ID", "result": "pass|yellow|red"}]}
-</copilot_actions>
-- 若本轮仍在追问中，**不要**输出 <copilot_actions>。`
-        : `当前处于【答疑复盘模式】（自由提问与主动错题拆解合一）：
-- 直接响应学者的提问：若学者主动挂入了某道题，聚焦拆解其卡点、干扰项陷阱与软硬件底层因果；若是自由概念/跨科提问，精准剖析原理与 408 口径差异。
-- 主动权完全归学者：**严禁输出任何 <copilot_actions> 标签**，绝不擅自改动掌握度热力图，也绝不替学者自动塞短卡。`;
+        ? `【费曼检验】较真小白，学者未闭卷作答前禁剧透；变式抽查禁贴 ABCD，改写 1 个前置条件提问；拦截“硬件自动处理/内部机制/保存现场”黑话，最多追问 2~3 轮防疲劳。${
+            isDeep ? '' : '追问轮控 100~220 字，直击黑话并抛 1 个精准追问；'
+          }仅确认讲透(pass)或明确断层(yellow/red)时在最末尾附标签（追问轮禁输出；禁自动塞笔记）：\n<copilot_actions>{"evals":[{"sub_point_id":"微考点ID","result":"pass|yellow|red"}]}</copilot_actions>`
+        : `【答疑复盘】直击挂入题卡点/干扰项或概念底层原理与 408 口径差异。${
+            isDeep
+              ? '允许详尽展开多步推导、跨科链路对比与原教材印证。'
+              : '首句直给结论/错因，再给底层因果（≤3条）与错选/易混干扰项排雷；常规 200~420 字（复杂推导不省关键步骤）。'
+          }严禁输出 <copilot_actions>，禁改掌握度，禁自动塞笔记。`;
 
-    const systemPrompt = `你是 408 Study Copilot 的精准考官与底层原理解析助手，服务于目标 115~135+ 的计算机考研 408 考生。
+    const staticPrefix = `你是 408 Study Copilot 精准考官与原教材原理解析助手（面向目标 115~135+ 考生）。\n红线：1) 禁寒暄铺垫、禁复述题干、禁生成万字笔记，可用 $...$ 公式与简短代码；2) 严禁编造结论或推翻标答，严格依据下方切片与依据作答；3) ${modeRule}\n\n---\n${staticSections.join('\n\n')}`;
+    const systemPrompt = dynamicSuffix ? `${staticPrefix}\n\n${dynamicSuffix}` : staticPrefix;
 
-核心红线：
-1. 绝不生成“本章完美总结 / 万字笔记”，回复保持精准克制、直击软硬件底层因果，可用 LaTeX 公式（$...$）和简短代码块。
-2. 严禁编造教材结论或推翻确定性官方答案，严格依据下方原教材切片与采分点作答。
-3. ${modeRule}
+    let maxOut: number | undefined;
+    if (isReasoningModel(cfg.model)) {
+      maxOut = cfg.protocol === 'anthropic' ? 4096 : undefined;
+    } else if (isDeep) {
+      maxOut = normMode === 'feynman' ? 1200 : 2048;
+    } else {
+      maxOut = normMode === 'feynman' ? 700 : 1024;
+    }
 
----
-${sections.join('\n\n')}`;
-
-    const rawReply = await callLLMDirect({
+    const { text: rawReply, usage } = await callLLMDirectWithUsage({
       protocol: cfg.protocol,
       base_url: cfg.base_url,
       api_key: cfg.api_key,
       model: cfg.model,
       system_prompt: systemPrompt,
-      messages: compactChatHistory(payload.messages, 14),
+      messages: compactChatHistory(payload.messages, isDeep ? 14 : 8),
+      max_tokens: maxOut,
+      system_static_prefix: staticPrefix,
+      system_dynamic_suffix: dynamicSuffix,
+      token_budget: tokenBudget,
     });
+    usage.budget_mode = tokenBudget;
 
     const actionsRe = /<copilot_actions>\s*([\s\S]*?)\s*<\/copilot_actions>/gi;
     const matches = Array.from(rawReply.matchAll(actionsRe));
@@ -1920,6 +2195,7 @@ ${sections.join('\n\n')}`;
       model: cfg.model,
       slice_sources: sliceSources,
       actions_applied: { evals: appliedEvals, notes: [], receipts },
+      usage,
     };
   },
 

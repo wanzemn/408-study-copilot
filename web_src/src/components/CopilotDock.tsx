@@ -21,6 +21,7 @@ import {
   Trash2,
   Wifi,
   X,
+  Zap,
 } from 'lucide-react';
 import { api } from '../api';
 import type {
@@ -37,12 +38,14 @@ import type {
   PinnedQuestion,
   RuntimeMode,
   SubPointItem,
+  TokenBudgetMode,
 } from '../types';
 import { compressImageFile, extractClipboardImageFiles, MAX_NOTE_IMAGES } from '../utils/imageUtils';
 import { MathMarkdown } from './MathMarkdown';
 
 const CHAT_STORAGE_KEY = 'copilot408_chat_by_ch_v1';
 const STYLE_STORAGE_KEY = 'copilot408_assistant_style_v1';
+const BUDGET_STORAGE_KEY = 'copilot408_token_budget_v1';
 
 type AssistantWorkStyle = 'builtin' | 'external';
 
@@ -221,6 +224,15 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
     }
     return 'builtin';
   });
+  const [tokenBudget, setTokenBudget] = useState<TokenBudgetMode>(() => {
+    try {
+      const saved = localStorage.getItem(BUDGET_STORAGE_KEY);
+      if (saved === 'saver' || saved === 'deep') return saved;
+    } catch {
+      // ignore
+    }
+    return 'saver';
+  });
   const [mode, setMode] = useState<ChatMode>(normalizeUiMode(pending.trigger_mode));
   const [messages, setMessages] = useState<ChatMessageItem[]>(() => loadChapterMessages(chatChapterKey));
   const [input, setInput] = useState('');
@@ -255,6 +267,18 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
       // ignore
     }
     if (next === 'external') setShowSettings(false);
+  };
+
+  const toggleTokenBudget = () => {
+    setTokenBudget((prev) => {
+      const next: TokenBudgetMode = prev === 'saver' ? 'deep' : 'saver';
+      try {
+        localStorage.setItem(BUDGET_STORAGE_KEY, next);
+      } catch {
+        // ignore
+      }
+      return next;
+    });
   };
 
   // LLM config state
@@ -359,7 +383,8 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
     if (room === 0) return;
     setImageNotice(null);
     try {
-      const compressed = await Promise.all(imgFiles.slice(0, room).map((f) => compressImageFile(f)));
+      // Chat API images use 1024px / 0.76 (~45-55% fewer vision tile tokens while keeping formulas razor-sharp)
+      const compressed = await Promise.all(imgFiles.slice(0, room).map((f) => compressImageFile(f, 1024, 0.76)));
       setPendingImages((prev) => [...prev, ...compressed].slice(0, MAX_NOTE_IMAGES));
       setTab('chat');
       if (workStyle === 'external') switchWorkStyle('builtin');
@@ -605,6 +630,7 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
         trigger_mode: activeMode,
         target_sub_points: pending.target_sub_points,
         pinned_questions: pending.pinned_questions,
+        token_budget: tokenBudget,
         messages: nextHistory.map((m) => ({
           role: m.role,
           content: m.content,
@@ -617,6 +643,7 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
         content: res.reply,
         slice_sources: res.slice_sources,
         receipts: res.actions_applied?.receipts || [],
+        usage: res.usage,
         needs_config: res.needs_config,
       };
       updateMessages((prev) => [...prev, aiMsg]);
@@ -1065,7 +1092,7 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
                   外部 Agent / 免Key
                 </button>
               </div>
-              {workStyle === 'external' && (
+              {workStyle === 'external' ? (
                 <button
                   onClick={() => onStateMutated()}
                   className="inline-flex items-center gap-1 text-[10px] text-[#7a7067] hover:text-[#7e4b8e]"
@@ -1073,6 +1100,24 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
                 >
                   <RefreshCw className="h-2.5 w-2.5" />
                   刷新状态
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={toggleTokenBudget}
+                  className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium transition ${
+                    tokenBudget === 'saver'
+                      ? 'border-[#b9decb] bg-[#e9f5ef] text-[#1d6444] hover:bg-[#dceee4]'
+                      : 'border-[#d6bddf] bg-[#f3eaf6] text-[#6d3b7d] hover:bg-[#eadbf0]'
+                  }`}
+                  title={
+                    tokenBudget === 'saver'
+                      ? '当前：省流均衡（前缀缓存+精准单节切片+旧图自动剥离+精炼输出，省 55%~80% Token 且不降质；点一下切换完整深挖）'
+                      : '当前：完整深挖（展开更多切片、长历史与详尽多步推导；点一下切回省流均衡）'
+                  }
+                >
+                  <Zap className="h-2.5 w-2.5" />
+                  {tokenBudget === 'saver' ? '省流均衡' : '完整深挖'}
                 </button>
               )}
             </div>
@@ -1394,7 +1439,7 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
                     {/* Grounded Textbook Slice Badges + Learner-Initiated Save-to-Card */}
                     {m.role === 'assistant' && !m.needs_config && (
                       <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 border-t border-[#ece6dc] pt-1.5">
-                        <div className="flex flex-wrap gap-1">
+                        <div className="flex flex-wrap items-center gap-1">
                           {m.slice_sources?.map((s, i) => (
                             <span
                               key={i}
@@ -1404,6 +1449,21 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
                               {s.source_mode === 'raw_textbook' ? '原书切片' : '内置补丁'} · {s.lines}
                             </span>
                           ))}
+                          {m.usage && m.usage.total_tokens > 0 && (
+                            <span
+                              className="inline-flex items-center gap-0.5 rounded bg-[#eef5f1] px-1.5 py-0.5 font-mono text-[9.5px] text-[#28684b]"
+                              title={`本次消耗：输入 ${m.usage.prompt_tokens}（缓存命中 ${m.usage.cached_tokens}）· 输出 ${m.usage.completion_tokens}${
+                                m.usage.thinking_tokens ? `（思考 ${m.usage.thinking_tokens}）` : ''
+                              } · 共 ${m.usage.total_tokens} tokens`}
+                            >
+                              <Zap className="h-2.5 w-2.5" />
+                              {m.usage.prompt_tokens}入
+                              {m.usage.cached_tokens > 0 && m.usage.prompt_tokens > 0
+                                ? `(${Math.round((m.usage.cached_tokens / m.usage.prompt_tokens) * 100)}%缓)`
+                                : ''}
+                              ·{m.usage.completion_tokens}出
+                            </span>
+                          )}
                         </div>
                         <button
                           onClick={() => handleDraftCardFromReply(m.content)}
