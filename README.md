@@ -1,23 +1,41 @@
+<div align="center">
+
 # 408 Study Copilot
 
-> 以「408 统考大纲」为骨架、以「四本经典原教材底层原理」为深度、以「大题量高纯度刷题 + 闭卷微费曼 + FSRS 遗忘调度」为引擎的 **Local-First 408 认知诊断与伴学工具**。
-> **一套代码，三端自适应**：支持 **iPad / 安卓平板 / 浏览器免配置离线 PWA 直开**，也支持 **电脑本地 Skill 满血原书切片模式**。
+**以「408 统考大纲」为骨架 · 以「四本经典原教材底层原理」为深度 · 本地优先（Local-First）408 认知诊断与伴学工具**
 
-- **在线离线独立版（直接打开，支持添加到主屏幕）**：https://wanzemn.github.io/408-study-copilot/
-- **开源仓库与问题 / 勘误 / 版权反馈**：https://github.com/wanzemn/408-study-copilot
+一套代码，三端自适应：支持 **iPad / 安卓平板 / 浏览器免配置离线 PWA 直开**，也支持 **电脑本地 Skill 满血原书切片模式**
 
-> **⚠️ 非商业公益开源声明**：本项目**免费开源，仅限个人学习与非商业研究交流，严禁任何个人或机构用于商业售卖、付费套壳、培训班打包或任何营利用途**（详见文末 [版权声明与侵权下架通道](#版权声明禁止商用与侵权下架通道) 及 [`LICENSE`](./LICENSE)）。
+[![在线立即体验](https://img.shields.io/badge/在线离线版-立即打开_PWA-7e4b8e?style=for-the-badge)](https://wanzemn.github.io/408-study-copilot/)
+[![题库规模](https://img.shields.io/badge/全量盲审题库-48章_·_1453题-2f8f63?style=for-the-badge)](#核心家底与特性)
+[![零依赖](https://img.shields.io/badge/Python_运行时-零第三方依赖-4a7091?style=for-the-badge)](#方式二电脑本地-skill-满血模式零-pip-install)
+[![非商业开源](https://img.shields.io/badge/License-非商业开源_·_严禁商用-c8373b?style=for-the-badge)](#版权声明禁止商用与侵权下架通道)
+
+[在线直开 (iPad / 浏览器)](https://wanzemn.github.io/408-study-copilot/) · [30 秒 Gitee 防丢同步](#破解平板-pwa-本地缓存限制四层防丢与-gitee-免费私有仓库同步) · [完整图文教程](https://whyknow.cn/posts/2026-12-25-408-study-copilot-guide/) · [勘误 / 侵权反馈](https://github.com/wanzemn/408-study-copilot/issues)
+
+</div>
+
+<br />
+
+<p align="center">
+  <img src="./docs/screenshots/workspace-overview.webp" alt="408 Study Copilot 主界面：2D 知识星图与右侧外脑助手分屏" width="49%" />
+  <img src="./docs/screenshots/quiz-and-copilot.webp" alt="408 Study Copilot 刷题工作台与右侧外脑助手省流联动" width="49%" />
+</p>
+
+> **⚠️ 非商业公益开源声明**：本项目**免费开源，仅限个人学习与非商业研究交流，严禁任何个人或机构用于商业售卖、付费套壳、培训班打包或任何营利用途**（详见 [`LICENSE`](./LICENSE) 与文末 [版权声明与侵权下架通道](#版权声明禁止商用与侵权下架通道)）。
 
 ---
 
 ## 核心家底与特性
 
-- **全景考纲与三视角切换**：覆盖 408 四科 **48 章 · 131 个细粒度微考点 · 22 条跨科关联边**，支持 **`2D 图谱` / `3D 视角` / `考纲表格`** 一键切换；微考点按「灰(未学) / 红(错题一票否决) / 黄(蒙对) / 浅绿(刷通封顶) / 深绿(费曼讲透)」实时定色。
-- **1,453 道全量盲审单选题**：含 `451` 道历年 408 真题 + `1,002` 道按考纲筛选的原教材经典题与命题变式题（DS 402 · CO 379 · OS 339 · CN 253 · 跨科综合 80），剔除低质模拟题并经 8 路独立盲审勘误。
-- **62 份原教材深度蒸馏补丁**：锚定严蔚敏、袁春风、汤小丹、谢希仁原书口径与 408 口径差异，作为 AI 考官后端内参而非考前剧透。
-- **主动权 100% 归学者**：交卷只负责归纳掌握度与生成问题墙，绝不擅自把错题塞进对话或替你写笔记；右侧「外脑助手」收敛为 **`答疑复盘`（永不改掌握度）** 与 **`费曼检验`（闭卷反黑话冲深绿）** 两模式。
-- **内置「省流均衡」Token 优化与实时监控**：精准单节切片（去 YAML 与区间重叠）、静态前缀缓存重排（支持 DeepSeek/OpenAI/Gemini/百炼前缀缓存与 Anthropic `cache_control`）、旧图自动剥离、输出护栏 + 每条回复底部实时 Token 与缓存命中率徽章，可一键切换 `完整深挖`。
-- **408 个人冲刺笔记手册（支持传图 + 打印 PDF）**：支持新建/编辑笔记时点击传图、`Ctrl+V` 贴图与平板拍照（单条最多 4 张），支持左侧主区全屏整理、导出 Obsidian 兼容 Markdown 或直接打印为考前冲刺 PDF。
+| 模块 | 核心规格 | 解决的真实痛点 |
+| :--- | :--- | :--- |
+| **全景三视角导航** | **48 章 · 131 微考点 · 22 条跨科边**，支持 `2D 星图` / `3D 视角` / `考纲表格` 一键切换 | 灰(未学) / 红(错题一票否决) / 黄(蒙对) / 浅绿(刷通封顶) / 深绿(费曼讲透) 实时显性化 |
+| **高纯度盲审题库** | **1,453 道单选题**（`451` 历年真题 + `1,002` 筛选原教材习题与命题变式） | DS 402 · CO 379 · OS 339 · CN 253 · 跨科 80；剔除低质模拟题，经 8 路独立盲审修复 115 处勘误 |
+| **原教材深度内参** | **62 份原教材蒸馏补丁**（严蔚敏、袁春风、汤小丹、谢希仁口径） | 仅作 AI 考官后端纠偏依据防幻觉，绝不考前剧透或代写万字笔记 |
+| **主动权 100% 归学者** | 交卷只归纳左侧掌握度，右侧收敛为 **`答疑复盘`（不改掌握度）** + **`费曼检验`（冲深绿）** | 绝不强行把错题塞进对话框、绝不背着你写笔记，彻底消除热力图误污染焦虑 |
+| **省流均衡 API 引擎** | 默认开启单节精准切片 + 前缀缓存重排 + 旧图自动剥离 + 实时 Token 徽章 | 实测省 **55%～80%** API 费用且不降质；内置 20+ 平台 / 三协议，也支持**免 Key 一键复制给外部 AI** |
+| **个人冲刺笔记手册** | 支持**选图 / `Ctrl+V` 贴图 / 平板拍照**（最多 4 张），左侧全屏整理 + 打印 PDF | 一键导出 Obsidian 兼容 Markdown 或排版打印 PDF，考前 10 秒唤醒个人避坑记忆 |
 
 ---
 
@@ -51,7 +69,7 @@ python scripts/launch_ui.py
 python scripts/launch_ui.py --lan
 ```
 
-> 可通过环境变量 `COPILOT_408_DATA_DIR` 自定义私有数据目录；将本仓库软链或复制到 Agent Skills 目录（如 `~/.gemini/config/skills/408-study-copilot`）即可在对话中直接唤醒。若将个人原教材 Markdown 放入私有目录 `raw_textbooks/` 并运行 `python tools_offline/index_textbooks.py`，将自动启用精准行号切片；未挂载原书时无缝降级使用仓库内置 62 份蒸馏补丁。
+> 可通过环境变量 `COPILOT_408_DATA_DIR` 自定义私有数据目录；将本仓库软链或复制到 Agent Skills 目录（如 `~/.gemini/config/skills/408-study-copilot`）即可在对话中直接唤醒。若将个人合法拥有的原教材 Markdown 放入私有目录 `raw_textbooks/` 并运行 `python tools_offline/index_textbooks.py`，将自动启用精准行号切片；未挂载原书时无缝降级使用仓库内置 62 份蒸馏补丁。
 
 ---
 
@@ -61,7 +79,7 @@ python scripts/launch_ui.py --lan
 
 1. **第 1 层（本机持久化锁）**：自动申请 `navigator.storage.persist()` 系统持久化存储 + IndexedDB 与 `localStorage` 双写镜像。
 2. **第 2 层（强烈推荐 · Gitee 码云 / GitHub 免费私有仓库自动云同步）**：
-   - **为什么推荐 Gitee 码云**：国内无需代理直连、免费创建私有仓库、零服务器成本；每次交卷 / 费曼升级 / 记笔记后静默同步 `408-progress-sync.json`（完整进度+错题+图文笔记）与 `408-feynman-notes.md`（Obsidian 短卡），实现 **iPad ↔ 安卓 ↔ 电脑三端无缝防丢**。
+   - **为什么首选 Gitee 码云**：国内无需代理直连、免费创建私有仓库、零服务器成本；每次交卷 / 费曼升级 / 记笔记后静默同步 `408-progress-sync.json`（完整进度+错题+图文笔记）与 `408-feynman-notes.md`（Obsidian 短卡），实现 **iPad ↔ 安卓 ↔ 电脑三端无缝防丢**。
    - **30 秒配置 Gitee 同步**：
      1. 登录 [gitee.com](https://gitee.com) 免费新建一个**「私有仓库」**（如 `408-my-progress`，勾选初始化 README）；
      2. 进入 **个人设置 → 安全设置 → 私人令牌 → 生成新令牌**，勾选 **`projects`** 权限并复制令牌；
@@ -78,6 +96,7 @@ python scripts/launch_ui.py --lan
 408-study-copilot/
 ├── LICENSE                           # 非商业开源协议（PolyForm Noncommercial + CC BY-NC-SA 4.0）
 ├── SKILL.md                          # Agent 行为协议
+├── docs/screenshots/                 # 主界面与刷题工作台实拍图
 ├── .github/workflows/deploy-pages.yml # 自动发布离线 PWA 到 GitHub Pages
 ├── knowledge/
 │   ├── syllabus_408.json             # 408 四科 48 章 131 微考点 + 22 条跨科边
