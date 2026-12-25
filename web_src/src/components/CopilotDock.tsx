@@ -1634,7 +1634,7 @@ export const CopilotDock: React.FC<CopilotDockProps> = ({
                     rows={2}
                     placeholder={
                       mode === 'feynman'
-                        ? '合上王道口述/输入底层因果，也支持粘贴图片（Enter 发送）'
+                        ? '合上书本闭卷口述/输入底层因果，也支持粘贴图片（Enter 发送）'
                         : '输入问题，支持 Ctrl+V 贴截图或点「传图」（Enter 发送）'
                     }
                     className="flex-1 resize-none bg-transparent text-xs leading-relaxed text-[#2b2523] placeholder-[#9c9288] outline-none"

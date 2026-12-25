@@ -629,7 +629,7 @@ export const NotesHandbookView: React.FC<NotesHandbookViewProps> = ({
           </div>
           <p className="mx-auto max-w-md text-xs leading-relaxed text-[#7a7067]">
             {notes.length === 0
-              ? '刷完题悟出一个底层规律、踩坑总结出一句避坑口诀，或在右侧外脑助手聊出精华时，随手记 1～2 句。这里会自动按四科与王道章节帮你整理成考前 10 分钟速览手册，并支持导出 Markdown 和打印 PDF。'
+              ? '刷完题悟出一个底层规律、踩坑总结出一句避坑口诀，或在右侧外脑助手聊出精华时，随手记 1～2 句。这里会自动按四科与考纲章节帮你整理成考前 10 分钟速览手册，并支持导出 Markdown 和打印 PDF。'
               : '可以清空搜索词或切换回「全部四科 / 全部分类」查看全部笔记。'}
           </p>
           {notes.length === 0 && (

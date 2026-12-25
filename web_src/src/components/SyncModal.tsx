@@ -443,6 +443,28 @@ export const SyncModal: React.FC<SyncModalProps> = ({
               </button>
             </div>
           </div>
+
+          {/* Non-Commercial Copyright & Infringement Takedown Notice */}
+          <div className="space-y-1 rounded-xl border border-[#e3dcd2] bg-[#f4f1ea]/80 px-3.5 py-2.5 text-[10.5px] leading-relaxed text-[#6f665e]">
+            <div className="font-semibold text-[#4c443d]">版权声明 · 严禁商用 · 侵权快速下架通道</div>
+            <p>
+              本项目仅限<strong>个人免费学习与非商业交流</strong>（代码遵循 PolyForm Noncommercial 1.0.0，文档遵循 CC BY-NC-SA 4.0），
+              <strong>严禁任何机构或个人打包售卖、付费套壳或用于任何商业营利用途</strong>。
+            </p>
+            <p>
+              本工具与教育部教育考试院及任何高校教材出版社、商业教辅机构无任何官方关联，书目与考纲名称仅作检索参考，不分发原教材全文，请支持正版纸质书。
+              如个别题目或表述涉及权益争议，请通过{' '}
+              <a
+                href="https://github.com/wanzemn/408-study-copilot/issues"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-[#7e4b8e] underline hover:text-[#5d2e6b]"
+              >
+                GitHub Issues
+              </a>{' '}
+              提交说明，核实后 48 小时内删除。
+            </p>
+          </div>
         </div>
       </div>
     </div>

@@ -1,0 +1,52 @@
+# 408 Study Copilot Non-Commercial License & Copyright Notice
+# 开源协议、严禁商用条款与版权/侵权声明
+
+Copyright (c) 2026 wanzemn (https://github.com/wanzemn/408-study-copilot)
+
+---
+
+## 一、开源授权与严禁商业用途条款（中文摘要，具有同等约束力）
+
+1. **允许的免费非商业使用**：
+   - 本项目的源代码、前端页面与原创整理文档面向所有计算机考研 408 考生与开发者**免费开源**，允许个人用于自我学习、复习备考、学术研究及非营利性技术交流。
+   - 允许在保留原作者署名、仓库链接与本非商业许可声明的前提下，进行非商业性质的 Fork、二次开发与分享，且衍生作品必须延续相同的非商业许可条款（`BY-NC-SA`）。
+
+2. **严格禁止一切商业用途（NO COMMERCIAL USE）**：
+   - **未经作者书面授权，严禁任何个人、工作室、培训机构或商业实体将本项目（含源代码、预编译前端、静态题库、原理补丁、Skill 协议及任何衍生修改版）用于直接或间接营利目的**。
+   - 明确禁止的行为包括但不限于：
+     - 打包售卖、倒卖（如淘宝、闲鱼、拼多多、小红书、微信群、网盘引流收费等）；
+     - 套壳封装为付费小程序、付费 App、付费网页会员服务或收费代部署服务；
+     - 纳入考研辅导班、付费训练营、知识星球、付费社群作为配套资料或商业卖点；
+     - 去除原署名或版权声明后用于商业引流、广告变现或第三方平台售卖。
+
+3. **第三方版权声明与非隶属说明**：
+   - 本项目为独立个人发起的公益开源学习工具，**与教育部教育考试院及任何高校教材作者、出版社或商业教辅机构无任何官方隶属、授权或合作关系**。
+   - 仓库中出现的 408 统考大纲目录结构、经典原教材书目与作者名称（如严蔚敏、袁春风、唐朔飞、汤小丹、谢希仁等）仅用于学习知识点检索与对照参考；所有相关商标、教材原著及官方考试文件的著作权归其原权利人所有。
+   - 本项目**绝不在公开仓库中分发任何原版教材全文或扫描件**，请广大考生通过正规渠道购买正版纸质教材与官方资料。
+
+4. **侵权通知与快速下架通道（Notice & Takedown）**：
+   - 本项目致力于以原创梳理与合法合理学习方式辅助备考。若任何权利人认为本仓库中的个别题干、解析、图示或表述涉嫌侵犯您的合法权益，请通过 GitHub Issues 提交权属说明与具体定位路径：
+     - **反馈通道**：https://github.com/wanzemn/408-study-copilot/issues
+   - 作者承诺在收到有效通知并核实后 **48 小时内**予以删除或替换处理。
+
+5. **免责声明**：
+   - 本软件与学习资料按“现状（AS IS）”提供，不作任何明示或暗示的担保（含考试押题、分数承诺或零误差保证）。学习与备考决策请以官方最新考试大纲及权威教材为准。
+
+---
+
+## 二、English License Terms
+
+### Part A — Software Code (`scripts/`, `web_src/`, `tools_offline/`, `assets/ui/`, `SKILL.md`)
+Licensed under **PolyForm Noncommercial License 1.0.0** (https://polyformproject.org/licenses/noncommercial/1.0.0/):
+
+- **Purpose**: You may copy, modify, redistribute, and run the software **solely for noncommercial purposes** (personal study, education, non-profit research, and noncommercial sharing).
+- **No Commercial Use**: You may **not** use the software for any commercial purpose, including selling, reselling, commercial tutoring, paid membership gating, commercial SaaS/mini-program hosting, or paid redistribution without explicit prior written permission from the copyright holder.
+- **Required Notices**: You must retain this license file, all copyright notices, and attribution to `https://github.com/wanzemn/408-study-copilot` in all copies or substantial portions of the software.
+- **No Warranty**: AS FAR AS THE LAW ALLOWS, THE SOFTWARE COMES AS IS, WITHOUT ANY WARRANTY OR CONDITION, AND THE LICENSOR WILL NOT BE LIABLE TO YOU FOR ANY DAMAGES ARISING OUT OF THESE TERMS OR THE USE OR NATURE OF THE SOFTWARE.
+
+### Part B — Original Distilled Knowledge & Documentation (`knowledge/`, `README.md`)
+Licensed under **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)** (https://creativecommons.org/licenses/by-nc-sa/4.0/):
+- **Attribution (BY)**: Give appropriate credit and link back to the original repository.
+- **NonCommercial (NC)**: Strictly prohibited from commercial use or resale.
+- **ShareAlike (SA)**: Any adaptations must be distributed under the same CC BY-NC-SA 4.0 noncommercial terms.
+- **Third-Party Rights**: All third-party textbook titles, exam syllabus structures, and publisher trademarks remain the exclusive property of their respective copyright holders. Copyright takedown requests submitted via https://github.com/wanzemn/408-study-copilot/issues will be verified and removed within 48 hours.

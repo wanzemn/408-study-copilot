@@ -65,7 +65,7 @@ export const BriefingView: React.FC<BriefingViewProps> = ({
           <div className="rounded-xl border border-[#e3ddd4] bg-[#f4f1ea] p-4">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-[#2e6f9e]">
               <BookOpen className="h-4 w-4" />
-              王道一轮基础线（必守底线）
+              408 考纲一轮基础线（必守底线）
             </div>
             <p className="mt-2 text-xs leading-relaxed text-[#4f4740]">{chapter.wangdao_scope}</p>
           </div>

@@ -977,7 +977,7 @@ def _gather_context_parts(
         header = (
             f"章：{ch_info['title']} ({chapter_id}) | 原教材深挖：{ch_info['textbook_depth']}"
             if not is_deep
-            else f"当前章节：{ch_info['title']} ({chapter_id})\n王道范围：{ch_info['wangdao_scope']}\n原教材深挖重点：{ch_info['textbook_depth']}"
+            else f"当前章节：{ch_info['title']} ({chapter_id})\n考纲基础范围：{ch_info['wangdao_scope']}\n原教材深挖重点：{ch_info['textbook_depth']}"
         )
     else:
         header = f"章：{chapter_id or '通用 408'}"

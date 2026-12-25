@@ -2081,7 +2081,7 @@ export const localEngine = {
     const chInfo = chMap.get(payload.chapter_id);
     const header = chInfo
       ? isDeep
-        ? `当前章节：${chInfo.title} (${payload.chapter_id})\n王道范围：${chInfo.wangdao_scope}\n原教材深挖重点：${chInfo.textbook_depth}`
+        ? `当前章节：${chInfo.title} (${payload.chapter_id})\n考纲基础范围：${chInfo.wangdao_scope}\n原教材深挖重点：${chInfo.textbook_depth}`
         : `章：${chInfo.title} (${payload.chapter_id}) | 原教材深挖：${chInfo.textbook_depth}`
       : `章：${payload.chapter_id || '通用 408'}`;
 

@@ -1143,7 +1143,7 @@ export const Galaxy3D: React.FC<Galaxy3DProps> = ({
                     <table className="w-full min-w-[680px] border-collapse text-left text-xs">
                       <thead>
                         <tr className="border-b border-[#e4ddd3] bg-[#f1ece4] text-[11px] font-semibold text-[#6b6259]">
-                          <th className="w-[27%] px-3.5 py-2.5">章节（王道考纲）</th>
+                          <th className="w-[27%] px-3.5 py-2.5">章节（408 考纲）</th>
                           <th className="w-[33%] px-3 py-2.5">细粒度微考点</th>
                           <th className="w-[14%] px-3 py-2.5">掌握状态</th>
                           <th className="w-[11%] px-3 py-2.5">刷题 / 错蒙</th>
